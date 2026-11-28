@@ -133,37 +133,42 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
     ultimo_battito, n, ultimo_ok = 0.0, 0, None
     try:
         while True:
-            pronti = [m for m in motori if not (m[0] == "claude-code" and claude_al_limite())] or motori
-            # l'HQ legge il motore dal battito (snapshot): mostra quello che ha risposto per ultimo, se è ancora pronto
-            attuale = modello or (ultimo_ok if ultimo_ok in [m[0] for m in pronti] else pronti[0][0])
-            if time.monotonic() - ultimo_battito > 20:
-                client.call("bridge_cervello_battito", modello=attuale)
-                ultimo_battito = time.monotonic()
-            r = client.call("bridge_prendi_richiesta")
-            if r:
-                seq, errore = 0, None
-                for nome, chiedi, bin_ in pronti:
-                    if nome == "codex" and not codex_permesso(r):
-                        client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, fine=True, errore=True,
-                                    testo="Il cervello principale non è disponibile e quello di riserva è riservato all'amministratore.")
-                        errore = None
-                        break
-                    if nome != attuale:  # prima della risposta: l'HQ etichetta la risposta col motore giusto
-                        client.call("bridge_cervello_battito", modello=nome)
-                    try:
-                        for f in frasi(chiedi(costruisci_prompt(r), bin_)):
-                            client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f, fine=False, errore=False)
-                            seq += 1
-                        client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo="", fine=True, errore=False)
-                        errore, ultimo_ok = None, nome
-                        break
-                    except Exception as e:
-                        errore = e
-                        if seq:  # risposta già iniziata: non si ricomincia con l'altro motore
+            try:
+                pronti = [m for m in motori if not (m[0] == "claude-code" and claude_al_limite())] or motori
+                # l'HQ legge il motore dal battito (snapshot): mostra quello che ha risposto per ultimo, se è ancora pronto
+                attuale = modello or (ultimo_ok if ultimo_ok in [m[0] for m in pronti] else pronti[0][0])
+                if time.monotonic() - ultimo_battito > 20:
+                    client.call("bridge_cervello_battito", modello=attuale)
+                    ultimo_battito = time.monotonic()
+                r = client.call("bridge_prendi_richiesta")
+                if r:
+                    seq, errore = 0, None
+                    for nome, chiedi, bin_ in pronti:
+                        if nome == "codex" and not codex_permesso(r):
+                            client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, fine=True, errore=True,
+                                        testo="Il cervello principale non è disponibile e quello di riserva è riservato all'amministratore.")
+                            errore = None
                             break
-                if errore is not None:  # la richiesta non resta mai appesa
-                    client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f"Non sono riuscito a rispondere ({type(errore).__name__}).",
-                                fine=True, errore=True)
+                        if nome != attuale:  # prima della risposta: l'HQ etichetta la risposta col motore giusto
+                            client.call("bridge_cervello_battito", modello=nome)
+                        try:
+                            for f in frasi(chiedi(costruisci_prompt(r), bin_)):
+                                client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f, fine=False, errore=False)
+                                seq += 1
+                            client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo="", fine=True, errore=False)
+                            errore, ultimo_ok = None, nome
+                            break
+                        except Exception as e:
+                            errore = e
+                            if seq:  # risposta già iniziata: non si ricomincia con l'altro motore
+                                break
+                    if errore is not None:  # la richiesta non resta mai appesa
+                        client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f"Non sono riuscito a rispondere ({type(errore).__name__}).",
+                                    fine=True, errore=True)
+            except Exception as e:  # rete o database giù per un attimo: il cervello non deve spegnersi
+                print(f"Errore temporaneo ({type(e).__name__}): riprovo tra 5 s.", file=sys.stderr, flush=True)
+                r = None
+                time.sleep(5)
             n += 1
             if giri and n >= giri:
                 return 0

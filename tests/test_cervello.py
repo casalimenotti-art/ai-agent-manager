@@ -168,3 +168,18 @@ def test_processo_muto_viene_fermato_dal_timeout(tmp_path):
     with pytest.raises(RuntimeError):
         list(cervello._esegui([sys.executable, str(f)], "ciao", iter, timeout=1))
     assert time.monotonic() - inizio < 10
+
+
+def test_errore_di_rete_non_spegne_il_cervello(s, tmp_path, monkeypatch):
+    _, tok = s.register_device("menotti", "PC")
+    vero = LocalClient(s, tok); chiamate = []
+    class Instabile:
+        def call(self, nome, **kw):
+            chiamate.append(nome)
+            if len(chiamate) == 1:
+                raise ConnectionError("rete giù")
+            return vero.call(nome, **kw)
+    monkeypatch.setattr(cervello.time, "sleep", lambda _: None)
+    bin_ = finto_claude(tmp_path, "Tutto ok.")
+    assert cervello.servi(Instabile(), bin_claude=bin_, giri=2) == 0  # non solleva: riprova al giro dopo
+    assert len(chiamate) > 1
