@@ -94,6 +94,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           shellPositions.set([Math.cos(a) * rr, -0.45 - h * 0.62, Math.sin(a) * rr - 0.3 - h * 0.08], i * 3);
           const l = 0.25 + 0.3 * rnd(); luci.set([l, l, l], i * 3);
         }
+        const luciBase = luci.slice(); // le onde di attività modulano questa luminosità di partenza
+        const ultimoEvento = eventi.reduce((m, e) => Math.max(m, Date.parse(e.timestamp) || 0), 0); // lampo quando arriva un evento vero
         const shell = new THREE.BufferGeometry();
         shell.setAttribute('position', new THREE.BufferAttribute(shellPositions, 3));
         shell.setAttribute('color', new THREE.BufferAttribute(luci, 3));
@@ -289,6 +291,16 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           const pulse = statoAttuale === 'completed' ? 0.055 * Math.max(0, 1 - (now - cambiatoStato) / 950) : 0;
           const breath = 1 + Math.sin(t * (busy ? 1.8 : 0.55)) * (busy ? 0.045 : 0.03) + pulse;
           neural.scale.setScalar(breath);
+          // onde di attività che attraversano la corteccia (direzione che ruota) + lampo dopo un evento degli agenti
+          const lampo = Math.max(0, 1 - (Date.now() - ultimoEvento) / 4000);
+          const ampiezza = statoAttuale === 'offline' ? 0 : (busy ? 1.1 : 0.5) + lampo * 1.6;
+          const velocita = busy ? 3.2 : 1.2; const dx = Math.cos(t * 0.35); const dz = Math.sin(t * 0.35);
+          for (let i = 0; i < TOT; i++) {
+            const fase = shellPositions[i * 3] * dx + shellPositions[i * 3 + 1] * 0.45 + shellPositions[i * 3 + 2] * dz;
+            const onda = Math.max(0, Math.sin(fase * 5 - t * velocita)) ** 4;
+            luci[i * 3] = luci[i * 3 + 1] = luci[i * 3 + 2] = luciBase[i * 3] * (0.55 + ampiezza * onda);
+          }
+          shell.attributes.color.needsUpdate = true;
           impulsi.uniforms.uTime.value = t; impulsi.uniforms.uColore.value.setHex(color);
           impulsi.uniforms.uAttivita.value += ((statoAttuale === 'offline' ? 0 : busy ? 1 : 0.3) - impulsi.uniforms.uAttivita.value) * 0.05;
           neural.rotation.y = t * Math.PI * 2 / 90;
