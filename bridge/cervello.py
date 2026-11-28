@@ -134,7 +134,8 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
     try:
         while True:
             try:
-                pronti = [m for m in motori if not (m[0] == "claude-code" and claude_al_limite())] or motori
+                # oltre la soglia Claude passa in fondo, non sparisce: se anche Codex è esaurito risponde comunque Claude
+                pronti = sorted(motori, key=lambda m: m[0] == "claude-code" and claude_al_limite())
                 # l'HQ legge il motore dal battito (snapshot): mostra quello che ha risposto per ultimo, se è ancora pronto
                 attuale = modello or (ultimo_ok if ultimo_ok in [m[0] for m in pronti] else pronti[0][0])
                 if time.monotonic() - ultimo_battito > 20:

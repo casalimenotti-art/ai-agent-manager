@@ -183,3 +183,15 @@ def test_errore_di_rete_non_spegne_il_cervello(s, tmp_path, monkeypatch):
     bin_ = finto_claude(tmp_path, "Tutto ok.")
     assert cervello.servi(Instabile(), bin_claude=bin_, giri=2) == 0  # non solleva: riprova al giro dopo
     assert len(chiamate) > 1
+
+
+def test_oltre_soglia_con_codex_esaurito_risponde_claude(s, tmp_path, monkeypatch):
+    import time
+    monkeypatch.setenv("GUARDIAN_HOME", str(tmp_path / "casa"))
+    (tmp_path / "usage.json").write_text(json.dumps({"seven_day": {"pct": 99, "resets_at": time.time() + 3600}}))
+    _, tok = s.register_device("menotti", "PC")
+    rid = s.crea_richiesta("menotti", "ciao")
+    bin_codex, _ = finto_codex(tmp_path, "", codice=1)  # limite Codex finito: nessun testo, uscita 1
+    bin_claude = finto_claude(tmp_path, "Risponde Claude come ultima risorsa.")
+    assert cervello.servi(LocalClient(s, tok), bin_claude=bin_claude, bin_codex=bin_codex, giri=1) == 0
+    assert s.risposte(rid)[0]["testo"] == "Risponde Claude come ultima risorsa."
