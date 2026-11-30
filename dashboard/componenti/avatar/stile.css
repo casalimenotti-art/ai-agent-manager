@@ -1,0 +1,34 @@
+:root { --guardian-ink:#f2f4ff; --guardian-mint:#a4d9bf; }
+.guardian-avatar { display:grid; justify-items:center; padding:.05rem 0 .5rem; color:var(--guardian-ink); text-align:center; }
+.guardian-avatar strong { font:600 1.05rem system-ui; }
+.guardian-avatar span { color:#c3ccef; font-size:.85rem; }
+.guardian-avatar.errore span { color:#ffb7a2; }
+.guardian-avatar .guardian-speaking { display:none; }
+body.g-parla .guardian-avatar > span { display:none; }
+body.g-parla .guardian-avatar .guardian-speaking { display:inline; color:#9af2ff; }
+.st-key-plancia_guardian { background:#0e1226 !important; border:1px solid #363765 !important; border-radius:18px !important; }
+.st-key-plancia_guardian iframe { border-radius:13px; }
+.st-key-plancia_guardian::before, .st-key-plancia_utilizzo::before { color:#bbc8ff !important; }
+.st-key-plancia_posta, .st-key-plancia_utilizzo { overflow-wrap:anywhere; }
+.st-key-plancia_guardian button { letter-spacing:normal !important; }
+@media (prefers-reduced-motion: no-preference) {
+  [class*="st-key-sez_"] { animation:guardian-space-in .22s ease-out both; }
+  @keyframes guardian-space-in { from { opacity:.7; } to { opacity:1; } }
+}
+
+:root {
+  --bg:#090b16; --surface:#13172c; --surface2:#1d2341; --line:#383f69;
+  --acc:#88e4ff; --pink:#c39aff; --ink:#f0f3ff; --ink2:#d0d7f4; --mute:#a5b0d7;
+  --r:12px;
+}
+.g-ev .tag.web, .g-ev .tag.delega, .g-ev .sub b { color:#88e4ff; border-color:#655cc1; }
+.g-ev.nuovo { border-left-color:#88e4ff; }
+
+.g-logomark, .g-logomark * { animation:none !important; }
+.g-head-logo .g-logo { letter-spacing:.13em; }
+.st-key-plancia_motori [data-testid="stExpander"] details { margin:.4rem 0; border-color:#4b4c86; }
+
+.st-key-plancia_operativita { background:#101429; border:1px solid #3f4d76; border-radius:16px; }
+.st-key-plancia_operativita [data-testid="stText"] { white-space:pre-wrap; overflow-wrap:anywhere; }
+.st-key-plancia_operativita [data-testid="stText"] > div { white-space:pre-wrap; overflow-wrap:anywhere; }
+.st-key-plancia_operativita [data-testid="stCaptionContainer"] { color:#b1bcdd; }
