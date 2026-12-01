@@ -18,14 +18,31 @@ import subprocess
 import threading
 from pathlib import Path
 
-PAROLE = [("design", r"\b(sito|landing|design|grafica|demo|animazion|3d|interfaccia|ui|ux|logo|pagina)"),
+PAROLE = [("sicurezza", r"\b(sicurezz|vulnerabil|cyber|password|attacc|penetration|owasp|permess)"),
+          ("revisione", r"\b(revision|rivedi|controlla il codice|review|audit)"),
+          ("design", r"\b(sito|landing|design|grafica|demo|animazion|3d|interfaccia|ui|ux|logo|pagina)"),
           ("codice", r"\b(codice|software|app|bug|test|api|script|database|dashboard|deploy|bridge)"),
-          ("ricerca", r"\b(cerca|ricerca|trova|analizza|confronta|studia|lead|clienti|concorren)")]
-MODELLI = {"claude-code": {"semplice": ("sonnet", "low"), "ricerca": ("sonnet", "medium"), "codice": ("opus", "high"), "design": ("opus", "high")},
-           "codex": {"semplice": ("gpt-5.6-luna", "low"), "ricerca": ("gpt-5.6-terra", "medium"), "codice": ("gpt-5.6-sol", "high"), "design": ("gpt-5.6-sol", "high")}}
+          ("clienti", r"\b(lead|clienti|client[ei]|aziende da contattare|prospect)"),
+          ("vendite", r"\b(vend|preventiv|offerta|prezz|commercial|pitch)"),
+          ("idee", r"\b(idee|idea|brainstorm|proposte|strategi|nome per)"),
+          ("ricerca", r"\b(cerca|ricerca|trova|analizza|confronta|studia|concorren)")]
+CATEGORIE = {c for c, _ in PAROLE} | {"semplice"}
+POTENZA = {"codice": "forte", "sicurezza": "forte", "revisione": "forte", "design": "forte",
+           "ricerca": "medio", "idee": "medio", "clienti": "medio", "vendite": "medio", "semplice": "leggero"}
+MODELLI = {"claude-code": {"leggero": ("sonnet", "low"), "medio": ("sonnet", "medium"), "forte": ("opus", "high")},
+           "codex": {"leggero": ("gpt-5.6-luna", "low"), "medio": ("gpt-5.6-terra", "medium"), "forte": ("gpt-5.6-sol", "high")}}
 SKILL = {"design": "Usa le skill ui-ux-pro-max e frontend-design, poi controlla con web-design-guidelines. Niente fatti inventati sul cliente (orari, prezzi, foto: 'da inserire').",
          "codice": "Scrivi il codice più semplice che funziona, con un test per la logica nuova.",
-         "ricerca": "Solo fonti pubbliche, cita ogni fonte, nessun contatto con nessuno.", "semplice": ""}
+         "sicurezza": "Controlla OWASP top 10, segreti nel codice, permessi e input non validati; elenca i problemi con gravità e correzione.",
+         "revisione": "Rivedi il codice: bug, casi limite, sicurezza, codice inutile; ogni problema con file:riga e correzione minima.",
+         "ricerca": "Solo fonti pubbliche, cita ogni fonte, nessun contatto con nessuno.",
+         "clienti": "Solo fonti pubbliche, una riga per azienda con fonte; nessun contatto con nessuno.",
+         "vendite": "Solo bozze: niente invii. Nessuna cifra promessa senza verifica.",
+         "idee": "Proposte concrete e numerate, ognuna con il perché in una riga.", "semplice": ""}
+
+
+def modello_per(motore: str, categoria: str) -> tuple[str, str]:
+    return MODELLI[motore][POTENZA.get(categoria, "medio")]
 TIMEOUT = 45 * 60
 # comandi che partono senza chiedere (build, test, git locale); tutto il resto viene negato e finisce in "Da approvare"
 SICURI = ["Bash(npm run build*)", "Bash(npm run test*)", "Bash(npm test*)", "Bash(npx vitest*)", "Bash(npx tsc*)",
@@ -50,6 +67,9 @@ VIETATI = ("dangerously", "bypassPermissions", "danger-full-access")
 
 
 def classifica(testo: str) -> str:
+    m = re.search(r"^\s*Categoria:\s*(\w+)", testo, re.M)  # le parti del pianificatore dichiarano la loro categoria
+    if m and m.group(1).lower() in CATEGORIE:
+        return m.group(1).lower()
     return next((t for t, re_ in PAROLE if re.search(re_, testo, re.I)), "semplice")
 
 
@@ -79,7 +99,7 @@ def approvati(t: dict) -> list[str]:
 
 
 def comando(motore: str, binario: str, tipo: str, cartella: Path, extra: list[str] = ()) -> list[str]:
-    modello, effort = MODELLI[motore][tipo]
+    modello, effort = modello_per(motore, tipo)
     if motore == "claude-code":
         cmd = [binario, "-p", "--permission-mode", "acceptEdits", "--model", modello, "--effort", effort, "--output-format", "json",
                "--allowedTools", *SICURI, *(f"Bash({c})" for c in extra)]
@@ -103,7 +123,7 @@ def leggi_json_claude(testo: str) -> tuple[str, list[str]]:
 
 def esegui(t: dict, motore: str, binario: str) -> tuple[str, str, list[str]]:
     """Ritorna (stato del task, rapporto, file cambiati)."""
-    tipo = classifica(f"{t['titolo']} {t.get('descrizione') or ''}")
+    tipo = classifica(t["titolo"] + "\n" + (t.get("descrizione") or ""))
     cartella = cartella_lavoro(t["id"])
     ok_cmd = approvati(t)
     testo = compito(t, tipo) + (("\n\nComandi approvati dal proprietario del PC (puoi lanciarli): " + "; ".join(ok_cmd)) if ok_cmd else "")
@@ -117,7 +137,7 @@ def esegui(t: dict, motore: str, binario: str) -> tuple[str, str, list[str]]:
         ok, uscita, negati = False, f"{type(e).__name__}: {e}", []
     st = subprocess.run(["git", "status", "--porcelain"], cwd=cartella, capture_output=True, text=True)
     files = [r[3:] for r in st.stdout.splitlines() if r.strip()][:50]
-    rapporto = f"[{motore} {MODELLI[motore][tipo][0]}] {uscita[-700:]}"
+    rapporto = f"[{motore} {modello_per(motore, tipo)[0]}] {uscita[-700:]}"
     if negati:  # l'agente voleva lanciare comandi fuori dalla lista sicura: decide il proprietario del PC
         rapporto = MARCA + "; ".join(f"`{c}` → {giudizio(c)}" for c in dict.fromkeys(negati) if "`" not in c and len(c) <= 300) + "\n" + rapporto
         return "needs_approval", rapporto, files

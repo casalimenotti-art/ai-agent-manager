@@ -1,28 +1,47 @@
 import type { Agent, Device } from '../types';
 import { statoAgente, statoDispositivo } from './status';
 
-/** Tipo di lavoro di una parte: decide la potenza del modello. */
-export type TipoParte = 'semplice' | 'ricerca' | 'codice' | 'design';
+/** Categoria di una parte di lavoro: decide lo specialista e la potenza del modello. */
+export const CATEGORIE = ['codice', 'sicurezza', 'revisione', 'design', 'ricerca', 'idee', 'clienti', 'vendite', 'semplice'] as const;
+export type Categoria = (typeof CATEGORIE)[number];
+/** @deprecated nome storico: oggi è una Categoria. */
+export type TipoParte = Categoria;
 export type Motore = 'claude-code' | 'codex';
-export interface Scelta { agent_id: string; motore: Motore; modello: string; effort: string; utilizzo: number; motivo: string }
+export interface Scelta { agent_id: string; motore: Motore; modello: string; effort: string; utilizzo: number; specialista: boolean; motivo: string }
 
-const PAROLE: [TipoParte, RegExp][] = [
+/** Specializzazioni decise dal titolare (01/12/2026): Claude codice/sicurezza/revisione/design, Codex ricerca/idee/clienti/vendite. */
+export const AFFINITA: Record<Motore, Categoria[]> = {
+  'claude-code': ['codice', 'sicurezza', 'revisione', 'design'],
+  codex: ['ricerca', 'idee', 'clienti', 'vendite'],
+};
+
+const PAROLE: [Categoria, RegExp][] = [
+  ['sicurezza', /\b(sicurezz|vulnerabil|cyber|password|attacc|penetration|owasp|permess)/i],
+  ['revisione', /\b(revision|rivedi|controlla il codice|review|audit)/i],
   ['design', /\b(sito|landing|design|grafica|demo|animazion|3d|interfaccia|ui|ux|logo|pagina)/i],
   ['codice', /\b(codice|software|app|bug|test|api|script|database|dashboard|deploy|bridge)/i],
-  ['ricerca', /\b(cerca|ricerca|trova|analizza|confronta|studia|lead|clienti|concorren)/i],
+  ['clienti', /\b(lead|clienti|client[ei]|aziende da contattare|prospect)/i],
+  ['vendite', /\b(vend|preventiv|offerta|prezz|commercial|pitch)/i],
+  ['idee', /\b(idee|idea|brainstorm|proposte|strategi|nome per)/i],
+  ['ricerca', /\b(cerca|ricerca|trova|analizza|confronta|studia|concorren)/i],
 ];
 
-/** Classificazione a parole chiave: veloce, gratuita e prevedibile (nessun modello per decidere). */
-export function classificaParte(testo: string): TipoParte {
+/** Classificazione a parole chiave: veloce, gratuita e prevedibile (fallback quando non c'è il piano del cervello). */
+export function classificaParte(testo: string): Categoria {
   return PAROLE.find(([, re]) => re.test(testo))?.[0] ?? 'semplice';
 }
 
 // Nomi verificati il 01/12/2026: `claude --help` (alias opus/sonnet, --effort low..max) e ~/.codex/config.toml (gpt-5.6-terra).
 // shortcut: i modelli Codex sol/luna non sono verificati su ogni piano; se un PC li rifiuta, usare quello del suo config.toml.
-const MODELLI: Record<Motore, Record<TipoParte, [string, string]>> = {
-  'claude-code': { semplice: ['sonnet', 'low'], ricerca: ['sonnet', 'medium'], codice: ['opus', 'high'], design: ['opus', 'high'] },
-  codex: { semplice: ['gpt-5.6-luna', 'low'], ricerca: ['gpt-5.6-terra', 'medium'], codice: ['gpt-5.6-sol', 'high'], design: ['gpt-5.6-sol', 'high'] },
+const POTENZA: Record<Categoria, 'leggero' | 'medio' | 'forte'> = {
+  codice: 'forte', sicurezza: 'forte', revisione: 'forte', design: 'forte',
+  ricerca: 'medio', idee: 'medio', clienti: 'medio', vendite: 'medio', semplice: 'leggero',
 };
+const MODELLI: Record<Motore, Record<'leggero' | 'medio' | 'forte', [string, string]>> = {
+  'claude-code': { leggero: ['sonnet', 'low'], medio: ['sonnet', 'medium'], forte: ['opus', 'high'] },
+  codex: { leggero: ['gpt-5.6-luna', 'low'], medio: ['gpt-5.6-terra', 'medium'], forte: ['gpt-5.6-sol', 'high'] },
+};
+export const modelloPer = (motore: Motore, categoria: Categoria) => MODELLI[motore][POTENZA[categoria]];
 
 /** Percentuale più alta tra 5 ore e settimana; sconosciuta = 50 (prudente: né prima né ultima scelta). */
 export function utilizzo(a: Agent): number {
@@ -34,21 +53,29 @@ export function motoreDi(a: Agent): Motore | null {
   return a.tipo === 'claude-code' ? 'claude-code' : a.tipo === 'codex' ? 'codex' : null;
 }
 
-/**
- * Sceglie chi fa una parte: solo agenti disponibili, col PC online e sotto i limiti (5 ore < 95%, settimana < 98%);
- * tra questi il più scarico. A parità di utilizzo (±5 punti) codice e design vanno a Claude Code.
- */
-export function scegliAgente(tipo: TipoParte, agenti: Agent[], dispositivi: Device[], ora?: number): Scelta | null {
-  const pronti = agenti.filter((a) => {
+/** Agenti che possono lavorare adesso: disponibili, PC online, sotto i limiti (5 ore < 95%, settimana < 98%). */
+export function agentiPronti(agenti: Agent[], dispositivi: Device[], ora?: number): Agent[] {
+  return agenti.filter((a) => {
     const pc = dispositivi.find((d) => d.id === a.device_id);
     const limiti = (a.usage?.five_hour?.pct ?? 0) < 95 && (a.usage?.seven_day?.pct ?? 0) < 98;
     return a.disponibile && motoreDi(a) && pc && statoDispositivo(pc, ora) !== 'offline' && statoAgente(a, ora) !== 'offline' && limiti;
   });
-  const preferito = (a: Agent) => (tipo === 'codice' || tipo === 'design') && motoreDi(a) === 'claude-code' ? -5 : 0;
-  const migliore = [...pronti].sort((x, y) => (utilizzo(x) + preferito(x)) - (utilizzo(y) + preferito(y)))[0];
+}
+
+/**
+ * Sceglie chi fa una parte: prima gli specialisti della categoria (il più scarico); se nessuno è pronto, il più scarico
+ * degli altri. Funziona con qualsiasi numero di PC. `carico` (parti già date nello stesso ordine) sparge il lavoro.
+ */
+export function scegliAgente(categoria: Categoria, agenti: Agent[], dispositivi: Device[], ora?: number, carico: Record<string, number> = {}): Scelta | null {
+  const pronti = agentiPronti(agenti, dispositivi, ora);
+  const peso = (a: Agent) => utilizzo(a) + (carico[a.id] ?? 0) * 10; // ogni parte già data nello stesso ordine pesa 10 punti
+  const ordina = (l: Agent[]) => [...l].sort((x, y) => peso(x) - peso(y));
+  const specialisti = pronti.filter((a) => AFFINITA[motoreDi(a)!].includes(categoria));
+  const migliore = ordina(specialisti)[0] ?? ordina(pronti)[0];
   if (!migliore) return null;
   const motore = motoreDi(migliore)!;
-  const [modello, effort] = MODELLI[motore][tipo];
-  return { agent_id: migliore.id, motore, modello, effort, utilizzo: utilizzo(migliore),
-    motivo: `${migliore.nome} è il più scarico tra ${pronti.length} disponibili (${utilizzo(migliore)}%); lavoro ${tipo} → ${modello}, effort ${effort}` };
+  const specialista = specialisti.includes(migliore);
+  const [modello, effort] = modelloPer(motore, categoria);
+  return { agent_id: migliore.id, motore, modello, effort, utilizzo: utilizzo(migliore), specialista,
+    motivo: `${migliore.nome} (${utilizzo(migliore)}%) ${specialista ? `è lo specialista più scarico per ${categoria}` : `sostituisce gli specialisti di ${categoria}, nessuno disponibile`}; ${modello}, effort ${effort}` };
 }

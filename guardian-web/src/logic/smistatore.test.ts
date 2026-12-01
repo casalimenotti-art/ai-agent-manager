@@ -13,24 +13,35 @@ describe('smistatore', () => {
   it('classifica i lavori a parole chiave', () => {
     expect(classificaParte('Realizzami un sito per un ristorante')).toBe('design');
     expect(classificaParte('sistema il bug del bridge')).toBe('codice');
-    expect(classificaParte('cerca 20 clienti a Roma')).toBe('ricerca');
+    expect(classificaParte('controlla la sicurezza delle password')).toBe('sicurezza');
+    expect(classificaParte('trova 20 lead a Roma')).toBe('clienti');
+    expect(classificaParte('prepara un preventivo')).toBe('vendite');
     expect(classificaParte('rinomina il file')).toBe('semplice');
   });
 
-  it('sceglie il più scarico tra i PC online e sotto i limiti', () => {
-    const dev = [pc(1), pc(2), pc(3, false)];
-    const agenti = [ag('claude', 'claude-code', 1, 60, 70), ag('codex1', 'codex', 2, 10, 20), ag('codex2', 'codex', 3, 0, 0)];
-    const s = scegliAgente('ricerca', agenti, dev, ORA)!;
-    expect(s.agent_id).toBe('codex1'); // codex2 ha il PC spento
+  it('il codice va allo specialista Claude anche se Codex è più scarico', () => {
+    const dev = [pc(1), pc(2)];
+    const s = scegliAgente('codice', [ag('claude', 'claude-code', 1, 60, 70), ag('codex1', 'codex', 2, 10, 20)], dev, ORA)!;
+    expect([s.agent_id, s.specialista, s.modello]).toEqual(['claude', true, 'opus']);
+  });
+
+  it('la ricerca clienti va al Codex specialista più scarico tra 4 PC', () => {
+    const dev = [pc(1), pc(2), pc(3), pc(4, false)];
+    const agenti = [ag('claude', 'claude-code', 1, 0, 0), ag('codex1', 'codex', 2, 40, 40), ag('codex2', 'codex', 3, 20, 20), ag('codex3', 'codex', 4, 0, 0)];
+    const s = scegliAgente('clienti', agenti, dev, ORA)!;
+    expect(s.agent_id).toBe('codex2'); // codex3 ha il PC spento, claude non è specialista
     expect(s.modello).toBe('gpt-5.6-terra');
   });
 
-  it('esclude chi è oltre i limiti e preferisce Claude per il design a parità', () => {
-    const dev = [pc(1), pc(2)];
-    expect(scegliAgente('design', [ag('claude', 'claude-code', 1, 96, 10), ag('codex1', 'codex', 2, 50, 50)], dev, ORA)!.agent_id).toBe('codex1');
-    const s = scegliAgente('design', [ag('claude', 'claude-code', 1, 30, 30), ag('codex1', 'codex', 2, 27, 27)], dev, ORA)!;
-    expect(s.agent_id).toBe('claude');
-    expect([s.modello, s.effort]).toEqual(['opus', 'high']);
+  it('senza specialisti disponibili usa il più scarico degli altri e lo dice', () => {
+    const s = scegliAgente('sicurezza', [ag('claude', 'claude-code', 1, 96, 10), ag('codex1', 'codex', 2, 50, 50)], [pc(1), pc(2)], ORA)!;
+    expect([s.agent_id, s.specialista]).toEqual(['codex1', false]);
+    expect(s.motivo).toMatch(/nessuno disponibile/);
+  });
+
+  it('il carico dello stesso ordine sparge le parti tra specialisti', () => {
+    const agenti = [ag('codex1', 'codex', 1, 20, 20), ag('codex2', 'codex', 2, 25, 25)];
+    expect(scegliAgente('ricerca', agenti, [pc(1), pc(2)], ORA, { codex1: 1 })!.agent_id).toBe('codex2');
   });
 
   it('nessuno disponibile → null; utilizzo sconosciuto = 50', () => {

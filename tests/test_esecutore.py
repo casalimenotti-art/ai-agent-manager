@@ -85,3 +85,9 @@ def test_task_rimesso_pronto_approva_solo_quei_comandi():
     assert esecutore.approvati({"next_step": "fatto `npm install`"}) == []  # senza la marca non approva niente
     c = esecutore.comando("claude-code", "claude", "codice", __import__("pathlib").Path("."), ["npm install three"])
     assert "Bash(npm install three)" in c
+
+
+def test_categoria_dichiarata_dal_pianificatore_vince_sulle_parole():
+    assert esecutore.classifica("Sito demo pizzeria\nCategoria: sicurezza\nControlla i form") == "sicurezza"
+    assert esecutore.classifica("Sito demo pizzeria\nCategoria: inventata") == "design"  # categoria sconosciuta: parole chiave
+    assert esecutore.modello_per("claude-code", "revisione") == ("opus", "high")
