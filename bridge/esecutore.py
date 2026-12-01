@@ -10,6 +10,7 @@ Modello ed effort: stessa tabella di guardian-web/src/logic/smistatore.ts (tener
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -26,6 +27,25 @@ SKILL = {"design": "Usa le skill ui-ux-pro-max e frontend-design, poi controlla 
          "codice": "Scrivi il codice più semplice che funziona, con un test per la logica nuova.",
          "ricerca": "Solo fonti pubbliche, cita ogni fonte, nessun contatto con nessuno.", "semplice": ""}
 TIMEOUT = 45 * 60
+# comandi che partono senza chiedere (build, test, git locale); tutto il resto viene negato e finisce in "Da approvare"
+SICURI = ["Bash(npm run build*)", "Bash(npm run test*)", "Bash(npm test*)", "Bash(npx vitest*)", "Bash(npx tsc*)",
+          "Bash(python -m pytest*)", "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)", "Bash(git log*)", "Bash(ls*)"]
+PERICOLOSI = [(r"\b(rm|del|rmdir|rd|format|mkfs|shred)\b|Remove-Item", "cancella file o dischi"),
+              (r"(curl|wget|iwr|Invoke-WebRequest)[^|]*\|\s*(sh|bash|iex|powershell)", "scarica ed esegue codice"),
+              (r"-enc(odedcommand)?\b|\breg(\.exe)?\s+(add|delete)|\bnet\s+user|schtasks|Set-ExecutionPolicy", "tocca il sistema o la sicurezza"),
+              (r"\b(ssh|scp|ftp|git\s+push|npm\s+publish)\b", "manda dati fuori dal PC")]
+
+
+def giudizio(cmd: str) -> str:
+    """Giudizio di sicurezza a regole (gratuito e prevedibile): pericoloso / dubbio / probabilmente sicuro, con motivo."""
+    for re_, motivo in PERICOLOSI:
+        if re.search(re_, cmd, re.I):
+            return f"PERICOLOSO: {motivo}"
+    if re.search(r"\b(install|add|curl|wget|pip|npx|powershell|cmd)\b", cmd, re.I):
+        return "DUBBIO: installa o scarica qualcosa, controlla il nome"
+    return "PROBABILMENTE SICURO: non cancella, non scarica, non esce dal PC"
+
+
 VIETATI = ("dangerously", "bypassPermissions", "danger-full-access")
 
 
@@ -49,10 +69,20 @@ def compito(t: dict, tipo: str) -> str:
     return "\n\n".join(p for p in parti if p)
 
 
-def comando(motore: str, binario: str, tipo: str, cartella: Path) -> list[str]:
+MARCA = "COMANDI DA APPROVARE: "
+
+
+def approvati(t: dict) -> list[str]:
+    """Comandi elencati dall'esecutore nel prossimo passo: rimettere il task su "Pronto" li approva (solo quelli, esatti)."""
+    testo = t.get("next_step") or ""
+    return re.findall(r"`([^`]+)`", testo.split("\n", 1)[0]) if testo.startswith(MARCA) else []
+
+
+def comando(motore: str, binario: str, tipo: str, cartella: Path, extra: list[str] = ()) -> list[str]:
     modello, effort = MODELLI[motore][tipo]
     if motore == "claude-code":
-        cmd = [binario, "-p", "--permission-mode", "acceptEdits", "--model", modello, "--effort", effort, "--output-format", "text"]
+        cmd = [binario, "-p", "--permission-mode", "acceptEdits", "--model", modello, "--effort", effort, "--output-format", "json",
+               "--allowedTools", *SICURI, *(f"Bash({c})" for c in extra)]
     else:
         cmd = [binario, "exec", "--skip-git-repo-check", "-s", "workspace-write", "-m", modello,
                "-c", f'model_reasoning_effort="{effort}"', "-C", str(cartella), "-"]
@@ -60,18 +90,38 @@ def comando(motore: str, binario: str, tipo: str, cartella: Path) -> list[str]:
     return cmd
 
 
-def esegui(t: dict, motore: str, binario: str) -> tuple[bool, str, list[str]]:
+def leggi_json_claude(testo: str) -> tuple[str, list[str]]:
+    """Dal json di `claude -p` (oggetto o lista di eventi): testo finale e comandi negati."""
+    try:
+        d = json.loads(testo)
+    except ValueError:
+        return testo, []
+    r = next((e for e in reversed(d) if isinstance(e, dict) and e.get("type") == "result"), {}) if isinstance(d, list) else d
+    negati = [str((x.get("tool_input") or {}).get("command") or x.get("tool_name")) for x in r.get("permission_denials") or []]
+    return str(r.get("result") or ""), negati
+
+
+def esegui(t: dict, motore: str, binario: str) -> tuple[str, str, list[str]]:
+    """Ritorna (stato del task, rapporto, file cambiati)."""
     tipo = classifica(f"{t['titolo']} {t.get('descrizione') or ''}")
     cartella = cartella_lavoro(t["id"])
+    ok_cmd = approvati(t)
+    testo = compito(t, tipo) + (("\n\nComandi approvati dal proprietario del PC (puoi lanciarli): " + "; ".join(ok_cmd)) if ok_cmd else "")
     try:
-        p = subprocess.run(comando(motore, binario, tipo, cartella), cwd=cartella, input=compito(t, tipo), capture_output=True,
+        p = subprocess.run(comando(motore, binario, tipo, cartella, ok_cmd), cwd=cartella, input=testo, capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
-        ok, uscita = p.returncode == 0, (p.stdout or p.stderr or "").strip()
+        ok, uscita, negati = p.returncode == 0, (p.stdout or p.stderr or "").strip(), []
+        if motore == "claude-code" and p.stdout:
+            uscita, negati = leggi_json_claude(p.stdout)
     except (OSError, subprocess.TimeoutExpired) as e:
-        ok, uscita = False, f"{type(e).__name__}: {e}"
+        ok, uscita, negati = False, f"{type(e).__name__}: {e}", []
     st = subprocess.run(["git", "status", "--porcelain"], cwd=cartella, capture_output=True, text=True)
     files = [r[3:] for r in st.stdout.splitlines() if r.strip()][:50]
-    return ok, f"[{motore} {MODELLI[motore][tipo][0]}] {uscita[-900:]}", files
+    rapporto = f"[{motore} {MODELLI[motore][tipo][0]}] {uscita[-700:]}"
+    if negati:  # l'agente voleva lanciare comandi fuori dalla lista sicura: decide il proprietario del PC
+        rapporto = MARCA + "; ".join(f"`{c}` → {giudizio(c)}" for c in dict.fromkeys(negati) if "`" not in c and len(c) <= 300) + "\n" + rapporto
+        return "needs_approval", rapporto, files
+    return ("completed" if ok else "blocked"), rapporto, files
 
 
 class Esecutore:
@@ -99,8 +149,8 @@ class Esecutore:
 
     def _lavora(self, t: dict, agent_id: str) -> None:
         motore, binario = self.motori[agent_id]
-        ok, rapporto, files = esegui(t, motore, binario)
+        stato, rapporto, files = esegui(t, motore, binario)
         try:
-            self.client.call("bridge_task_update", task_id=t["id"], stato="completed" if ok else "blocked", next_step=rapporto[:1000], files=files)
+            self.client.call("bridge_task_update", task_id=t["id"], stato=stato, next_step=rapporto[:1000], files=files)
         except Exception as e:  # il risultato resta comunque nella cartella del task
             print(f"[guardian] aggiornamento task #{t['id']} non riuscito: {e}")
