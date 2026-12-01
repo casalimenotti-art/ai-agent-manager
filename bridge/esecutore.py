@@ -185,6 +185,9 @@ class Esecutore:
         motore, binario = self.motori[agent_id]
         stato, rapporto, files = esegui(t, motore, binario)
         try:
+            # riletto ADESSO: la dashboard può aver scritto "Sblocca" dopo che il task è partito
+            fresco = self.client.call("bridge_task_update", task_id=t["id"]) or {}
+            t = {**t, "next_step": fresco.get("next_step") or t.get("next_step")}
             sb_mio = SBLOCCA.search(t.get("next_step") or "")  # va conservato anche se il task passa da "Da approvare"
             self.client.call("bridge_task_update", task_id=t["id"], stato=stato, files=files,
                              next_step=(rapporto[:900] + (f"\n{sb_mio.group(0).strip()}" if sb_mio else ""))[:1000])

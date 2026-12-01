@@ -49,7 +49,7 @@ def test_task_ready_assegnato_parte_e_si_chiude(tmp_path, monkeypatch):
     e.in_corso["menotti-claude"].join(30)
     nomi = [n for n, _ in cl.chiamate]
     assert ("bridge_claim_task", {"agent_id": "menotti-claude", "task_id": 7}) in cl.chiamate and nomi.count("bridge_claim_task") == 1
-    upd = [kw for n, kw in cl.chiamate if n == "bridge_task_update"][0]
+    upd = [kw for n, kw in cl.chiamate if n == "bridge_task_update" and "stato" in kw][0]  # la prima chiamata è la rilettura
     assert upd["task_id"] == 7 and upd["stato"] == "completed" and "index.html" in upd["files"] and "Fatto" in upd["next_step"]
     args = json.loads((tmp_path / "args.json").read_text())
     assert "Bar Sole" in args[-1] and "ui-ux-pro-max" in args[-1]  # compito via stdin con le skill giuste
@@ -63,7 +63,7 @@ def test_agente_che_fallisce_blocca_il_task(tmp_path, monkeypatch):
     e = esecutore.Esecutore(cl, [("amico1-codex", "Codex", Coll("codex"))])
     e.giro(); e.in_corso["amico1-codex"].join(30)
     e.giro()  # il task non è più "nuovo" per questo client finto, ma l'agente è libero: nessun crash
-    upd = [kw for n, kw in cl.chiamate if n == "bridge_task_update"][0]
+    upd = [kw for n, kw in cl.chiamate if n == "bridge_task_update" and "stato" in kw][0]  # la prima chiamata è la rilettura
     assert upd["stato"] == "blocked"
 
 
@@ -128,3 +128,17 @@ def test_catena_ricerca_codice_revisione_tra_due_pc(tmp_path, monkeypatch):
     assert pc_niko.db[3]["stato"] == "ready"
     menotti.giro(); menotti.in_corso["menotti-claude"].join(30)
     assert [pc_niko.db[i]["stato"] for i in (1, 2, 3)] == ["completed", "completed", "completed"]
+
+
+def test_sblocca_scritto_dopo_la_partenza_viene_letto_alla_fine(tmp_path, monkeypatch):
+    # corsa vista dal vero: il task parte prima che la dashboard scriva "Sblocca: #2"
+    monkeypatch.setenv("GUARDIAN_LAVORI", str(tmp_path / "lavori"))
+    monkeypatch.setenv("GUARDIAN_CLAUDE_BIN", finto_agente(tmp_path))
+    db = [{"id": 1, "titolo": "Parte 1", "stato": "ready", "responsabile": "menotti", "assigned_agent_id": "menotti-claude", "next_step": None},
+          {"id": 2, "titolo": "Parte 2", "stato": "planned", "responsabile": "menotti", "assigned_agent_id": "menotti-claude", "next_step": None}]
+    cl = ClientCatena(db, "menotti")
+    e = esecutore.Esecutore(cl, [("menotti-claude", "Claude", Coll("claude-code"))])
+    e.giro()
+    cl.db[1]["next_step"] = "Sblocca: #2"  # arriva mentre la parte 1 lavora
+    e.in_corso["menotti-claude"].join(30)
+    assert cl.db[2]["stato"] == "ready" and cl.db[2]["next_step"].startswith("Rapporto di #1")
