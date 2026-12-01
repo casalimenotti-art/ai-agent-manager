@@ -1,5 +1,5 @@
 // Motore della modalità conversazione: ascolta, capisce, risponde a voce frase per frase, si zittisce se lo interrompi.
-import { FintoMicrofono, FintoParlatore, FintoTrascrittore, Microfono, ParlatoreWeb, type Parlatore, type Trascrittore,
+import { FintoMicrofono, FintoParlatore, FintoTrascrittore, Microfono, ParlatoreLocale, ParlatoreWeb, type Parlatore, type Trascrittore,
   vocaFintaAttiva, WebSpeechTrascrittore } from './adattatori';
 import { BargeIn, comandoConversazione, dividiFrasi } from './vad';
 
@@ -40,7 +40,8 @@ class Motore {
     this.rispondi = rispondi; this.set({ ...VUOTO, misure: this.stato.misure, fase: 'avvio' });
     const finto = vocaFintaAttiva();
     this.tr = (finto ? new FintoTrascrittore() : await this.trascrittoreScelto?.()) ?? new WebSpeechTrascrittore();
-    this.voce = finto ? new FintoParlatore() : new ParlatoreWeb();
+    // voce di Guardian da Voicebox sul PC se il servizio locale ce l'ha, altrimenti quella del browser
+    this.voce = finto ? new FintoParlatore() : (await ParlatoreLocale.disponibile()) ? new ParlatoreLocale() : new ParlatoreWeb();
     this.mic = finto ? new FintoMicrofono() : new Microfono();
     try {
       await this.mic.apri();

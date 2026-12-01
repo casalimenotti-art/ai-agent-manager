@@ -64,6 +64,38 @@ def sherpa(modello: Path = MODELLO_DEFAULT) -> tuple[Riconoscitore | None, str]:
     return riconosci, "sherpa-onnx + Parakeet (locale)"
 
 
+VOICEBOX = os.environ.get("GUARDIAN_VOICEBOX_URL", "http://127.0.0.1:17493")
+VOCE = os.environ.get("GUARDIAN_VOCE_PROFILO", "Guardian im_nicola")  # nome o id del profilo Voicebox (voce stile JARVIS)
+MAX_TESTO = 600
+
+
+def _voicebox(percorso: str, dati: dict | None = None, attesa: float = 60) -> tuple[bytes, str]:
+    import urllib.request
+    req = urllib.request.Request(VOICEBOX + percorso, data=json.dumps(dati).encode() if dati is not None else None,
+                                 headers={"Content-Type": "application/json"}, method="POST" if dati is not None else "GET")
+    with urllib.request.urlopen(req, timeout=attesa) as r:  # solo 127.0.0.1: Voicebox gira sul PC
+        return r.read(), r.headers.get("Content-Type", "application/octet-stream")
+
+
+def profilo_voce() -> str | None:
+    """Id del profilo Voicebox scelto (per nome o id); None se Voicebox è spento o il profilo non esiste."""
+    try:
+        corpo, _ = _voicebox("/profiles", attesa=3)
+        for x in json.loads(corpo):
+            if VOCE in (x.get("id"), x.get("name")):
+                return x["id"]
+    except (OSError, ValueError, KeyError):
+        pass
+    return None
+
+
+def sintetizza(testo: str) -> tuple[bytes, str]:
+    pid = profilo_voce()
+    if not pid:
+        raise OSError("Voicebox spento o profilo voce mancante")
+    return _voicebox("/generate/stream", {"profile_id": pid, "text": testo[:MAX_TESTO], "language": "it", "engine": "kokoro"})
+
+
 def crea_server(riconosci: Riconoscitore | None, motivo: str, porta: int = PORTA, origini: set[str] | None = None) -> ThreadingHTTPServer:
     origini = origini or {o.strip() for o in os.environ.get("GUARDIAN_HQ_ORIGINI", ORIGINI_DEFAULT).split(",") if o.strip()}
 
@@ -104,11 +136,26 @@ def crea_server(riconosci: Riconoscitore | None, motivo: str, porta: int = PORTA
                 return self._json(403, {"errore": "origine non ammessa"})
             if self.path != "/stato":
                 return self._json(404, {"errore": "sconosciuto"})
-            self._json(200, {"pronto": riconosci is not None, "motore": motivo, "privato": True})
+            self._json(200, {"pronto": riconosci is not None, "motore": motivo, "privato": True, "parla": profilo_voce() is not None})
 
         def do_POST(self):
             if not self._origine_ok():
                 return self._json(403, {"errore": "origine non ammessa"})
+            if self.path == "/parla":  # sintesi con la voce di Guardian (Voicebox locale): niente testo nei log
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= 4 * MAX_TESTO:
+                    return self._json(413, {"errore": "testo vuoto o troppo lungo"})
+                try:
+                    testo = str(json.loads(self.rfile.read(n)).get("testo") or "").strip()
+                    if not testo:
+                        return self._json(400, {"errore": "testo vuoto"})
+                    audio, tipo = sintetizza(testo)
+                except (OSError, ValueError) as e:
+                    return self._json(503, {"errore": str(e)[:200]})
+                self.send_response(200); self._intestazioni()
+                self.send_header("Content-Type", tipo); self.send_header("Content-Length", str(len(audio))); self.end_headers()
+                self.wfile.write(audio)
+                return None
             if self.path != "/trascrivi" or riconosci is None:
                 return self._json(503 if riconosci is None else 404, {"errore": motivo if riconosci is None else "sconosciuto"})
             n = int(self.headers.get("Content-Length") or 0)

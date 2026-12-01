@@ -86,3 +86,19 @@ def test_solo_loopback():
         assert srv.server_address[0] == "127.0.0.1"
     finally:
         srv.server_close()
+
+
+def test_parla_inoltra_a_voicebox_e_rifiuta_testi_sbagliati(server, monkeypatch):
+    url = server[0]
+    chiesti = []
+    monkeypatch.setattr(voce_locale, "sintetizza", lambda t: chiesti.append(t) or (b"RIFF0000WAVEfinto", "audio/wav"))
+    req = urllib.request.Request(url + "/parla", data=json.dumps({"testo": "Buonasera Menotti."}).encode(), method="POST",
+                                 headers={"Origin": ORIGINE, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=5) as r:
+        assert r.status == 200 and r.headers["Content-Type"] == "audio/wav" and r.read().startswith(b"RIFF")
+    assert chiesti == ["Buonasera Menotti."]
+    vuoto = urllib.request.Request(url + "/parla", data=json.dumps({"testo": "  "}).encode(), method="POST", headers={"Origin": ORIGINE})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(vuoto, timeout=5)
+    assert e.value.code == 400
+    assert chiama(url + "/parla", "POST", b"{}", origine="https://sito-cattivo.example")[0] == 403

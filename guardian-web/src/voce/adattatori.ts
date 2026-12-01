@@ -85,6 +85,27 @@ export class LocaleTrascrittore implements Trascrittore {
   ferma() { this.nodo?.disconnect(); this.stream?.getTracks().forEach((t) => t.stop()); void this.ctx?.close(); this.ctx = null; this.nodo = null; this.stream = null; }
 }
 
+/** Voce di Guardian da Voicebox sul PC (via servizio vocale locale /parla): voce maschile stile JARVIS, niente cloud. */
+export class ParlatoreLocale implements Parlatore {
+  readonly nome = 'Voce di Guardian (Voicebox locale)';
+  private audio: HTMLAudioElement | null = null; private url: string | null = null;
+  static async disponibile(): Promise<boolean> {
+    try {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 800);
+      const r = await fetch(`${LocaleTrascrittore.url}/stato`, { signal: c.signal }); clearTimeout(t);
+      return !!(await r.json()).parla;
+    } catch { return false; }
+  }
+  async parla(frase: string): Promise<void> {
+    this.zitto();
+    const r = await fetch(`${LocaleTrascrittore.url}/parla`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: frase }) });
+    if (!r.ok) throw new Error('voce locale non disponibile');
+    this.url = URL.createObjectURL(await r.blob()); const au = new Audio(this.url); this.audio = au;
+    await new Promise<void>((ok) => { au.onended = () => ok(); au.onerror = () => ok(); void au.play().catch(() => ok()); });
+  }
+  zitto() { this.audio?.pause(); this.audio = null; if (this.url) { URL.revokeObjectURL(this.url); this.url = null; } }
+}
+
 export class ParlatoreWeb implements Parlatore {
   readonly nome = 'Voce del sistema';
   static disponibile() { return typeof window !== 'undefined' && 'speechSynthesis' in window; }
