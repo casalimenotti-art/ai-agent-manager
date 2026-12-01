@@ -364,3 +364,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .three-brain .machine-star.is-empty .machine-star-point { border: 0; }
 /* telefono: l'ultima riga di un foglio non finisce sotto il dock della chat (dock 52 + riga esecuzione + margini) */
 @media (max-width: 720px) { .drawer .body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); } }
+
+/* luce calda che sale dal basso dietro il cervello (come una lampada fuori campo), sotto la scena 3D */
+.three-brain { background: radial-gradient(60% 45% at 50% 108%, rgba(255, 190, 120, .16), rgba(255, 170, 90, .05) 45%, transparent 70%),
+  radial-gradient(38% 30% at 50% 50%, rgba(120, 200, 255, .05), transparent 70%); }

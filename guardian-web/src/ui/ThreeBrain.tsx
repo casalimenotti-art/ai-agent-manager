@@ -9,7 +9,7 @@ import { COLORI_ATLAS } from '../logic/atlas';
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
 
 const DURATA_IMPULSO = 1600;
-const INTERVALLO_FRAME = 1000 / 30;
+const INTERVALLO_FRAME = 1000 / 60;
 
 /** Campioni distribuiti sulla figura intera a metà e a un quarto di densità. */
 function indiciAlternati(elementi: number, vertici = 1): Uint16Array {
@@ -78,7 +78,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const root = new THREE.Group(); scene.add(root);
         const neural = new THREE.Group(); root.add(neural);
         const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 3), new THREE.MeshBasicMaterial({
-          color: 0xf2f6ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending,
+          color: 0xffe2b8, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending,
         }));
         neural.add(core);
         const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.08,
@@ -310,31 +310,102 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           points.rotation.x = tilt; neural.add(points); rings.push(points);
         }
 
-        // Campo stellare deterministico: decorazione, non rappresenta dati o traffico.
-        const stars = new Float32Array(440 * 3);
-        const starPhase = new Float32Array(440); const starPeriod = new Float32Array(440); const starSize = new Float32Array(440);
+        // Campo stellare a tre strati (lontano, medio, vicino): decorazione, non rappresenta dati o traffico.
         let seed = 9173;
         const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
-        for (let i = 0; i < 440; i++) {
-          stars[i * 3] = (random() - 0.5) * 15;
-          stars[i * 3 + 1] = (random() - 0.5) * 9;
-          stars[i * 3 + 2] = -random() * 8;
-          starPhase[i] = random() * Math.PI * 2; starPeriod[i] = 2 + random() * 4; starSize[i] = 0.6 + random() * 0.6;
-        }
-        const starGeometry = new THREE.BufferGeometry(); starGeometry.setAttribute('position', new THREE.BufferAttribute(stars, 3));
-        starGeometry.setAttribute('aPhase', new THREE.BufferAttribute(starPhase, 1));
-        starGeometry.setAttribute('aPeriod', new THREE.BufferAttribute(starPeriod, 1));
-        starGeometry.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
-        const starMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-          uniforms: { uTime: { value: 0 } },
-          vertexShader: `attribute float aPhase; attribute float aPeriod; attribute float aSize; uniform float uTime; varying float vAlpha;
-            void main() { vec4 viewPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * viewPosition;
-              gl_PointSize = aSize; vAlpha = 0.32 * (1.0 + 0.15 * sin(6.28318 * uTime / aPeriod + aPhase)); }`,
-          fragmentShader: `varying float vAlpha; void main() { float d = distance(gl_PointCoord, vec2(0.5));
-            float shape = 1.0 - smoothstep(0.28, 0.5, d); gl_FragColor = vec4(0.95, 0.97, 1.0, vAlpha * shape); }`,
+        const strati = ([[piccolo ? 700 : 1500, 26, 16, -14, 0.9], [piccolo ? 340 : 700, 20, 12, -7, 1.4], [piccolo ? 90 : 200, 14, 9, -2.5, 2.2]] as const)
+          .map(([n, larg, alt, z, grande], livello) => {
+            const pos = new Float32Array(n * 3); const fase = new Float32Array(n); const periodo = new Float32Array(n); const dim = new Float32Array(n); const tinta = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+              pos[i * 3] = (random() - 0.5) * larg; pos[i * 3 + 1] = (random() - 0.5) * alt; pos[i * 3 + 2] = z - random() * 3;
+              fase[i] = random() * Math.PI * 2; periodo[i] = 1.6 + random() * 4.5; dim[i] = grande * (0.55 + random() * random() * 1.6);
+              tinta[i] = random(); // sopra 0,82 la stella è calda, sotto azzurra
+            }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            g.setAttribute('aPhase', new THREE.BufferAttribute(fase, 1)); g.setAttribute('aPeriod', new THREE.BufferAttribute(periodo, 1));
+            g.setAttribute('aSize', new THREE.BufferAttribute(dim, 1)); g.setAttribute('aTinta', new THREE.BufferAttribute(tinta, 1));
+            const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+              uniforms: { uTime: { value: 0 }, uPixel: { value: rapportoPixel }, uLuce: { value: 0.42 + livello * 0.16 } },
+              vertexShader: `attribute float aPhase; attribute float aPeriod; attribute float aSize; attribute float aTinta; uniform float uTime; uniform float uPixel; uniform float uLuce;
+                varying float vAlpha; varying vec3 vColore;
+                void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                  float s = sin(6.28318 * uTime / aPeriod + aPhase); float scintilla = pow(max(0.0, s), 6.0);
+                  gl_PointSize = aSize * uPixel * (1.0 + 0.9 * scintilla);
+                  vAlpha = uLuce * (0.55 + 0.45 * (s * 0.5 + 0.5)) * (0.7 + 0.8 * scintilla);
+                  vColore = mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.86, 0.66), step(0.82, aTinta)); }`,
+              fragmentShader: `varying float vAlpha; varying vec3 vColore; void main() { float d = distance(gl_PointCoord, vec2(0.5));
+                float nucleo = 1.0 - smoothstep(0.0, 0.22, d); float alone = 1.0 - smoothstep(0.1, 0.5, d);
+                gl_FragColor = vec4(vColore, vAlpha * (nucleo + alone * 0.35)); }`,
+            });
+            const p = new THREE.Points(g, m); scene.add(p);
+            return { p, g, m, parallasse: [0.05, 0.14, 0.32][livello] };
+          });
+        const starGeometry = strati[0].g;
+
+        // Stelle cadenti rare (3 code), solo decorazione; ferme con reduced motion.
+        const cadenti = Array.from({ length: 3 }, () => {
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+          g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([1, 1, 1, 0, 0, 0]), 3));
+          const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+          scene.add(new THREE.Line(g, m));
+          return { g, m, partenza: -1, da: new THREE.Vector3(), dir: new THREE.Vector3() };
         });
-        const starField = new THREE.Points(starGeometry, starMaterial);
-        scene.add(starField);
+        let prossimaCadente = 4;
+
+        // Polvere che orbita attorno al cervello su tre fasce inclinate: scorre più veloce e luminosa quando gli agenti lavorano davvero.
+        const NP = piccolo ? 420 : 1100;
+        const polvere = new Float32Array(NP * 3); const pRaggio = new Float32Array(NP); const pVel = new Float32Array(NP); const pFascia = new Float32Array(NP);
+        for (let i = 0; i < NP; i++) {
+          pFascia[i] = i % 3; pRaggio[i] = 1.7 + pFascia[i] * 0.42 + (random() - 0.5) * 0.34;
+          polvere[i * 3] = random() * Math.PI * 2; polvere[i * 3 + 1] = (random() - 0.5) * 0.12; polvere[i * 3 + 2] = random();
+          pVel[i] = (0.05 + random() * 0.09) * (pFascia[i] === 1 ? -1 : 1);
+        }
+        const polvereGeo = new THREE.BufferGeometry(); polvereGeo.setAttribute('position', new THREE.BufferAttribute(polvere, 3));
+        polvereGeo.setAttribute('aRaggio', new THREE.BufferAttribute(pRaggio, 1)); polvereGeo.setAttribute('aVel', new THREE.BufferAttribute(pVel, 1));
+        polvereGeo.setAttribute('aFascia', new THREE.BufferAttribute(pFascia, 1));
+        const polvereMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          uniforms: { uTime: { value: 0 }, uFlusso: { value: 0 }, uPixel: { value: rapportoPixel }, uColore: { value: new THREE.Color(0xffd9a0) } },
+          vertexShader: `attribute float aRaggio; attribute float aVel; attribute float aFascia; uniform float uTime; uniform float uFlusso; uniform float uPixel;
+            varying float vAlpha;
+            mat3 rx(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
+            mat3 rz(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
+            void main() {
+              float ang = position.x + uTime * aVel * (0.6 + uFlusso * 2.4);
+              vec3 p = vec3(cos(ang) * aRaggio, sin(ang) * aRaggio * 0.36, position.y);
+              p = rz(aFascia * 1.05 - 0.5) * rx(1.12 + aFascia * 0.22) * p;
+              vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+              float vicino = clamp(1.0 + mv.z / 9.0, 0.3, 1.0);
+              gl_PointSize = (1.6 + position.z * 2.4) * uPixel * (0.8 + vicino);
+              vAlpha = (0.42 + 0.5 * uFlusso) * (0.4 + 0.6 * position.z) * vicino; }`,
+          fragmentShader: `uniform vec3 uColore; varying float vAlpha; void main() { float d = distance(gl_PointCoord, vec2(0.5));
+            gl_FragColor = vec4(uColore, vAlpha * (1.0 - smoothstep(0.05, 0.5, d))); }`,
+        });
+        root.add(new THREE.Points(polvereGeo, polvereMat));
+
+        // Anello di vetro dietro il cervello: bordo con aberrazione cromatica e riflesso che gira piano (rifrazione finta, nessuna immagine).
+        const lenteMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          uniforms: { uTime: { value: 0 }, uForza: { value: 0.7 } },
+          vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uForza;
+            float bordo(float r, float c, float w) { return exp(-pow((r - c) / w, 2.0)); }
+            void main() { vec2 p = vUv * 2.0 - 1.0; float r = length(p); float a = atan(p.y, p.x);
+              float riflesso = pow(max(0.0, cos(a - uTime * 0.12)), 10.0) + 0.5 * pow(max(0.0, cos(a + 2.4 - uTime * 0.07)), 18.0);
+              vec3 c = vec3(bordo(r, 0.905, 0.012), bordo(r, 0.9, 0.012), bordo(r, 0.895, 0.012)) * (0.3 + 1.0 * riflesso);
+              c += vec3(bordo(r, 0.86, 0.05)) * 0.05;
+              c += vec3(1.0, 0.88, 0.7) * bordo(r, 0.62, 0.32) * 0.025;
+              gl_FragColor = vec4(c, (c.r + c.g + c.b) / 3.0 * uForza); }`,
+        });
+        const lente = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5), lenteMat);
+        lente.position.z = -0.9; root.add(lente);
+
+        // Onde di luce: partono dal cervello quando arriva un evento reale (task iniziato/completato) o cambia lo stato.
+        const onde = Array.from({ length: 3 }, () => {
+          const m = new THREE.MeshBasicMaterial({ color: 0x9fe8f5, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+          const o = new THREE.Mesh(new THREE.RingGeometry(0.98, 1, 96), m); o.visible = false; root.add(o);
+          return { o, m, partenza: -1 };
+        });
+        let prossimaOnda = 0; let eventoVisto = ultimoEventoRef.current;
+        const lanciaOnda = (now: number, colore: number) => { const w = onde[prossimaOnda]; prossimaOnda = (prossimaOnda + 1) % onde.length; w.partenza = now; w.m.color.setHex(colore); };
 
         let larghezza = 0; let altezza = 0;
         const size = () => {
@@ -424,8 +495,37 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             ring.scale.setScalar(statoAttuale === 'listening' ? 1 + Math.sin(t * 4 + i) * 0.025 : 1);
           });
           machineGroup.rotation.y = Math.sin(t / 19) * 0.025;
-          starField.rotation.z = t * Math.PI * 2 / 450;
-          starMaterial.uniforms.uTime.value = t;
+          strati.forEach(({ p, m, parallasse }, i) => {
+            m.uniforms.uTime.value = t; p.rotation.z = t * (i + 1) * 0.0022;
+            p.position.x += (-pointerX * parallasse - p.position.x) * (ridotto ? 1 : 0.04);
+            p.position.y += (pointerY * parallasse - p.position.y) * (ridotto ? 1 : 0.04);
+          });
+          const alLavoro = datiRef.current.machineData.reduce((n, m) => n + m.agenti.filter((a) => statoAgenteVisuale(a) === 'working').length, 0);
+          const flusso = Math.min(1, alLavoro / 3 + (busy ? 0.25 : 0));
+          polvereMat.uniforms.uFlusso.value += (flusso - polvereMat.uniforms.uFlusso.value) * (ridotto ? 1 : 0.03);
+          polvereMat.uniforms.uTime.value = ridotto ? 0 : t;
+          polvereMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xffd9a0 : busy ? 0xbfefff : 0xffe2b8);
+          lenteMat.uniforms.uTime.value = ridotto ? 2 : t; lenteMat.uniforms.uForza.value = statoAttuale === 'offline' ? 0.25 : 0.55 + flusso * 0.35;
+          lente.lookAt(camera.position);
+          if (ultimoEventoRef.current > eventoVisto) { eventoVisto = ultimoEventoRef.current; if (!ridotto) lanciaOnda(now, 0x9fe8f5); }
+          if (now === cambiatoStato && !ridotto && (statoAttuale === 'completed' || statoAttuale === 'approval')) lanciaOnda(now, statoAttuale === 'approval' ? 0xffd9a0 : 0x9ff5c8);
+          for (const w of onde) {
+            const u = (now - w.partenza) / 2200; w.o.visible = w.partenza >= 0 && u >= 0 && u < 1;
+            if (!w.o.visible) continue;
+            w.o.scale.setScalar(0.9 + u * 2.6); w.m.opacity = 0.5 * (1 - u) ** 2; w.o.lookAt(camera.position);
+          }
+          for (const c of cadenti) {
+            if (ridotto) { c.m.opacity = 0; continue; }
+            if (c.partenza < 0 && t > prossimaCadente) {
+              c.partenza = t; prossimaCadente = t + 5 + random() * 9;
+              c.da.set((random() - 0.2) * 12, 2.5 + random() * 3, -6); c.dir.set(-1 - random(), -0.45 - random() * 0.3, 0).normalize();
+            }
+            const u = c.partenza < 0 ? 1 : (t - c.partenza) / 1.1;
+            if (u >= 1) { c.partenza = -1; c.m.opacity = 0; continue; }
+            const testa = c.da.clone().addScaledVector(c.dir, u * 9); const coda = testa.clone().addScaledVector(c.dir, -1.6);
+            const attr = c.g.attributes.position; attr.setXYZ(0, testa.x, testa.y, testa.z); attr.setXYZ(1, coda.x, coda.y, coda.z); attr.needsUpdate = true;
+            c.m.opacity = Math.sin(u * Math.PI) * 0.8;
+          }
           const shiftX = pannelloRef.current ? 0.52 : 0;
           const shiftY = pannelloRef.current && innerWidth < 600 ? -0.82 : 0;
           camera.position.x += (shiftX + pointerX * 0.036 - camera.position.x) * (ridotto ? 1 : 0.025);
