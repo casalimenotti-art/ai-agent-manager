@@ -45,7 +45,9 @@ export function report(s: Snapshot, ora?: number): Report {
   }
   const conteggi = Object.fromEntries(TASK_STATI.map((st) => [st, s.tasks.filter((t) => t.stato === st).length])) as Record<TaskStato, number>;
   return {
-    conteggi, aperti: s.tasks.filter((t) => !TASK_TERMINALI.includes(t.stato)).length, approvazioni: attese.length,
+    // anche i task fermi in needs_approval senza una richiesta (bridge senza migrazione 009): decide comunque una persona
+    conteggi, aperti: s.tasks.filter((t) => !TASK_TERMINALI.includes(t.stato)).length,
+    approvazioni: attese.length + s.tasks.filter((t) => t.stato === 'needs_approval' && !attese.some((a) => a.task_id === t.id)).length,
     prossime: az.sort((a, b) => a.priorita - b.priorita),
   };
 }

@@ -85,9 +85,9 @@ export class LocaleTrascrittore implements Trascrittore {
   ferma() { this.nodo?.disconnect(); this.stream?.getTracks().forEach((t) => t.stop()); void this.ctx?.close(); this.ctx = null; this.nodo = null; this.stream = null; }
 }
 
-/** Voce di Guardian da Voicebox sul PC (via servizio vocale locale /parla): voce maschile stile JARVIS, niente cloud. */
+/** Voce di Guardian sul PC (Piper italiano maschile via servizio vocale locale /parla): risponde in ~0,2 s, niente cloud. */
 export class ParlatoreLocale implements Parlatore {
-  readonly nome = 'Voce di Guardian (Voicebox locale)';
+  readonly nome = 'Voce di Guardian (locale)';
   private audio: HTMLAudioElement | null = null; private url: string | null = null;
   static async disponibile(): Promise<boolean> {
     try {

@@ -23,7 +23,7 @@ from typing import Callable
 
 PORTA = int(os.environ.get("GUARDIAN_VOCE_PORTA", "8765"))
 MAX_BYTES = 4 * 1024 * 1024
-ORIGINI_DEFAULT = "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173"
+ORIGINI_DEFAULT = "https://guardian-nexo.pages.dev,http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173"
 MODELLO_DEFAULT = Path.home() / ".claude" / "guardian" / "modelli" / "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
 
 Riconoscitore = Callable[[list[float], int], str]
@@ -64,36 +64,59 @@ def sherpa(modello: Path = MODELLO_DEFAULT) -> tuple[Riconoscitore | None, str]:
     return riconosci, "sherpa-onnx + Parakeet (locale)"
 
 
-VOICEBOX = os.environ.get("GUARDIAN_VOICEBOX_URL", "http://127.0.0.1:17493")
-VOCE = os.environ.get("GUARDIAN_VOCE_PROFILO", "Guardian im_nicola")  # nome o id del profilo Voicebox (voce stile JARVIS)
+VOCE_MODELLO = Path(os.environ.get("GUARDIAN_VOCE_TTS", Path.home() / ".claude" / "guardian" / "modelli" / "vits-piper-it_IT-riccardo-x_low"))
 MAX_TESTO = 600
+_voce: dict = {}
+_voce_lock = threading.Lock()
 
 
-def _voicebox(percorso: str, dati: dict | None = None, attesa: float = 60) -> tuple[bytes, str]:
-    import urllib.request
-    req = urllib.request.Request(VOICEBOX + percorso, data=json.dumps(dati).encode() if dati is not None else None,
-                                 headers={"Content-Type": "application/json"}, method="POST" if dati is not None else "GET")
-    with urllib.request.urlopen(req, timeout=attesa) as r:  # solo 127.0.0.1: Voicebox gira sul PC
-        return r.read(), r.headers.get("Content-Type", "application/octet-stream")
+def voce_pronta() -> bool:
+    """Voce italiana maschile (Piper "riccardo") sul PC: serve il modello + sherpa-onnx + espeak-ng per i fonemi."""
+    import importlib.util  # noqa: PLC0415
+    return (any(VOCE_MODELLO.glob("*.onnx")) and importlib.util.find_spec("sherpa_onnx") is not None
+            and importlib.util.find_spec("espeakng_loader") is not None)
 
 
-def profilo_voce() -> str | None:
-    """Id del profilo Voicebox scelto (per nome o id); None se Voicebox è spento o il profilo non esiste."""
-    try:
-        corpo, _ = _voicebox("/profiles", attesa=3)
-        for x in json.loads(corpo):
-            if VOCE in (x.get("id"), x.get("name")):
-                return x["id"]
-    except (OSError, ValueError, KeyError):
-        pass
-    return None
+def _carica_voce() -> dict:
+    # caricata una volta sola: poi ogni frase costa ~0,2 s invece dei ~10 s di Voicebox
+    import ctypes  # noqa: PLC0415
+
+    import espeakng_loader  # noqa: PLC0415
+    import sherpa_onnx  # noqa: PLC0415
+    if not voce_pronta():
+        raise OSError(f"voce non trovata in {VOCE_MODELLO}")
+    lib = ctypes.CDLL(espeakng_loader.get_library_path())
+    lib.espeak_TextToPhonemes.restype = ctypes.c_char_p
+    lib.espeak_TextToPhonemes.argtypes = [ctypes.POINTER(ctypes.c_char_p), ctypes.c_int, ctypes.c_int]
+    if lib.espeak_Initialize(2, 0, str(VOCE_MODELLO).encode(), 0) <= 0 or lib.espeak_SetVoiceByName(b"it") != 0:
+        raise OSError("espeak-ng non parte")
+    onnx = next(iter(sorted(VOCE_MODELLO.glob("*.onnx"))))
+    vits = sherpa_onnx.OfflineTtsVitsModelConfig(model=str(onnx), tokens=str(VOCE_MODELLO / "tokens.txt"),
+                                                 data_dir=str(VOCE_MODELLO / "espeak-ng-data"))
+    return {"lib": lib, "sherpa": sherpa_onnx,
+            "tts": sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=4)))}
 
 
 def sintetizza(testo: str) -> tuple[bytes, str]:
-    pid = profilo_voce()
-    if not pid:
-        raise OSError("Voicebox spento o profilo voce mancante")
-    return _voicebox("/generate/stream", {"profile_id": pid, "text": testo[:MAX_TESTO], "language": "it", "engine": "kokoro"})
+    """Testo → WAV con la voce di Guardian, tutto sul PC. sherpa-onnx 2.x non ha più espeak dentro: i fonemi li dà espeak-ng."""
+    import ctypes  # noqa: PLC0415
+    with _voce_lock:  # espeak-ng non è thread-safe
+        if not _voce:
+            _voce.update(_carica_voce())
+        buf, parti = ctypes.c_char_p(testo[:MAX_TESTO].encode()), []
+        while buf.value:
+            parti.append((_voce["lib"].espeak_TextToPhonemes(ctypes.byref(buf), 1, 0x02) or b"").decode())
+        g = _voce["sherpa"].GenerationConfig()
+        g.sid, g.speed, g.phoneme_codepoints = 0, 1.0, [[ord(c) for c in " ".join(parti)]]
+        a = _voce["tts"].generate(testo, g)
+    if not a.sample_rate or not len(a.samples):
+        raise OSError("sintesi vuota")
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(a.sample_rate)
+        w.writeframes(array("h", (int(max(-1.0, min(1.0, x)) * 32767) for x in a.samples)).tobytes())
+    return out.getvalue(), "audio/wav"
+
 
 
 def crea_server(riconosci: Riconoscitore | None, motivo: str, porta: int = PORTA, origini: set[str] | None = None) -> ThreadingHTTPServer:
@@ -136,12 +159,12 @@ def crea_server(riconosci: Riconoscitore | None, motivo: str, porta: int = PORTA
                 return self._json(403, {"errore": "origine non ammessa"})
             if self.path != "/stato":
                 return self._json(404, {"errore": "sconosciuto"})
-            self._json(200, {"pronto": riconosci is not None, "motore": motivo, "privato": True, "parla": profilo_voce() is not None})
+            self._json(200, {"pronto": riconosci is not None, "motore": motivo, "privato": True, "parla": voce_pronta()})
 
         def do_POST(self):
             if not self._origine_ok():
                 return self._json(403, {"errore": "origine non ammessa"})
-            if self.path == "/parla":  # sintesi con la voce di Guardian (Voicebox locale): niente testo nei log
+            if self.path == "/parla":  # sintesi con la voce di Guardian (Piper locale): niente testo nei log
                 n = int(self.headers.get("Content-Length") or 0)
                 if not 0 < n <= 4 * MAX_TESTO:
                     return self._json(413, {"errore": "testo vuoto o troppo lungo"})
@@ -173,6 +196,8 @@ def crea_server(riconosci: Riconoscitore | None, motivo: str, porta: int = PORTA
 def main() -> int:
     riconosci, motivo = sherpa(Path(os.environ.get("GUARDIAN_VOCE_MODELLO", MODELLO_DEFAULT)))
     srv = crea_server(riconosci, motivo)
+    if voce_pronta():  # carica la voce subito: la prima risposta non aspetta 1,5 s
+        threading.Thread(target=sintetizza, args=("Pronto.",), daemon=True).start()
     print(f"Voce locale di Guardian su http://127.0.0.1:{srv.server_address[1]} · {motivo}")
     if riconosci is None:
         print("Il servizio risponde ma non può trascrivere finché il motore non è pronto.", file=sys.stderr)

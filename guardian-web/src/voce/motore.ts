@@ -40,7 +40,7 @@ class Motore {
     this.rispondi = rispondi; this.set({ ...VUOTO, misure: this.stato.misure, fase: 'avvio' });
     const finto = vocaFintaAttiva();
     this.tr = (finto ? new FintoTrascrittore() : await this.trascrittoreScelto?.()) ?? new WebSpeechTrascrittore();
-    // voce di Guardian da Voicebox sul PC se il servizio locale ce l'ha, altrimenti quella del browser
+    // voce di Guardian dal servizio vocale sul PC se il servizio locale ce l'ha, altrimenti quella del browser
     this.voce = finto ? new FintoParlatore() : (await ParlatoreLocale.disponibile()) ? new ParlatoreLocale() : new ParlatoreWeb();
     this.mic = finto ? new FintoMicrofono() : new Microfono();
     try {

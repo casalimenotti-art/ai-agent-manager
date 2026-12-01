@@ -55,6 +55,12 @@ describe('report e prossime azioni', () => {
     expect(testi.some((t) => t.includes('#6') && t.includes('ready'))).toBe(true);
     expect(r.aperti).toBe(4); // failed e completed sono chiusi
   });
+
+  it('conta i task da approvare anche senza richiesta, senza doppioni', () => {
+    const approvals = [{ id: 9, task_id: 7, action: 'x', status: 'richiesta' as const, action_type: 'altro', created_at: iso(5) }];
+    const tasks = [task({ id: 7, stato: 'needs_approval' }), task({ id: 8, stato: 'needs_approval' })];
+    expect(report(snap({ tasks, approvals }), ORA).approvazioni).toBe(2);
+  });
 });
 
 describe('metriche', () => {

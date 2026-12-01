@@ -88,7 +88,7 @@ def test_solo_loopback():
         srv.server_close()
 
 
-def test_parla_inoltra_a_voicebox_e_rifiuta_testi_sbagliati(server, monkeypatch):
+def test_parla_restituisce_audio_e_rifiuta_testi_sbagliati(server, monkeypatch):
     url = server[0]
     chiesti = []
     monkeypatch.setattr(voce_locale, "sintetizza", lambda t: chiesti.append(t) or (b"RIFF0000WAVEfinto", "audio/wav"))
