@@ -35,6 +35,24 @@ def test_frasi_e_stream():
     assert list(cervello.testi_da_stream(righe)) == ["Solo risultato."]
 
 
+def risposte(s, rid):
+    """Solo il testo della risposta: gli stati ("Sto ragionando…") sono righe a parte, mostrate nella bolla."""
+    return [x for x in s.risposte(rid) if not x["testo"].startswith(cervello.STATO)]
+
+
+def test_testo_in_tempo_reale_e_stati():
+    righe = [json.dumps(x) for x in [
+        {"type": "system", "subtype": "init"},
+        {"type": "stream_event", "event": {"type": "content_block_start", "content_block": {"type": "thinking"}}},
+        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Ciao, "}}},
+        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "tutto ok. Poi"}}},
+        {"type": "assistant", "message": {"content": [{"type": "text", "text": "Ciao, tutto ok. Poi"}]}},  # già arrivato a pezzi: non si ripete
+        {"type": "result", "result": "Ciao, tutto ok. Poi"}]]
+    uscita = list(cervello.frasi(cervello.testi_da_stream(righe)))
+    assert uscita == [cervello.STATO + "Leggo la domanda e i dati dell'HQ…", cervello.STATO + "Sto ragionando…", "Ciao, tutto ok.", "Poi"]
+    assert list(cervello.blocchi(iter([cervello.STATO + "x", '{"a":', "1}"]))) == ['{"a":1}']  # i piani restano JSON puro
+
+
 @pytest.fixture(autouse=True)
 def senza_motori_veri(tmp_path, monkeypatch):
     # i test non devono mai chiamare il claude/codex installati né leggere l'utilizzo vero
@@ -71,7 +89,7 @@ def test_cervello_risponde_a_frasi_in_sola_risposta(s, tmp_path, monkeypatch):
     rid = s.crea_richiesta("amico1", "Come va la stanza vendite?", {"stanza": "vendite"})
     bin_ = finto_claude(tmp_path, "Vendite ha due task attivi. Uno aspetta un'approvazione.")
     assert cervello.servi(LocalClient(s, tok), bin_claude=bin_, giri=1) == 0
-    r = s.risposte(rid)
+    r = risposte(s, rid)
     assert [x["testo"] for x in r] == ["Vendite ha due task attivi.", "Uno aspetta un'approvazione.", ""] and r[-1]["fine"] == 1
     assert s.richiesta(rid)["stato"] == "completata"
     args = json.loads(open(bin_ + ".args").read())
@@ -88,7 +106,7 @@ def test_solo_pc_admin_e_errori_chiudono_la_richiesta(s, tmp_path):
     _, tok = s.register_device("menotti", "PC")
     rid = s.crea_richiesta("menotti", "ciao")
     assert cervello.servi(LocalClient(s, tok), bin_claude=str(tmp_path / "inesistente"), giri=1) == 0
-    assert s.richiesta(rid)["stato"] == "errore" and "Non sono riuscito" in s.risposte(rid)[0]["testo"]
+    assert s.richiesta(rid)["stato"] == "errore" and "Non sono riuscito" in risposte(s, rid)[0]["testo"]
 
 
 def test_comando_cervello_senza_claude(s, monkeypatch):
@@ -105,7 +123,7 @@ def test_claude_fallisce_risponde_codex_in_sola_lettura(s, tmp_path, monkeypatch
     rid = s.crea_richiesta("menotti", "Chi lavora adesso?")
     bin_codex, args_f = finto_codex(tmp_path, "Lavora solo Codex. Claude è al limite.")
     assert cervello.servi(LocalClient(s, tok), bin_claude=str(tmp_path / "inesistente"), bin_codex=bin_codex, giri=1) == 0
-    assert [x["testo"] for x in s.risposte(rid)] == ["Lavora solo Codex.", "Claude è al limite.", ""]
+    assert [x["testo"] for x in risposte(s, rid)] == ["Lavora solo Codex.", "Claude è al limite.", ""]
     assert s.richiesta(rid)["stato"] == "completata"
     args = json.loads(open(args_f).read())
     assert args[args.index("-s") + 1] == "read-only" and "Chi lavora adesso?" in args[-1]
@@ -123,7 +141,7 @@ def test_oltre_soglia_salta_claude(s, tmp_path, monkeypatch):
     bin_claude = finto_claude(tmp_path, "Risponde Claude, non dovrebbe.")
     bin_codex, _ = finto_codex(tmp_path, "Risponde Codex.")
     assert cervello.servi(LocalClient(s, tok), bin_claude=bin_claude, bin_codex=bin_codex, giri=1) == 0
-    assert s.risposte(rid)[0]["testo"] == "Risponde Codex."
+    assert risposte(s, rid)[0]["testo"] == "Risponde Codex."
     (tmp_path / "usage.json").write_text(json.dumps({"seven_day": {"pct": 99, "resets_at": time.time() - 1}}))
     assert not cervello.claude_al_limite()  # settimana già azzerata
 
@@ -142,7 +160,7 @@ def test_codex_non_risponde_ai_non_admin(s, tmp_path):
     bin_codex, args_f = finto_codex(tmp_path, "segreto")
     assert cervello.servi(LocalClient(s, tok), bin_claude=str(tmp_path / "no"), bin_codex=bin_codex, giri=1) == 0
     assert not os.path.exists(args_f)  # Codex mai lanciato
-    assert "riservato all'amministratore" in s.risposte(rid)[0]["testo"] and s.richiesta(rid)["stato"] == "errore"
+    assert "riservato all'amministratore" in risposte(s, rid)[0]["testo"] and s.richiesta(rid)["stato"] == "errore"
 
 
 def test_claude_al_limite_5_ore_passa_a_codex(s, tmp_path):
@@ -158,7 +176,7 @@ def test_claude_al_limite_5_ore_passa_a_codex(s, tmp_path):
     rid = s.crea_richiesta("menotti", "ciao")
     bin_codex, _ = finto_codex(tmp_path, "Risponde Codex.")
     assert cervello.servi(LocalClient(s, tok), bin_claude=bin_claude, bin_codex=bin_codex, giri=1) == 0
-    assert s.risposte(rid)[0]["testo"] == "Risponde Codex."
+    assert risposte(s, rid)[0]["testo"] == "Risponde Codex."
 
 
 def test_processo_muto_viene_fermato_dal_timeout(tmp_path):
@@ -194,7 +212,7 @@ def test_oltre_soglia_con_codex_esaurito_risponde_claude(s, tmp_path, monkeypatc
     bin_codex, _ = finto_codex(tmp_path, "", codice=1)  # limite Codex finito: nessun testo, uscita 1
     bin_claude = finto_claude(tmp_path, "Risponde Claude come ultima risorsa.")
     assert cervello.servi(LocalClient(s, tok), bin_claude=bin_claude, bin_codex=bin_codex, giri=1) == 0
-    assert s.risposte(rid)[0]["testo"] == "Risponde Claude come ultima risorsa."
+    assert risposte(s, rid)[0]["testo"] == "Risponde Claude come ultima risorsa."
 
 
 def test_piano_usa_modello_leggero_e_risponde_a_blocchi(s, tmp_path, monkeypatch):
@@ -204,8 +222,23 @@ def test_piano_usa_modello_leggero_e_risponde_a_blocchi(s, tmp_path, monkeypatch
     rid = s.crea_richiesta("menotti", "PROMPT DEL PIANO", {"tipo": "piano"})
     bin_ = finto_claude(tmp_path, piano)
     assert cervello.servi(LocalClient(s, tok), bin_claude=bin_, giri=1) == 0
-    pezzi = [x["testo"] for x in s.risposte(rid)]
+    pezzi = [x["testo"] for x in risposte(s, rid)]
     assert "".join(pezzi) == piano and len(pezzi) >= 2  # JSON intatto, in più blocchi (non spezzato in frasi)
     args = json.loads(open(bin_ + ".args").read())
     assert args[args.index("--model") + 1] == "sonnet" and args[args.index("--effort") + 1] == "low"
     assert args[-1] == "PROMPT DEL PIANO"  # niente prompt di sistema della chat
+
+
+def test_claude_gia_pronto_risponde_e_non_si_riusa(tmp_path, monkeypatch):
+    monkeypatch.setenv("GUARDIAN_HOME", str(tmp_path / "casa"))
+    bin_ = finto_claude(tmp_path, "Risposta veloce dal processo pronto.")
+    cervello.scalda(bin_)
+    pronto = cervello._caldi[bin_]
+    try:
+        testo = [x for x in cervello.chiedi_claude("Domanda?", bin_) if not x.startswith(cervello.STATO)]
+        assert "".join(testo) == "Risposta veloce dal processo pronto."
+        assert bin_ not in cervello._caldi and pronto.poll() is not None  # usato una volta sola, poi chiuso
+        args = json.loads(open(bin_ + ".args").read())
+        assert "--input-format" in args and json.loads(args[-1])["message"]["content"] == "Domanda?"
+    finally:
+        cervello.spegni_caldi()

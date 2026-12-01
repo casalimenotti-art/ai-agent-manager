@@ -52,7 +52,7 @@ export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta |
     return { testo: s.vendite?.length ? `Pipeline: ${p.aperte} aperte per ${euro(p.valoreAperto)}; ${p.fasi.proposta.numero} proposte e ${p.fasi.trattativa.numero} trattative; ${p.fasi.vinto.numero} vinte.`
       : 'La pipeline vendite è vuota.', fonte: 'tabella vendite_pipeline (senza dati personali)', stanza: 'vendite' };
   }
-  if (ha(q, 'consigl', 'prossim', 'cosa faccio', 'cosa devo')) {
+  if (ha(q, 'cosa mi consigli', 'prossime azioni', 'prossima azione', 'cosa faccio', 'cosa devo fare')) {
     const r = report(s, ora);
     return { testo: r.prossime.length ? `Prossime azioni:\n${r.prossime.slice(0, 5).map((a, i) => `${i + 1}. ${a.testo}`).join('\n')}` :
       'Nessuna azione urgente.', fonte: 'regole fisse sui dati (report)' };

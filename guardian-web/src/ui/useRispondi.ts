@@ -6,18 +6,25 @@ import { creaTaskDaPiano, pianoDiRiserva, promptPiano, validaPiano } from '../lo
 import { cervelloOnline, statoAgente } from '../logic/status';
 import { useG } from '../state';
 import { segnalaRichiesta } from '../volto/segnali';
+import { STATO } from '../data/source';
 
 const CLASSICO = import.meta.env.VITE_GUARDIAN_CLASSICO_URL as string | undefined;
 const LAVORO = /^(guardian[,:\s]+)?(fai|fammi|crea|creami|realizza|realizzami|prepara|preparami|sviluppa|costruisci)\b/;
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export function useRispondi() {
-  const { snap, pannello, aggiungiMessaggio, setPensa, apri, stanza, apriStanza, chiudi, source, user } = useG();
+  const { snap, pannello, aggiungiMessaggio, aggiornaMessaggio, setPensa, apri, stanza, apriStanza, chiudi, source, user } = useG();
   return useCallback(async (q: string, lavoro?: { progetto?: number }): Promise<string | AsyncIterable<string>> => {
     const domanda = q.trim(); if (!domanda) return '';
     segnalaRichiesta(); // il volto si sveglia a ogni richiesta (chat o voce)
     aggiungiMessaggio({ da: 'user', testo: domanda });
-    const di = (testo: string, fonte?: string) => { aggiungiMessaggio({ da: 'guardian', testo, fonte }); return testo; };
+    const di = (testo: string, fonte?: string) => { aggiungiMessaggio({ id: Date.now(), da: 'guardian', testo, fonte }); return testo; };
+    // bolla che si aggiorna mentre Guardian lavora: prima gli stati veri, poi il testo che arriva
+    const bolla = (stato: string) => {
+      const id = Date.now() + Math.random();
+      aggiungiMessaggio({ id, da: 'guardian', testo: '', inCorso: true, stato });
+      return { id, stato: (s: string) => aggiornaMessaggio(id, { stato: s }), fine: (testo: string, fonte?: string) => { aggiornaMessaggio(id, { testo, fonte, inCorso: false, stato: undefined }); return testo; } };
+    };
     if (!snap) return di('I dati non sono ancora caricati: riprova tra un istante.');
     const cmd = comandoStanza(domanda, snap);
     if (cmd && !lavoro) { chiudi(); apriStanza(cmd.stanza); return di(cmd.testo, 'comando'); }
@@ -31,23 +38,32 @@ export function useRispondi() {
     }
     if (lavoro || LAVORO.test(norm(domanda))) { // ordine di lavoro: piano in 1-4 parti, ogni parte allo specialista più scarico, partono da sole
       setPensa(true);
+      const b = bolla('Preparo un piano di lavoro…');
       try {
         let piano = pianoDiRiserva(domanda);
         if (cervelloOnline(snap.cervello) || cervelloOnline({ ultimo_battito: await source.battitoCervello?.().catch(() => null) })) {
           let testo = '';
-          try { for await (const f of source.chiediCervello(user.id, promptPiano(domanda), { tipo: 'piano' }, 150_000)) testo += f; } catch { /* riserva */ }
+          b.stato('Chiedo al cervello come dividere il lavoro…');
+          try {
+            for await (const f of source.chiediCervello(user.id, promptPiano(domanda), { tipo: 'piano' }, 150_000)) {
+              if (f.startsWith(STATO)) b.stato(f.slice(STATO.length)); else { testo += f; b.stato('Scrivo il piano…'); }
+            }
+          } catch { /* riserva */ }
           piano = validaPiano(testo) ?? piano;
         }
+        b.stato(`Creo ${piano.parti.length === 1 ? 'il task' : `${piano.parti.length} task`} e li assegno agli specialisti…`);
         const righe = await creaTaskDaPiano(piano, snap.agents, snap.devices, (t) => source.creaTask(t, user.id), undefined,
           (id, n) => source.modificaTask(id, { next_step: n }, user.id), lavoro?.progetto);
         const testa = piano.daCervello ? `Ho diviso il lavoro in ${piano.parti.length} ${piano.parti.length === 1 ? 'parte' : 'parti'}:` : 'Piano automatico non disponibile, un solo task:';
-        return di(`${testa}\n${righe.join('\n')}\nLe parti pronte partono da sole; le altre dopo quelle da cui dipendono.`, 'smistatore');
-      } catch (e) { return di(`Non sono riuscito a creare i task: ${(e as Error).message}`, 'smistatore'); }
+        return b.fine(`${testa}\n${righe.join('\n')}\nLe parti pronte partono da sole; le altre dopo quelle da cui dipendono.`, 'smistatore');
+      } catch (e) { return b.fine(`Non sono riuscito a creare i task: ${(e as Error).message}`, 'smistatore'); }
       finally { setPensa(false); }
     }
     setPensa(true);
     try {
-      const r = rispondiConContesto(domanda, snap, pannello ?? (stanza ? { p: 'stanza', id: stanza } : null));
+      // con il cervello acceso le regole fisse rispondono solo alle domande brevi sui dati: quelle aperte vanno all'IA
+      const breve = domanda.split(/\s+/).length <= 8;
+      const r = breve || !cervelloOnline(snap.cervello) ? rispondiConContesto(domanda, snap, pannello ?? (stanza ? { p: 'stanza', id: stanza } : null)) : null;
       if (r) { if (r.apri) apri({ p: r.apri.p, filtro: r.apri.filtro }); else if (r.stanza && r.stanza !== stanza) apriStanza(r.stanza); return di(r.testo, r.fonte); }
       // lo snapshot può avere un battito vecchio: se sembra spento, si rilegge il battito dal database prima di arrendersi
       if (cervelloOnline(snap.cervello) || cervelloOnline({ ultimo_battito: await source.battitoCervello?.().catch(() => null) })) {
@@ -56,14 +72,19 @@ export function useRispondi() {
         const contesto = { stanza, pannello: pannello ? { p: pannello.p, id: pannello.id } : null, conteggi_task: rp.conteggi,
           approvazioni_in_attesa: rp.approvazioni, prossime_azioni: rp.prossime.slice(0, 5).map((a) => a.testo),
           agenti: snap.agents.map((a) => ({ id: a.id, stato: statoAgente(a) })), stanze: snap.stanze.map((x) => x.nome) };
+        const b = bolla('Invio la domanda al cervello…');
         const flusso = source.chiediCervello(user.id, domanda, contesto);
         async function* inoltra() {
           const raccolte: string[] = [];
-          try { for await (const f of flusso) { raccolte.push(f); yield f; } }
-          finally {
+          try {
+            for await (const f of flusso) {
+              if (f.startsWith(STATO)) { b.stato(f.slice(STATO.length)); continue; }
+              raccolte.push(f); aggiornaMessaggio(b.id, { testo: raccolte.join(' '), stato: 'Sto scrivendo…' }); yield f;
+            }
+          } finally {
             // lo snapshot è di quando è partita la domanda: il motore che ha risposto si rilegge ora
             const motore = (await source.modelloCervello?.().catch(() => null)) ?? snap!.cervello?.modello ?? 'Claude Code';
-            di(raccolte.join(' ') || 'Nessuna risposta dal cervello.', `cervello sul PC (${motore})`);
+            b.fine(raccolte.join(' ') || 'Nessuna risposta dal cervello.', `cervello sul PC (${motore})`);
           }
         }
         return inoltra();
@@ -71,5 +92,5 @@ export function useRispondi() {
       return di(`Non ho una risposta dai dati per questa richiesta. Per richieste aperte serve il cervello di Guardian` +
         `${CLASSICO ? ' (o il planner nel Guardian classico)' : ''}. Prova: «${DOMANDE_ESEMPIO.slice(0, 3).join('», «')}».`, 'router di intenti');
     } finally { setPensa(false); }
-  }, [snap, pannello, aggiungiMessaggio, setPensa, apri, stanza, apriStanza, chiudi, source, user.id]);
+  }, [snap, pannello, aggiungiMessaggio, aggiornaMessaggio, setPensa, apri, stanza, apriStanza, chiudi, source, user.id]);
 }

@@ -4,7 +4,7 @@
 import type { Agent, AgentLog, Approval, Costo, Memory, Scadenza, Snapshot, Stanza, Task, User, Vendita } from '../types';
 import { TASK_TERMINALI } from '../types';
 import { eventiModificaTask } from './eventi';
-import { controllaFonte, controllaTesto, senzaDatiPersonali, type DataSource, type Diretta, ErroreDati, type Presente, type Presenza, type ModificaTask, type NuovoTask } from './source';
+import { controllaFonte, controllaTesto, senzaDatiPersonali, STATO, type DataSource, type Diretta, ErroreDati, type Presente, type Presenza, type ModificaTask, type NuovoTask } from './source';
 
 const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 const giorno = (g: number) => { const d = new Date(); d.setDate(d.getDate() + g); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -342,6 +342,10 @@ export class DemoSource implements DataSource {
     }
     const frasi = [`Risposta di prova del cervello, solo in demo.`, `Ho ricevuto: «${testo.slice(0, 60)}».`,
       `Il contesto aveva ${Object.keys(contesto).length} voci.`];
-    for (const f of frasi) { await new Promise((ok) => setTimeout(ok, 250)); yield f; }
+    const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    yield `${STATO}Domanda inviata, aspetto che il cervello sul PC la prenda…`; await pausa(500);
+    yield `${STATO}Ho preso la domanda, la passo a Claude Code…`; await pausa(600);
+    yield `${STATO}Sto ragionando…`; await pausa(900);
+    for (const f of frasi) { await pausa(350); yield f; }
   }
 }

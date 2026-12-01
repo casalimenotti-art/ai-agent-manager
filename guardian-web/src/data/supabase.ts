@@ -5,7 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AgentLog, Memory, Snapshot, Task, User } from '../types';
 import { eventiModificaTask } from './eventi';
 import type { Cambio } from '../logic/live';
-import { controllaFonte, controllaTesto, senzaDatiPersonali, type DataSource, type Diretta, type Presente, type Presenza, ErroreDati, messaggioVincolo, type ModificaTask, type NuovoTask } from './source';
+import { controllaFonte, controllaTesto, senzaDatiPersonali, STATO, type DataSource, type Diretta, type Presente, type Presenza, ErroreDati, messaggioVincolo, type ModificaTask, type NuovoTask } from './source';
 
 const COLONNE_DEVICES = 'id,user_id,nome,agent_name,model,stato,current_task_id,error,limit_reached,last_seen,last_checkpoint,created_at';
 const TABELLE_LIVE = ['agents', 'tasks', 'approvals', 'notifications', 'activity_events', 'handoffs', 'stanze', 'projects', 'guardian_cervello', 'vendite_pipeline', 'scadenze', 'costi'];
@@ -270,6 +270,7 @@ export class SupabaseSource implements DataSource {
     const coda: { seq: number; testo: string; fine: boolean }[] = []; let sveglia: (() => void) | null = null;
     const ch = this.c.channel(`cervello-${r.id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guardian_risposte', filter: `richiesta_id=eq.${r.id}` },
       (p) => { coda.push(p.new as never); sveglia?.(); }).subscribe();
+    yield `${STATO}Domanda inviata, aspetto che il cervello sul PC la prenda…`;
     let prossimo = 0; const inizio = Date.now();
     try {
       while (Date.now() - inizio < attesaMs) {

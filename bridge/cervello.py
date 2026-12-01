@@ -27,6 +27,7 @@ SISTEMA = ("Sei Guardian, il centro di comando dell'azienda NEXO (tre collaborat
            "non modificare file e non usare strumenti. Le azioni esterne richiedono sempre un'approvazione umana.")
 VIETATI = ["Bash", "Edit", "Write", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task"]
 _FRASE = re.compile(r"(.+?[.!?])(\s+|$)", re.S)
+STATO = "§stato:"  # le righe che iniziano così sono stati ("Sto ragionando…"), non testo della risposta: l'HQ li mostra nella bolla
 
 
 def costruisci_prompt(r: dict) -> str:
@@ -35,20 +36,34 @@ def costruisci_prompt(r: dict) -> str:
 
 
 def testi_da_stream(righe: Iterable[str]) -> Iterator[str]:
-    """Estrae il testo dalle righe stream-json di `claude -p --output-format stream-json`."""
-    visto = False
+    """Estrae dal `claude -p --output-format stream-json --include-partial-messages` il testo mentre viene scritto,
+    più qualche stato reale (avvio, ragionamento) con il prefisso STATO."""
+    visto = parziale = pensa = False
     for riga in righe:
         try:
             ev = json.loads(riga)
         except ValueError:
             continue
-        if ev.get("type") == "assistant":
-            for blocco in (ev.get("message") or {}).get("content") or []:
-                if blocco.get("type") == "text" and blocco.get("text"):
+        tipo = ev.get("type")
+        if tipo == "system" and ev.get("subtype") == "init":
+            yield STATO + "Leggo la domanda e i dati dell'HQ…"
+        elif tipo == "stream_event":
+            e = ev.get("event") or {}
+            blocco = e.get("content_block") or {}
+            delta = e.get("delta") or {}
+            if e.get("type") == "content_block_start" and blocco.get("type") == "thinking" and not pensa:
+                pensa = True
+                yield STATO + "Sto ragionando…"
+            elif delta.get("type") == "text_delta" and delta.get("text"):
+                visto = parziale = True
+                yield delta["text"]
+        elif tipo == "assistant" and not parziale:  # senza pezzi parziali arriva il messaggio intero
+            for b in (ev.get("message") or {}).get("content") or []:
+                if b.get("type") == "text" and b.get("text"):
                     visto = True
-                    yield blocco["text"]
+                    yield b["text"]
         # is_error = limite raggiunto o guasto: non è una risposta, così scatta la riserva
-        elif ev.get("type") == "result" and not visto and ev.get("result") and not ev.get("is_error"):
+        elif tipo == "result" and not visto and ev.get("result") and not ev.get("is_error"):
             yield str(ev["result"])
 
 
@@ -56,6 +71,9 @@ def frasi(pezzi: Iterable[str]) -> Iterator[str]:
     """Raggruppa i pezzi di testo in frasi complete, appena sono pronte (senza segreti)."""
     buf = ""
     for p in pezzi:
+        if p.startswith(STATO):  # gli stati passano subito, senza aspettare la fine della frase
+            yield p
+            continue
         buf += p
         while (m := _FRASE.match(buf)):
             f = " ".join(m.group(1).split())
@@ -67,11 +85,15 @@ def frasi(pezzi: Iterable[str]) -> Iterator[str]:
         yield SEGRETO.sub("[rimosso]", resto)
 
 
-def _esegui(cmd: list[str], prompt: str, estrai, timeout: float) -> Iterator[str]:
+def _avvia(cmd: list[str]) -> subprocess.Popen:
     cartella = Path(os.environ.get("GUARDIAN_HOME", Path.home() / ".guardian")) / "cervello"
     cartella.mkdir(parents=True, exist_ok=True)
+    return subprocess.Popen(cmd, cwd=cartella, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+
+
+def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subprocess.Popen | None = None) -> Iterator[str]:
+    proc = proc or _avvia(cmd)
     # la domanda passa da stdin: su Windows i .CMD spezzano gli argomenti lunghi con a capo e virgolette
-    proc = subprocess.Popen(cmd, cwd=cartella, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
     try:
         proc.stdin.write(prompt); proc.stdin.close()  # type: ignore[union-attr]
     except OSError:
@@ -92,12 +114,41 @@ def _esegui(cmd: list[str], prompt: str, estrai, timeout: float) -> Iterator[str
         raise RuntimeError(f"uscito con codice {proc.returncode}")
 
 
-def chiedi_claude(prompt: str, bin_claude: str, timeout: float = 90, leggero: bool = False) -> Iterator[str]:
-    cmd = [bin_claude, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "plan",
-           "--disallowedTools", *VIETATI]
+def _cmd_claude(bin_claude: str, leggero: bool = False) -> list[str]:
+    # niente server MCP, hook o impostazioni dell'utente: il cervello parte prima e non tocca nulla
+    cmd = [bin_claude, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", "plan",
+           "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence", "--disallowedTools", *VIETATI]
     if leggero:  # piani di lavoro: modello leggero, costa poco
-        cmd += ["--model", "sonnet", "--effort", "low"]
-    return _esegui(cmd, prompt, testi_da_stream, timeout)
+        return cmd + ["--model", "sonnet", "--effort", "low"]
+    return cmd + ["--input-format", "stream-json"]  # così può aspettare la domanda già avviato
+
+
+_caldi: dict[str, subprocess.Popen] = {}
+
+
+def scalda(bin_claude: str) -> None:
+    """Avvia ora il Claude della prossima domanda: l'avvio costa ~11 s, così la risposta comincia in ~2 s.
+    Un processo nuovo per ogni domanda: le conversazioni di persone diverse non si mescolano mai."""
+    p = _caldi.get(bin_claude)
+    if p is None or p.poll() is not None:
+        _caldi[bin_claude] = _avvia(_cmd_claude(bin_claude))
+
+
+def spegni_caldi() -> None:
+    for p in _caldi.values():
+        if p.poll() is None:
+            p.kill()
+    _caldi.clear()
+
+
+def chiedi_claude(prompt: str, bin_claude: str, timeout: float = 90, leggero: bool = False) -> Iterator[str]:
+    if leggero:
+        return _esegui(_cmd_claude(bin_claude, True), prompt, testi_da_stream, timeout)
+    pronto = _caldi.pop(bin_claude, None)
+    if pronto is not None and pronto.poll() is not None:
+        pronto = None
+    messaggio = json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}, ensure_ascii=False) + "\n"
+    return _esegui(_cmd_claude(bin_claude), messaggio, testi_da_stream, timeout, proc=pronto)
 
 
 def chiedi_codex(prompt: str, bin_codex: str, timeout: float = 120, leggero: bool = False) -> Iterator[str]:
@@ -114,7 +165,7 @@ def e_piano(r: dict) -> bool:
 
 def blocchi(pezzi: Iterable[str], misura: int = 1900) -> Iterator[str]:
     """Per i piani (JSON): pezzi interi da al massimo `misura` caratteri, senza spezzare in frasi; segreti oscurati."""
-    testo = SEGRETO.sub("[rimosso]", "".join(pezzi))
+    testo = SEGRETO.sub("[rimosso]", "".join(p for p in pezzi if not p.startswith(STATO)))
     for i in range(0, len(testo), misura):
         yield testo[i:i + misura]
 
@@ -146,9 +197,12 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
         return 2
     print(f"Cervello di Guardian attivo ({', '.join(m[0] for m in motori)}, in sola risposta). Ctrl+C per fermare.")
     ultimo_battito, n, ultimo_ok = 0.0, 0, None
+    riscalda = bool(bin_claude) and not giri  # nei test niente processi lasciati accesi
     try:
         while True:
             try:
+                if riscalda:
+                    scalda(bin_claude)  # type: ignore[arg-type]
                 # oltre la soglia Claude passa in fondo, non sparisce: se anche Codex è esaurito risponde comunque Claude
                 pronti = sorted(motori, key=lambda m: m[0] == "claude-code" and claude_al_limite())
                 # l'HQ legge il motore dal battito (snapshot): mostra quello che ha risposto per ultimo, se è ancora pronto
@@ -158,7 +212,7 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                     ultimo_battito = time.monotonic()
                 r = client.call("bridge_prendi_richiesta")
                 if r:
-                    seq, errore = 0, None
+                    seq, errore, scritto = 0, None, False
                     for nome, chiedi, bin_ in pronti:
                         if nome == "codex" and not codex_permesso(r):
                             client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, fine=True, errore=True,
@@ -167,18 +221,22 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                             break
                         if nome != attuale:  # prima della risposta: l'HQ etichetta la risposta col motore giusto
                             client.call("bridge_cervello_battito", modello=nome)
+                        etichetta = "Claude Code" if nome == "claude-code" else "Codex"
+                        client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f"{STATO}Ho preso la domanda, la passo a {etichetta}…", fine=False, errore=False)
+                        seq += 1
                         try:
                             # piano di lavoro: il prompt lo scrive la dashboard (fisso), modello leggero, JSON a blocchi interi
                             uscita = blocchi(chiedi(r["testo"], bin_, leggero=True)) if e_piano(r) else frasi(chiedi(costruisci_prompt(r), bin_))
                             for f in uscita:
                                 client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f, fine=False, errore=False)
                                 seq += 1
+                                scritto = scritto or not f.startswith(STATO)
                             client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo="", fine=True, errore=False)
                             errore, ultimo_ok = None, nome
                             break
                         except Exception as e:
                             errore = e
-                            if seq:  # risposta già iniziata: non si ricomincia con l'altro motore
+                            if scritto:  # risposta già iniziata: non si ricomincia con l'altro motore
                                 break
                     if errore is not None:  # la richiesta non resta mai appesa
                         client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f"Non sono riuscito a rispondere ({type(errore).__name__}).",
@@ -195,3 +253,5 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
     except KeyboardInterrupt:
         print("Cervello fermato.")
         return 0
+    finally:
+        spegni_caldi()

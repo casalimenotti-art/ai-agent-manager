@@ -2,7 +2,7 @@ import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard,
   MicOff, Search, Send, ShieldCheck, Square, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { fa, statoAgente } from '../logic/status';
-import { leggiPreferenze, useG, type Pannello } from '../state';
+import { leggiPreferenze, useG, type Messaggio, type Pannello } from '../state';
 import { CommandCenter } from './CommandCenter';
 import { BarraConversazione, PulsanteConversazione, useConversazione } from './Conversazione';
 import { useRispondi } from './useRispondi';
@@ -120,6 +120,31 @@ function DrawerHost() {
   </>);
 }
 
+const MOTO_RIDOTTO = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Testo che si scrive davanti agli occhi: rincorre il testo arrivato (più indietro è, più accelera). */
+function Scrittura({ testo, vivo }: { testo: string; vivo: boolean }) {
+  const [n, setN] = useState(vivo && !MOTO_RIDOTTO ? 0 : testo.length);
+  useEffect(() => {
+    if (n >= testo.length) return;
+    const f = requestAnimationFrame(() => setN((x) => Math.min(testo.length, x + Math.max(1, Math.ceil((testo.length - x) / 14)))));
+    return () => cancelAnimationFrame(f);
+  }, [n, testo]);
+  return <>{testo.slice(0, n)}</>;
+}
+
+function Bolla({ m, nuova }: { m: Messaggio; nuova: boolean }) {
+  if (m.da === 'user') return <div className="msg user">{m.testo}</div>;
+  const scrive = !!m.inCorso;
+  return (
+    <div className={`msg guardian${scrive ? ' in-corso' : ''}`} aria-busy={scrive}>
+      {scrive && (m.stato || !m.testo) && <span className="msg-stato"><span className="puntini" aria-hidden><i /><i /><i /></span>{m.stato ?? 'Sto pensando…'}</span>}
+      {m.testo && <span className="msg-testo"><Scrittura testo={m.testo} vivo={nuova || scrive} />{scrive && <span className="cursore" aria-hidden />}</span>}
+      {m.fonte && !scrive && <span className="src">Fonte: {m.fonte}</span>}
+    </div>
+  );
+}
+
 function Dock() {
   const { pannello, messaggi, stanza, snap, pensa } = useG();
   const voce = useVoce();
@@ -128,7 +153,10 @@ function Dock() {
   const fine = useRef<HTMLDivElement>(null);
   const cronologia = useRef<string[]>([]);
   const posizioneCronologia = useRef(-1);
-  useEffect(() => { fine.current?.scrollIntoView({ block: 'end' }); }, [messaggi.length]);
+  const coda = messaggi[messaggi.length - 1];
+  useEffect(() => { fine.current?.scrollIntoView({ block: 'end' }); }, [messaggi.length, coda?.testo, coda?.stato]);
+  const apertoAlle = useRef(Date.now());
+  useEffect(() => { if (aperta) apertoAlle.current = Date.now() - 50; }, [aperta]); // riaprendo non si riscrivono i vecchi messaggi
 
   const rispondi = useRispondi();
   const conv = useConversazione();
@@ -145,7 +173,8 @@ function Dock() {
   const taskInCorso = agenteInCorso && snap?.tasks.find((t) => t.assigned_agent_id === agenteInCorso.id && !['completed', 'failed', 'cancelled'].includes(t.stato));
   const pcInCorso = agenteInCorso?.device_id ? snap?.devices.find((d) => d.id === agenteInCorso.device_id) : undefined;
   const ultimo = messaggi[messaggi.length - 1];
-  const statoComando = conv.fase === 'elaborazione' || pensa ? 'Guardian sta elaborando la richiesta'
+  const statoComando = ultimo?.inCorso ? (ultimo.stato ?? 'Guardian sta scrivendo…')
+    : conv.fase === 'elaborazione' || pensa ? 'Guardian sta elaborando la richiesta'
     : voce.ascolta || conv.fase === 'ascolto' ? 'In ascolto'
       : voce.parla || conv.fase === 'parla' ? 'Guardian sta rispondendo'
         : taskInCorso ? `${agenteInCorso?.nome} lavora a «${taskInCorso.titolo}»${pcInCorso ? ` · ${pcInCorso.nome}` : ''}`
@@ -161,7 +190,7 @@ function Dock() {
       <BarraConversazione />
       {aperta && messaggi.length > 0 && (
         <div className="convo" role="log" aria-label="Conversazione con Guardian">
-          {messaggi.map((m, i) => <div key={i} className={`msg ${m.da}`}>{m.testo}{m.fonte && <span className="src">Fonte: {m.fonte}</span>}</div>)}
+          {messaggi.map((m, i) => <Bolla key={m.id ?? i} m={m} nuova={(m.id ?? 0) > apertoAlle.current} />)}
           <div ref={fine} />
         </div>)}
       <div className="dock-state" role="status" aria-live="polite">{statoComando}</div>

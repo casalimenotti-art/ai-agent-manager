@@ -8,7 +8,8 @@ export const POLLING_MS = 20_000;
 const PING_MS = 30_000;
 
 export interface Pannello { p: string; id?: string; filtro?: string }
-export interface Messaggio { da: 'user' | 'guardian'; testo: string; fonte?: string }
+/** `inCorso`: la risposta sta ancora arrivando; `stato`: cosa sta facendo Guardian adesso («Sto ragionando…»). */
+export interface Messaggio { id?: number; da: 'user' | 'guardian'; testo: string; fonte?: string; inCorso?: boolean; stato?: string }
 interface Toast { id: number; testo: string; errore?: boolean }
 
 interface Ctx {
@@ -18,7 +19,7 @@ interface Ctx {
   esegui: <T>(fn: () => Promise<T>, ok?: string) => Promise<T | undefined>;
   toasts: Toast[]; toast: (testo: string, errore?: boolean) => void;
   pannello: Pannello | null; traccia: Pannello[]; apri: (p: Pannello) => void; indietro: () => void; chiudi: () => void;
-  messaggi: Messaggio[]; aggiungiMessaggio: (m: Messaggio) => void; pensa: boolean; setPensa: (v: boolean) => void;
+  messaggi: Messaggio[]; aggiungiMessaggio: (m: Messaggio) => void; aggiornaMessaggio: (id: number, m: Partial<Messaggio>) => void; pensa: boolean; setPensa: (v: boolean) => void;
   voce: 'ascolto' | 'parla' | null; setVoce: (v: 'ascolto' | 'parla' | null) => void;
   paletteAperta: boolean; setPalette: (v: boolean) => void; esci: () => void;
   stanza: string | null; apriStanza: (id: string | null) => void;
@@ -132,10 +133,11 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
   const indietro = useCallback(() => setTraccia((t) => t.slice(0, -1)), []);
   const chiudi = useCallback(() => setTraccia([]), []);
   const aggiungiMessaggio = useCallback((m: Messaggio) => setMessaggi((x) => [...x.slice(-40), m]), []);
+  const aggiornaMessaggio = useCallback((id: number, m: Partial<Messaggio>) => setMessaggi((x) => x.map((v) => (v.id === id ? { ...v, ...m } : v))), []);
 
   const v = useMemo<Ctx>(() => ({
     source, user, snap, errore, caricato, diretta, pingMs: ping.ms, pingOk: ping.ok, pingAl: ping.al, ricarica, esegui, toasts, toast,
-    pannello, traccia, apri, indietro, chiudi, messaggi, aggiungiMessaggio, pensa, setPensa, voce, setVoce, paletteAperta, setPalette, esci: onEsci, stanza, apriStanza, ottimistico, presenti, parete, setParete,
+    pannello, traccia, apri, indietro, chiudi, messaggi, aggiungiMessaggio, aggiornaMessaggio, pensa, setPensa, voce, setVoce, paletteAperta, setPalette, esci: onEsci, stanza, apriStanza, ottimistico, presenti, parete, setParete,
   }), [source, user, snap, errore, caricato, diretta, ping, ricarica, esegui, toasts, toast, pannello, traccia, apri, indietro, chiudi,
     messaggi, aggiungiMessaggio, pensa, voce, paletteAperta, onEsci, stanza, ottimistico, presenti, parete]);
   return <C.Provider value={v}>{children}</C.Provider>;

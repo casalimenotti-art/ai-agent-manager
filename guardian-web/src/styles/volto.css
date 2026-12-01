@@ -368,3 +368,21 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 /* luce calda che sale dal basso dietro il cervello (come una lampada fuori campo), sotto la scena 3D */
 .three-brain { background: radial-gradient(60% 45% at 50% 108%, rgba(255, 190, 120, .16), rgba(255, 170, 90, .05) 45%, transparent 70%),
   radial-gradient(38% 30% at 50% 50%, rgba(120, 200, 255, .05), transparent 70%); }
+
+/* chat viva: stato reale con puntini, poi il testo che si scrive con il cursore (come una IA in tempo reale) */
+.msg-stato { display: flex; align-items: center; gap: 8px; color: rgba(242,246,255,.68); font-size: 14px; }
+.msg.in-corso .msg-testo { display: block; margin-top: 4px; }
+.msg.in-corso .msg-stato + .msg-testo { margin-top: 6px; }
+.puntini { display: inline-flex; gap: 4px; }
+.puntini i { width: 6px; height: 6px; border-radius: 50%; background: #9fe8f5; animation: puntino 900ms ease-in-out infinite; }
+.puntini i:nth-child(2) { animation-delay: 150ms; }
+.puntini i:nth-child(3) { animation-delay: 300ms; }
+@keyframes puntino { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-4px); opacity: 1; } }
+.cursore { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: #9fe8f5; animation: cursore 1s steps(1) infinite; }
+@keyframes cursore { 50% { opacity: 0; } }
+.msg.guardian { animation: bolla-arriva 220ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes bolla-arriva { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .puntini i, .cursore, .msg.guardian { animation: none; }
+  .puntini i { opacity: .7; }
+}

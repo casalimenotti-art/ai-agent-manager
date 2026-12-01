@@ -54,7 +54,7 @@ export interface DataSource {
   registraPc(userId: string, nome: string, hashCodice: string, by: string): Promise<void>;
   /** Revoca un PC: il suo codice smette di funzionare (l'hash viene sostituito con uno nuovo mai mostrato). */
   revocaPc(id: number, nuovoHash: string, by: string, nome: string): Promise<void>;
-  /** Domanda al cervello sul PC del titolare: restituisce le frasi della risposta mentre arrivano. */
+  /** Domanda al cervello sul PC del titolare: restituisce le frasi della risposta mentre arrivano (le righe con STATO sono stati, non testo). */
   chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>, attesaMs?: number): AsyncIterable<string>;
   /** Ultimo battito del cervello letto ora dal database (lo snapshot può essere vecchio). Facoltativo. */
   battitoCervello?(): Promise<string | null>;
@@ -94,3 +94,6 @@ export function controllaTesto(t: string | undefined | null, campo: string, max 
   if (SEGRETO.test(v)) throw new ErroreDati(`Il campo «${campo}» sembra contenere una password o una chiave: non va salvato.`);
   return v.slice(0, max);
 }
+
+/** Prefisso delle righe di stato del cervello ("Sto ragionando…"): uguale a STATO in bridge/cervello.py. */
+export const STATO = '§stato:';
