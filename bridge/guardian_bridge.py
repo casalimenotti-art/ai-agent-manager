@@ -299,7 +299,7 @@ def cmd_run(client, args):
     stati: dict = {}
     args.stato, args.task, args.error, args.limit, args.status_file = "online", None, None, False, None
     esecutore = None
-    if os.environ.get("GUARDIAN_ESEGUI") == "1":  # il proprietario del PC sceglie se i task della dashboard partono da soli
+    if os.environ.get("GUARDIAN_ESEGUI", "").strip() == "1":  # il proprietario del PC sceglie se i task della dashboard partono da soli
         from bridge.esecutore import Esecutore
         esecutore = Esecutore(client, agenti)
         print(f"Esecutore attivo: i task 'ready' assegnati a {', '.join(esecutore.motori) or 'nessuno'} partono da soli.")
