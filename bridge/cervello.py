@@ -92,16 +92,31 @@ def _esegui(cmd: list[str], prompt: str, estrai, timeout: float) -> Iterator[str
         raise RuntimeError(f"uscito con codice {proc.returncode}")
 
 
-def chiedi_claude(prompt: str, bin_claude: str, timeout: float = 90) -> Iterator[str]:
+def chiedi_claude(prompt: str, bin_claude: str, timeout: float = 90, leggero: bool = False) -> Iterator[str]:
     cmd = [bin_claude, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "plan",
            "--disallowedTools", *VIETATI]
+    if leggero:  # piani di lavoro: modello leggero, costa poco
+        cmd += ["--model", "sonnet", "--effort", "low"]
     return _esegui(cmd, prompt, testi_da_stream, timeout)
 
 
-def chiedi_codex(prompt: str, bin_codex: str, timeout: float = 120) -> Iterator[str]:
+def chiedi_codex(prompt: str, bin_codex: str, timeout: float = 120, leggero: bool = False) -> Iterator[str]:
     """Riserva: Codex CLI del titolare in sandbox di sola lettura; lo stdout contiene solo la risposta finale."""
-    cmd = [bin_codex, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-"]
-    return _esegui(cmd, prompt, iter, timeout)
+    cmd = [bin_codex, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"]
+    if leggero:
+        cmd += ["-m", "gpt-5.6-luna", "-c", 'model_reasoning_effort="low"']
+    return _esegui(cmd + ["-"], prompt, iter, timeout)
+
+
+def e_piano(r: dict) -> bool:
+    return (r.get("contesto") or {}).get("tipo") == "piano"
+
+
+def blocchi(pezzi: Iterable[str], misura: int = 1900) -> Iterator[str]:
+    """Per i piani (JSON): pezzi interi da al massimo `misura` caratteri, senza spezzare in frasi; segreti oscurati."""
+    testo = SEGRETO.sub("[rimosso]", "".join(pezzi))
+    for i in range(0, len(testo), misura):
+        yield testo[i:i + misura]
 
 
 def claude_al_limite(soglia: float = 98) -> bool:
@@ -153,7 +168,9 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                         if nome != attuale:  # prima della risposta: l'HQ etichetta la risposta col motore giusto
                             client.call("bridge_cervello_battito", modello=nome)
                         try:
-                            for f in frasi(chiedi(costruisci_prompt(r), bin_)):
+                            # piano di lavoro: il prompt lo scrive la dashboard (fisso), modello leggero, JSON a blocchi interi
+                            uscita = blocchi(chiedi(r["testo"], bin_, leggero=True)) if e_piano(r) else frasi(chiedi(costruisci_prompt(r), bin_))
+                            for f in uscita:
                                 client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f, fine=False, errore=False)
                                 seq += 1
                             client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo="", fine=True, errore=False)

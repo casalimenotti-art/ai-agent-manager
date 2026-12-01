@@ -195,3 +195,17 @@ def test_oltre_soglia_con_codex_esaurito_risponde_claude(s, tmp_path, monkeypatc
     bin_claude = finto_claude(tmp_path, "Risponde Claude come ultima risorsa.")
     assert cervello.servi(LocalClient(s, tok), bin_claude=bin_claude, bin_codex=bin_codex, giri=1) == 0
     assert s.risposte(rid)[0]["testo"] == "Risponde Claude come ultima risorsa."
+
+
+def test_piano_usa_modello_leggero_e_risponde_a_blocchi(s, tmp_path, monkeypatch):
+    monkeypatch.setenv("GUARDIAN_HOME", str(tmp_path / "casa"))
+    _, tok = s.register_device("menotti", "PC")
+    piano = json.dumps({"parti": [{"titolo": "Ricerca. Menu.", "categoria": "ricerca", "prompt": "x " * 600, "dipende_da": []}]})
+    rid = s.crea_richiesta("menotti", "PROMPT DEL PIANO", {"tipo": "piano"})
+    bin_ = finto_claude(tmp_path, piano)
+    assert cervello.servi(LocalClient(s, tok), bin_claude=bin_, giri=1) == 0
+    pezzi = [x["testo"] for x in s.risposte(rid)]
+    assert "".join(pezzi) == piano and len(pezzi) >= 2  # JSON intatto, in più blocchi (non spezzato in frasi)
+    args = json.loads(open(bin_ + ".args").read())
+    assert args[args.index("--model") + 1] == "sonnet" and args[args.index("--effort") + 1] == "low"
+    assert args[-1] == "PROMPT DEL PIANO"  # niente prompt di sistema della chat
