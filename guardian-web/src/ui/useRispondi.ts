@@ -2,11 +2,13 @@
 import { useCallback } from 'react';
 import { comandoStanza, DOMANDE_ESEMPIO, rispondiConContesto } from '../logic/intents';
 import { report } from '../logic/report';
+import { classificaParte, scegliAgente } from '../logic/smistatore';
 import { cervelloOnline, statoAgente } from '../logic/status';
 import { useG } from '../state';
 import { segnalaRichiesta } from '../volto/segnali';
 
 const CLASSICO = import.meta.env.VITE_GUARDIAN_CLASSICO_URL as string | undefined;
+const LAVORO = /^(guardian[,:\s]+)?(fai|fammi|crea|creami|realizza|realizzami|prepara|preparami|sviluppa|costruisci)\b/;
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export function useRispondi() {
@@ -26,6 +28,17 @@ export function useRispondi() {
       if (!a) return di(attese.length ? `Ci sono ${attese.length} approvazioni in attesa: dimmi quale, o aprile dal centro.` : 'Non ci sono approvazioni in attesa.', 'approvals');
       apri({ p: 'approvazione', id: String(a.id) });
       return di(`Ho aperto «${a.action}». Per sicurezza conferma tu con un clic su Approva o Rifiuta.`, 'approvals');
+    }
+    if (LAVORO.test(norm(domanda))) { // un ordine di lavoro: Guardian sceglie agente e modello, il task parte da solo sul PC giusto
+      const s = scegliAgente(classificaParte(domanda), snap.agents, snap.devices);
+      const a = s && snap.agents.find((x) => x.id === s.agent_id);
+      if (!s || !a) return di('Nessun agente disponibile ora: i PC sono spenti o tutti oltre i limiti di utilizzo. Riprova più tardi.', 'smistatore');
+      try {
+        const t = await source.creaTask({ titolo: domanda.slice(0, 200), descrizione: domanda, priorita: 'media', stato: 'ready',
+          responsabile: a.user_id, assigned_agent_id: a.id }, user.id);
+        const chi = snap.users.find((u) => u.id === a.user_id)?.nome ?? a.user_id;
+        return di(`Fatto: task #${t.id} affidato a ${a.nome} di ${chi} (${s.modello}, effort ${s.effort}, utilizzo ${s.utilizzo}%). Parte da solo sul suo PC: il risultato arriva nei Task.`, 'smistatore');
+      } catch (e) { return di(`Non sono riuscito a creare il task: ${(e as Error).message}`, 'smistatore'); }
     }
     setPensa(true);
     try {

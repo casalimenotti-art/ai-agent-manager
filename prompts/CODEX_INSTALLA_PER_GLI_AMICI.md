@@ -29,6 +29,7 @@ Sei il Codex di un socio di NEXO SRL. Il tuo compito è **collegare questo PC a 
    - Inserisci tu i valori non segreti: l'URL della dashboard e l'URL del progetto Supabase (stanno in `guardian-web/docs/collega-pc.md`), il nome dell'agente (`amico1-codex` o `amico2-codex`) e la persona.
    - Per la chiave anon pubblica e il codice del PC, apri il file e lascia che li incolli la persona.
    - Controlla che `bridge/.env` sia in `.gitignore`: **non deve mai finire su GitHub**.
+   - Imposta anche `GUARDIAN_ESEGUI=1` e `GUARDIAN_CODEX_AGENT_ID=<id>-codex`: così i lavori che Guardian assegna a questo PC partono da soli (cartella `~/guardian-lavori/task-N`, Codex in sandbox `workspace-write`, mai permessi totali).
 6. **Collegare Codex al bridge**: esegui `python bridge/install_hooks.py --codex`, oppure il comando indicato in `collega-pc.md`. Stampa una riga da incollare nelle impostazioni di Codex: falla incollare alla persona.
 7. **Avvio**:
    - Doppio clic su `bridge/avvia-bridge.bat`, oppure `python bridge/guardian_bridge.py` da terminale.
