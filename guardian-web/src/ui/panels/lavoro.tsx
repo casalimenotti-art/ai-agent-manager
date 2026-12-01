@@ -2,6 +2,7 @@
 import { BookOpen, ListTodo, Plus, ShieldCheck, Shuffle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { suggerisci } from '../../logic/assign';
+import { classificaParte, scegliAgente } from '../../logic/smistatore';
 import { fa } from '../../logic/status';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
@@ -13,6 +14,7 @@ export const ETICHETTE_AZIONE: Record<ActionType, string> = { email: 'Invio emai
 
 function NuovoTask({ onFatto }: { onFatto: () => void }) {
   const { snap, source, esegui, user } = useG();
+  const [scelta, setScelta] = useState('');
   const [f, setF] = useState({ titolo: '', descrizione: '', priorita: 'media' as Priorita, stato: 'backlog' as TaskStato, project_id: '', agente: '',
     responsabile: user.id, deps: [] as number[], atteso: '', criteri: '', next: '' });
   if (!snap) return null;
@@ -35,6 +37,16 @@ function NuovoTask({ onFatto }: { onFatto: () => void }) {
           {snap.users.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}</select></label>
         <label className="field">Agente{sug ? ` (suggerito: ${sug})` : ''}<select className="input" value={f.agente} onChange={(e) => setF({ ...f, agente: e.target.value })}>
           <option value="">—</option>{snap.agents.map((a) => <option key={a.id} value={a.id}>{a.nome} · {a.id}</option>)}</select></label>
+        <div className="stack">
+          <button type="button" className="btn" onClick={() => {
+            // Guardian sceglie: PC online, sotto i limiti, il più scarico; il task parte da solo sul suo PC (stato "pronto")
+            const s = scegliAgente(classificaParte(`${f.titolo} ${f.descrizione}`), snap.agents, snap.devices);
+            const a = s && snap.agents.find((x) => x.id === s.agent_id);
+            if (s && a) { setF({ ...f, agente: s.agent_id, responsabile: a.user_id, stato: 'ready' }); setScelta(s.motivo); }
+            else setScelta('Nessun agente disponibile ora: PC spenti o tutti oltre i limiti di utilizzo.');
+          }}><Shuffle size={16} aria-hidden />Assegna in automatico</button>
+          <span className="muted" role="status" aria-live="polite">{scelta}</span>
+        </div>
         <label className="field">Priorità<select className="input" value={f.priorita} onChange={(e) => setF({ ...f, priorita: e.target.value as Priorita })}>
           {PRIORITA.map((p) => <option key={p}>{p}</option>)}</select></label>
         <label className="field">Stato iniziale<select className="input" value={f.stato} onChange={(e) => setF({ ...f, stato: e.target.value as TaskStato })}>

@@ -298,12 +298,19 @@ def cmd_run(client, args):
           f"Giro ogni {max(15, args.ogni)}s. Ctrl+C per fermare.")
     stati: dict = {}
     args.stato, args.task, args.error, args.limit, args.status_file = "online", None, None, False, None
+    esecutore = None
+    if os.environ.get("GUARDIAN_ESEGUI") == "1":  # il proprietario del PC sceglie se i task della dashboard partono da soli
+        from bridge.esecutore import Esecutore
+        esecutore = Esecutore(client, agenti)
+        print(f"Esecutore attivo: i task 'ready' assegnati a {', '.join(esecutore.motori) or 'nessuno'} partono da soli.")
     giri = 0
     try:
         while True:
             try:
                 heartbeat_once(client, args)
                 giro_agenti(client, agenti, stati)
+                if esecutore:
+                    esecutore.giro()
             except (RuntimeError, urllib.error.URLError, OSError) as e:
                 print(f"[guardian] giro non riuscito: {e}", file=sys.stderr)
             giri += 1
