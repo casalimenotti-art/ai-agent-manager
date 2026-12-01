@@ -51,6 +51,8 @@ export interface DataSource {
   chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>): AsyncIterable<string>;
   /** Ultimo battito del cervello letto ora dal database (lo snapshot può essere vecchio). Facoltativo. */
   battitoCervello?(): Promise<string | null>;
+  /** Motore che ha appena risposto (il bridge lo segna prima della risposta). Facoltativo. */
+  modelloCervello?(): Promise<string | null>;
 }
 
 export class ErroreDati extends Error {}

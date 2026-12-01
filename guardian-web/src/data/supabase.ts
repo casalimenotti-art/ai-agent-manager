@@ -235,6 +235,11 @@ export class SupabaseSource implements DataSource {
     await this.q(this.c.from('memory').insert({ kind: m.kind, content, source, project_id: m.project_id ?? null, task_id: m.task_id ?? null, created_by: by }));
   }
 
+  async modelloCervello(): Promise<string | null> {
+    const { data } = await this.c.from('guardian_cervello').select('modello').limit(1);
+    return (data?.[0] as { modello?: string } | undefined)?.modello ?? null;
+  }
+
   async battitoCervello(): Promise<string | null> {
     const { data } = await this.c.from('guardian_cervello').select('ultimo_battito').limit(1);
     return (data?.[0] as { ultimo_battito?: string } | undefined)?.ultimo_battito ?? null;

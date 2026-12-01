@@ -42,7 +42,11 @@ export function useRispondi() {
         async function* inoltra() {
           const raccolte: string[] = [];
           try { for await (const f of flusso) { raccolte.push(f); yield f; } }
-          finally { di(raccolte.join(' ') || 'Nessuna risposta dal cervello.', `cervello sul PC (${snap!.cervello?.modello ?? 'Claude Code'})`); }
+          finally {
+            // lo snapshot è di quando è partita la domanda: il motore che ha risposto si rilegge ora
+            const motore = (await source.modelloCervello?.().catch(() => null)) ?? snap!.cervello?.modello ?? 'Claude Code';
+            di(raccolte.join(' ') || 'Nessuna risposta dal cervello.', `cervello sul PC (${motore})`);
+          }
         }
         return inoltra();
       }
