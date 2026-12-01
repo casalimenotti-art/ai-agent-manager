@@ -46,7 +46,9 @@ def modello_per(motore: str, categoria: str) -> tuple[str, str]:
 TIMEOUT = 45 * 60
 # comandi che partono senza chiedere (build, test, git locale); tutto il resto viene negato e finisce in "Da approvare"
 SICURI = ["Bash(npm run build*)", "Bash(npm run test*)", "Bash(npm test*)", "Bash(npx vitest*)", "Bash(npx tsc*)",
-          "Bash(python -m pytest*)", "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)", "Bash(git log*)", "Bash(ls*)"]
+          "Bash(python -m pytest*)", "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)", "Bash(git log*)", "Bash(ls*)",
+          # approvati dal titolare il 01/12/2026 dopo il task #3: leggere le skill installate (solo lettura) e controlli di sintassi
+          "Read(~/.claude/skills/**)", "Bash(node --check*)", "Bash(node --version*)", "Bash(python *ui-ux-pro-max/scripts/search.py*)"]
 PERICOLOSI = [(r"\b(rm|del|rmdir|rd|format|mkfs|shred)\b|Remove-Item", "cancella file o dischi"),
               (r"(curl|wget|iwr|Invoke-WebRequest)[^|]*\|\s*(sh|bash|iex|powershell)", "scarica ed esegue codice"),
               (r"-enc(odedcommand)?\b|\breg(\.exe)?\s+(add|delete)|\bnet\s+user|schtasks|Set-ExecutionPolicy", "tocca il sistema o la sicurezza"),
