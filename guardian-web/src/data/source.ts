@@ -19,6 +19,10 @@ export interface DataSource {
   readonly modo: 'supabase' | 'demo';
   utente(): Promise<User | null>;
   accedi(email: string, password: string): Promise<User>;
+  /** Manda il link per scegliere una nuova password (torna su questo sito). */
+  recuperaPassword(email: string): Promise<void>;
+  /** Dopo il link di recupero: salva la nuova password dell'utente collegato. */
+  nuovaPassword(password: string): Promise<void>;
   esci(): Promise<void>;
   carica(userId: string): Promise<Snapshot>;
   ping(): Promise<number>;

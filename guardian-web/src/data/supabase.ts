@@ -43,6 +43,16 @@ export class SupabaseSource implements DataSource {
     return u;
   }
 
+  async recuperaPassword(email: string) {
+    const { error } = await this.c.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: window.location.origin });
+    if (error) throw new ErroreDati(error.status === 429 ? 'Troppe richieste: riprova tra qualche minuto.' : 'Invio non riuscito, riprova.');
+  }
+
+  async nuovaPassword(password: string) {
+    const { error } = await this.c.auth.updateUser({ password });
+    if (error) throw new ErroreDati(error.message.includes('different') ? 'Scegli una password diversa da quella vecchia.' : 'Password non salvata: usa almeno 8 caratteri e riprova.');
+  }
+
   async esci() { await this.c.auth.signOut(); }
 
   async carica(userId: string): Promise<Snapshot> {

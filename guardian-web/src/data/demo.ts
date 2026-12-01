@@ -125,6 +125,8 @@ export class DemoSource implements DataSource {
   }
 
   async utente() { return this.loggato; }
+  async recuperaPassword() {}
+  async nuovaPassword() {}
   async accedi(email: string) { this.loggato = this.d.users.find((u) => email.startsWith(u.id)) ?? this.d.users[0]; return this.loggato; }
   async esci() { this.loggato = null; }
   async carica(userId: string): Promise<Snapshot> {
