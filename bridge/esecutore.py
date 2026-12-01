@@ -81,8 +81,22 @@ def cartella_lavoro(task_id: int) -> Path:
     return c
 
 
+SBLOCCA = re.compile(r"Sblocca:\s*((?:#\d+[,\s]*)+)")
+
+
+def sblocca(next_step: str | None) -> list[int]:
+    m = SBLOCCA.search(next_step or "")
+    return [int(n) for n in re.findall(r"#(\d+)", m.group(1))] if m else []
+
+
+def contesto_precedente(next_step: str | None) -> str:
+    """Il rapporto della parte precedente, lasciato da chi l'ha finita (senza la riga Sblocca)."""
+    testo = SBLOCCA.sub("", next_step or "").strip()
+    return testo if testo.startswith("Rapporto di #") else ""
+
+
 def compito(t: dict, tipo: str) -> str:
-    parti = [f"Compito #{t['id']}: {t['titolo']}", t.get("descrizione") or "", f"Risultato atteso: {t['expected_result']}" if t.get("expected_result") else "",
+    parti = [contesto_precedente(t.get("next_step")), f"Compito #{t['id']}: {t['titolo']}", t.get("descrizione") or "", f"Risultato atteso: {t['expected_result']}" if t.get("expected_result") else "",
              f"Criteri di completamento: {t['completion_criteria']}" if t.get("completion_criteria") else "", SKILL[tipo],
              "Regole: lavora SOLO in questa cartella. Nessun invio esterno (email, messaggi, post, pagamenti), nessun segreto nei file.",
              "Alla fine scrivi un rapporto di massimo 5 righe: cosa hai fatto, file creati, cosa resta."]
@@ -171,6 +185,14 @@ class Esecutore:
         motore, binario = self.motori[agent_id]
         stato, rapporto, files = esegui(t, motore, binario)
         try:
-            self.client.call("bridge_task_update", task_id=t["id"], stato=stato, next_step=rapporto[:1000], files=files)
+            sb_mio = SBLOCCA.search(t.get("next_step") or "")  # va conservato anche se il task passa da "Da approvare"
+            self.client.call("bridge_task_update", task_id=t["id"], stato=stato, files=files,
+                             next_step=(rapporto[:900] + (f"\n{sb_mio.group(0).strip()}" if sb_mio else ""))[:1000])
+            if stato == "completed":
+                for figlio in sblocca(t.get("next_step")):  # la parte successiva parte, con questo rapporto come contesto
+                    prima = self.client.call("bridge_task_update", task_id=figlio) or {}  # sola lettura: tiene il suo Sblocca
+                    sb = SBLOCCA.search(prima.get("next_step") or "")
+                    nota = f"Rapporto di #{t['id']}: {rapporto[:600]}" + (f"\n{sb.group(0).strip()}" if sb else "")
+                    self.client.call("bridge_task_update", task_id=figlio, stato="ready", next_step=nota[:1000])
         except Exception as e:  # il risultato resta comunque nella cartella del task
             print(f"[guardian] aggiornamento task #{t['id']} non riuscito: {e}")

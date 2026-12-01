@@ -50,18 +50,24 @@ export function pianoDiRiserva(ordine: string): Piano {
 
 /** Crea un task per ogni parte: specialista più scarico, dipendenze con gli id veri, carico sparso tra agenti. */
 export async function creaTaskDaPiano(piano: Piano, agenti: Agent[], dispositivi: Device[],
-  crea: (t: NuovoTask) => Promise<{ id: number }>, ora?: number): Promise<string[]> {
+  crea: (t: NuovoTask) => Promise<{ id: number }>, ora?: number,
+  segna: (id: number, nextStep: string) => Promise<unknown> = async () => undefined): Promise<string[]> {
   const ids: number[] = []; const carico: Record<string, number> = {}; const righe: string[] = [];
+  const figli: Record<number, number[]> = {};
   for (const [i, p] of piano.parti.entries()) {
     const s = scegliAgente(p.categoria, agenti, dispositivi, ora, carico);
     const a = s ? agenti.find((x) => x.id === s.agent_id) : undefined;
-    const dipende = p.dipende_da.map((d) => ids[d]).filter((x): x is number => typeof x === 'number');
+    // catena: ogni parte aspetta solo l'ultima da cui dipende (i PC non vedono i task degli altri, chi finisce sblocca il successivo)
+    const genitore = p.dipende_da.length ? Math.max(...p.dipende_da) : -1;
+    const dipende = genitore >= 0 && ids[genitore] !== undefined ? [ids[genitore]] : [];
     const t = await crea({ titolo: p.titolo, descrizione: `Categoria: ${p.categoria}\n${p.prompt}`, priorita: 'media',
       stato: !a ? 'backlog' : dipende.length ? 'planned' : 'ready', responsabile: a?.user_id ?? null, assigned_agent_id: a?.id ?? null,
       depends_on: dipende, expected_result: p.risultato_atteso || undefined });
     ids[i] = t.id;
+    if (dipende.length) (figli[dipende[0]] ??= []).push(t.id);
     if (s && a) carico[a.id] = (carico[a.id] ?? 0) + 1;
     righe.push(`${i + 1}. #${t.id} ${p.titolo} → ${s && a ? `${a.nome} di ${a.user_id} (${s.modello}, ${s.utilizzo}%)${dipende.length ? `, dopo #${dipende.join(', #')}` : ''}` : 'nessun agente libero: in coda'}`);
   }
+  for (const [padre, lista] of Object.entries(figli)) await segna(Number(padre), `Sblocca: ${lista.map((x) => `#${x}`).join(', ')}`);
   return righe;
 }

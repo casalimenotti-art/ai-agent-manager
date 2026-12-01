@@ -38,7 +38,8 @@ export function useRispondi() {
           try { for await (const f of source.chiediCervello(user.id, promptPiano(domanda), { tipo: 'piano' }, 150_000)) testo += f; } catch { /* riserva */ }
           piano = validaPiano(testo) ?? piano;
         }
-        const righe = await creaTaskDaPiano(piano, snap.agents, snap.devices, (t) => source.creaTask(t, user.id));
+        const righe = await creaTaskDaPiano(piano, snap.agents, snap.devices, (t) => source.creaTask(t, user.id), undefined,
+          (id, n) => source.modificaTask(id, { next_step: n }, user.id));
         const testa = piano.daCervello ? `Ho diviso il lavoro in ${piano.parti.length} ${piano.parti.length === 1 ? 'parte' : 'parti'}:` : 'Piano automatico non disponibile, un solo task:';
         return di(`${testa}\n${righe.join('\n')}\nLe parti pronte partono da sole; le altre dopo quelle da cui dipendono.`, 'smistatore');
       } catch (e) { return di(`Non sono riuscito a creare i task: ${(e as Error).message}`, 'smistatore'); }

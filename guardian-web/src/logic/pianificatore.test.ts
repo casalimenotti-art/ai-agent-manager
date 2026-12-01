@@ -48,12 +48,14 @@ describe('creaTaskDaPiano', () => {
 
   it('assegna per specializzazione, collega le dipendenze e mette in attesa le parti successive', async () => {
     const piano = validaPiano(buono)!;
-    const creati: Record<string, unknown>[] = [];
+    const creati: Record<string, unknown>[] = []; const segnati: [number, string][] = [];
     const righe = await creaTaskDaPiano(piano, [ag('menotti-claude', 'claude-code', 1, 'menotti', 30), ag('amico1-codex', 'codex', 2, 'amico1', 10)],
-      [pc(1), pc(2)], async (t) => { creati.push(t as never); return { id: 100 + creati.length }; }, ORA);
+      [pc(1), pc(2)], async (t) => { creati.push(t as never); return { id: 100 + creati.length }; }, ORA,
+      async (id, n) => { segnati.push([id, n]); });
     expect(creati.map((t) => [t.assigned_agent_id, t.stato, t.depends_on])).toEqual([
       ['amico1-codex', 'ready', []], ['menotti-claude', 'planned', [101]], ['menotti-claude', 'planned', [102]]]);
     expect(creati[0].responsabile).toBe('amico1');
+    expect(segnati).toEqual([[101, 'Sblocca: #102'], [102, 'Sblocca: #103']]); // chi finisce sblocca il successivo
     expect(String(creati[1].descrizione).startsWith('Categoria: design\n')).toBe(true);
     expect(righe[1]).toMatch(/#102 Demo del sito → menotti-claude di menotti \(opus, 30%\), dopo #101/);
   });

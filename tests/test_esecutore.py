@@ -91,3 +91,40 @@ def test_categoria_dichiarata_dal_pianificatore_vince_sulle_parole():
     assert esecutore.classifica("Sito demo pizzeria\nCategoria: sicurezza\nControlla i form") == "sicurezza"
     assert esecutore.classifica("Sito demo pizzeria\nCategoria: inventata") == "design"  # categoria sconosciuta: parole chiave
     assert esecutore.modello_per("claude-code", "revisione") == ("opus", "high")
+
+
+class ClientCatena:
+    """Database finto con più PC: tasks per id; pull restituisce solo quelli del responsabile; update come la RPC vera."""
+    def __init__(self, tasks, chi): self.db, self.chi, self.eventi = {t["id"]: t for t in tasks}, chi, []
+    def call(self, nome, **kw):
+        if nome == "bridge_pull_tasks":
+            return [dict(t) for t in self.db.values() if t["responsabile"] == self.chi and t["stato"] not in ("completed", "blocked")]
+        if nome == "bridge_claim_task":
+            self.db[kw["task_id"]]["stato"] = "running"; return dict(self.db[kw["task_id"]])
+        if nome == "bridge_task_update":
+            t = self.db[kw["task_id"]]
+            if kw.get("stato"): t["stato"] = kw["stato"]
+            if kw.get("next_step"): t["next_step"] = kw["next_step"]
+            self.eventi.append((kw["task_id"], t["stato"])); return dict(t)
+        return {}
+
+
+def test_catena_ricerca_codice_revisione_tra_due_pc(tmp_path, monkeypatch):
+    monkeypatch.setenv("GUARDIAN_LAVORI", str(tmp_path / "lavori"))
+    monkeypatch.setenv("GUARDIAN_CLAUDE_BIN", finto_agente(tmp_path))
+    monkeypatch.setenv("GUARDIAN_CODEX_BIN", finto_agente(tmp_path))
+    db = [{"id": 1, "titolo": "Ricerca", "descrizione": "Categoria: ricerca", "stato": "ready", "responsabile": "amico1", "assigned_agent_id": "amico1-codex", "next_step": "Sblocca: #2"},
+          {"id": 2, "titolo": "Codice", "descrizione": "Categoria: codice", "stato": "planned", "responsabile": "menotti", "assigned_agent_id": "menotti-claude", "next_step": "Sblocca: #3"},
+          {"id": 3, "titolo": "Revisione", "descrizione": "Categoria: revisione", "stato": "planned", "responsabile": "menotti", "assigned_agent_id": "menotti-claude", "next_step": None}]
+    pc_niko, pc_menotti = ClientCatena(db, "amico1"), ClientCatena(db, "menotti")
+    pc_menotti.db = pc_niko.db  # stesso database
+    niko = esecutore.Esecutore(pc_niko, [("amico1-codex", "Codex", Coll("codex"))])
+    menotti = esecutore.Esecutore(pc_menotti, [("menotti-claude", "Claude", Coll("claude-code"))])
+    menotti.giro(); assert "menotti-claude" not in menotti.in_corso  # #2 è planned: non parte prima della ricerca
+    niko.giro(); niko.in_corso["amico1-codex"].join(30)
+    assert pc_niko.db[2]["stato"] == "ready" and pc_niko.db[2]["next_step"].startswith("Rapporto di #1:") and "Sblocca: #3" in pc_niko.db[2]["next_step"]
+    menotti.giro(); menotti.in_corso["menotti-claude"].join(30)
+    assert "Rapporto di #1" in json.loads((tmp_path / "args.json").read_text())[-1]  # il codice riceve il rapporto della ricerca
+    assert pc_niko.db[3]["stato"] == "ready"
+    menotti.giro(); menotti.in_corso["menotti-claude"].join(30)
+    assert [pc_niko.db[i]["stato"] for i in (1, 2, 3)] == ["completed", "completed", "completed"]
