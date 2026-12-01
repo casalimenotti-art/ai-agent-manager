@@ -21,6 +21,7 @@ import time
 import unicodedata
 from pathlib import Path
 
+from bridge.codex_app_server import esegui_codex
 from bridge.collectors.base import redigi
 
 PAROLE = [("sicurezza", r"\b(sicurezz|vulnerabil|cyber|password|attacc|penetration|owasp|permess)"),
@@ -183,7 +184,7 @@ def leggi_json_claude(testo: str) -> tuple[str, list[str]]:
     return str(r.get("result") or ""), negati
 
 
-def termina_processo(processo: subprocess.Popen) -> None:
+def termina_processo(processo: subprocess.Popen, raccogli_output: bool = True) -> None:
     if os.name == "nt":
         subprocess.run(["taskkill", "/PID", str(processo.pid), "/T", "/F"], capture_output=True, timeout=10)
         if processo.poll() is None:
@@ -193,7 +194,10 @@ def termina_processo(processo: subprocess.Popen) -> None:
             os.killpg(processo.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-    processo.communicate()
+    if raccogli_output:
+        processo.communicate()
+    else:
+        processo.wait(timeout=10)
 
 
 def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) -> tuple[str, str, list[str], list[str], Path]:
@@ -207,28 +211,36 @@ def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) ->
         testo += "\n\nComandi approvati dal proprietario del PC: " + "; ".join(comandi)
     negati = []
     try:
-        with subprocess.Popen(comando(motore, binario, tipo, cartella, comandi), cwd=cartella,
-                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt") as p:
-            scadenza, dati = time.monotonic() + TIMEOUT, testo
-            try:
-                while True:
-                    attesa = scadenza - time.monotonic()
-                    if attesa <= 0:
-                        raise TimeoutError("Tempo massimo del task superato")
-                    try:
-                        stdout, stderr = p.communicate(dati, timeout=min(attesa, 3) if stato_remoto else attesa)
-                        break
-                    except subprocess.TimeoutExpired:
-                        dati = None  # communicate() ha già acquisito lo stdin
-                        if stato_remoto and stato_remoto() != "running":
-                            return "cancelled", "Esecuzione interrotta", [], [], cartella
-            finally:
-                if p.poll() is None:
-                    termina_processo(p)
-        ok, uscita = p.returncode == 0, (stdout or stderr or "").strip()
-        if motore == "claude-code" and stdout:
-            uscita, negati = leggi_json_claude(stdout)
+        modello, effort = modello_per(motore, tipo)
+        if motore == "codex" and stato_remoto:
+            esito, uscita, negati = esegui_codex(binario, modello, effort, cartella, testo, comandi,
+                                                ammissibile, stato_remoto, lambda p: termina_processo(p, False), TIMEOUT)
+            if esito == "cancelled":
+                return esito, uscita, [], [], cartella
+            ok = esito == "completed"
+        else:
+            with subprocess.Popen(comando(motore, binario, tipo, cartella, comandi), cwd=cartella,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt") as p:
+                scadenza, dati = time.monotonic() + TIMEOUT, testo
+                try:
+                    while True:
+                        attesa = scadenza - time.monotonic()
+                        if attesa <= 0:
+                            raise TimeoutError("Tempo massimo del task superato")
+                        try:
+                            stdout, stderr = p.communicate(dati, timeout=min(attesa, 3) if stato_remoto else attesa)
+                            break
+                        except subprocess.TimeoutExpired:
+                            dati = None  # communicate() ha già acquisito lo stdin
+                            if stato_remoto and stato_remoto() != "running":
+                                return "cancelled", "Esecuzione interrotta", [], [], cartella
+                finally:
+                    if p.poll() is None:
+                        termina_processo(p)
+            ok, uscita = p.returncode == 0, (stdout or stderr or "").strip()
+            if motore == "claude-code" and stdout:
+                uscita, negati = leggi_json_claude(stdout)
     except (OSError, TimeoutError) as e:
         ok, uscita = False, f"{type(e).__name__}: {e}"
     st = subprocess.run(["git", "status", "--porcelain"], cwd=cartella, capture_output=True, text=True)
@@ -291,7 +303,7 @@ class Esecutore:
                 self.client.call("bridge_termina_esecuzione", **controllo, stato="blocked", rapporto="", prossimo="", files=[])
                 return
             comandi = []
-            if v2 and motore == "claude-code":
+            if v2:
                 comandi = [c for c in self.client.call("bridge_prendi_comandi", **controllo) or [] if ammissibile(c)]
             stato, rapporto, files, negati, cartella = esegui(
                 t, motore, binario, comandi, (lambda: aggiorna().get("stato")) if v2 else None,

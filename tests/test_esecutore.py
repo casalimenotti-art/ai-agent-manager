@@ -167,7 +167,7 @@ def test_ferma_il_processo_se_il_task_viene_annullato(tmp_path, monkeypatch):
                         lambda *args: [sys.executable, "-c", "import time; time.sleep(120)"])
     inizio = time.monotonic()
     stato, rapporto, _, _, _ = esecutore.esegui(
-        {"id": 55, "titolo": "Task di prova"}, "codex", sys.executable,
+        {"id": 55, "titolo": "Task di prova"}, "claude-code", sys.executable,
         stato_remoto=lambda: "cancelled",
     )
     assert stato == "cancelled" and "interrotta" in rapporto
