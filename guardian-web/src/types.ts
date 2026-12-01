@@ -12,7 +12,7 @@ export const ACTION_TYPES = ['email', 'pubblicazione', 'contatto_cliente', 'spes
 export type ActionType = (typeof ACTION_TYPES)[number];
 export type Severita = 'info' | 'warning' | 'error' | 'critical';
 export const MEMORY_KINDS = ['obiettivo', 'decisione', 'info_progetto', 'preferenza', 'risultato', 'errore', 'procedura',
-  'ripresa'] as const;
+  'ripresa', 'correzione', 'regola', 'soluzione', 'lezione'] as const;
 
 export interface User { id: string; nome: string; ruolo?: string | null; agente?: string | null; stato: string; accesso?: string }
 export interface Device {
@@ -62,6 +62,7 @@ export interface Handoff {
 export interface Memory {
   id: number; project_id?: number | null; task_id?: number | null; kind: string; content: string; source: string;
   created_by?: string | null; created_at: string; superseded_by?: number | null;
+  ambito?: string; ruoli?: string[]; stato?: string; chiave?: string | null; versione?: number;
 }
 export interface AgentLog {
   id: number; agent_id?: string | null; device_id?: number | null; task_id?: number | null; level: string; source: string;

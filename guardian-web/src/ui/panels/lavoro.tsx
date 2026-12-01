@@ -313,7 +313,8 @@ export function MemoriaPanel() {
   const { snap, source, esegui, user } = useG();
   const [q, setQ] = useState(''); const [proj, setProj] = useState('');
   const [voci, setVoci] = useState<Memory[] | null>(null); const [err, setErr] = useState('');
-  const [n, setN] = useState({ kind: 'decisione', content: '', source: '' });
+  const [n, setN] = useState({ kind: 'decisione', content: '', source: '', ruoli: '', chiave: '' });
+  const regola = ['correzione', 'regola', 'soluzione', 'lezione', 'preferenza', 'procedura'].includes(n.kind);
   const cerca = () => { setVoci(null); source.memoria({ q, project_id: proj ? Number(proj) : undefined }).then((v) => { setVoci(v); setErr(''); })
     .catch((e) => { setVoci([]); setErr(e instanceof Error ? e.message : 'Errore'); }); };
   useEffect(cerca, []); // eslint-disable-line
@@ -325,14 +326,23 @@ export function MemoriaPanel() {
       <button className="btn" type="submit">Cerca</button></form>
     {err && <div className="err">{err}</div>}
     {voci === null ? <Scheletro /> : voci.length === 0 ? <Vuoto icona={BookOpen}>Nessuna voce trovata.</Vuoto> : voci.map((m) => (
-      <div key={m.id} className="item static"><div><div className="t">{m.kind}{m.task_id ? ` · task #${m.task_id}` : ''}</div>
-        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{m.content}</div><div className="s">Fonte: {m.source} · {fa(m.created_at)}</div></div></div>))}
+      <div key={m.id} className="item static"><div><div className="t">{m.kind}{m.versione && m.versione > 1 ? ` v${m.versione}` : ''}{m.ruoli?.length ? ` · per ${m.ruoli.join(', ')}` : m.ambito === 'globale' ? ' · per tutti' : ''}{m.task_id ? ` · task #${m.task_id}` : ''}{m.stato === 'proposta' ? ' · da approvare' : ''}</div>
+        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{m.content}</div><div className="s">Fonte: {m.source} · {fa(m.created_at)}</div>
+        {m.stato === 'proposta' && user.accesso === 'admin' && <button type="button" className="btn primary" style={{ marginTop: 6 }}
+          onClick={async () => { if (await esegui(() => source.approvaMemoria(m.id), 'Approvata: ora la ricevono gli agenti di quel ruolo') !== undefined) cerca(); }}>Approva per gli agenti</button>}</div></div>))}
     <form className="card stack" onSubmit={async (e) => { e.preventDefault();
-      const ok = await esegui(() => source.aggiungiMemoria({ ...n, project_id: proj ? Number(proj) : null }, user.id), 'Salvato in memoria');
-      if (ok !== undefined) { setN({ ...n, content: '', source: '' }); cerca(); } }}>
+      const ruoli = n.ruoli.split(',').map((r) => r.trim().toLowerCase()).filter(Boolean);
+      const ambito = !regola ? undefined : ruoli.length ? 'ruolo' : 'globale';
+      const ok = await esegui(() => source.aggiungiMemoria({ kind: n.kind, content: n.content, source: n.source, ambito, ruoli, chiave: n.chiave.trim().toLowerCase() || null,
+        project_id: proj ? Number(proj) : null }, user.id), 'Salvato in memoria');
+      if (ok !== undefined) { setN({ ...n, content: '', source: '', chiave: '' }); cerca(); } }}>
       <h3 className="section-title" style={{ margin: 0 }}>Aggiungi alla memoria</h3>
       <label className="field">Tipo<select className="input" value={n.kind} onChange={(e) => setN({ ...n, kind: e.target.value })}>{MEMORY_KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
       <label className="field">Contenuto *<textarea className="input" required value={n.content} onChange={(e) => setN({ ...n, content: e.target.value })} /></label>
+      {regola && <label className="field">Per quali agenti (ruoli, separati da virgola; vuoto = tutti)<input className="input" value={n.ruoli}
+        onChange={(e) => setN({ ...n, ruoli: e.target.value })} placeholder="design, codice…" /></label>}
+      {regola && <label className="field">Argomento (stesso argomento = nuova versione)<input className="input" value={n.chiave}
+        onChange={(e) => setN({ ...n, chiave: e.target.value })} placeholder="hero-mobile…" /></label>}
       <label className="field">Fonte * (da dove viene)<input className="input" required value={n.source} onChange={(e) => setN({ ...n, source: e.target.value })} /></label>
       <button className="btn primary" type="submit">Salva</button>
     </form>

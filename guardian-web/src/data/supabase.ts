@@ -227,7 +227,7 @@ export class SupabaseSource implements DataSource {
   }
 
   async memoria(f: { project_id?: number; task_id?: number; q?: string }): Promise<Memory[]> {
-    let q = this.c.from('memory').select('id,project_id,task_id,kind,content,source,created_by,created_at,superseded_by').is('superseded_by', null);
+    let q = this.c.from('memory').select('id,project_id,task_id,kind,content,source,created_by,created_at,superseded_by,ambito,ruoli,stato,chiave,versione').is('superseded_by', null);
     if (f.project_id) q = q.eq('project_id', f.project_id);
     if (f.task_id) q = q.eq('task_id', f.task_id);
     if (f.q?.trim()) q = q.textSearch('ricerca', f.q.trim(), { config: 'italian', type: 'plain' });
@@ -237,7 +237,12 @@ export class SupabaseSource implements DataSource {
   async aggiungiMemoria(m: Parameters<DataSource['aggiungiMemoria']>[0], by: string) {
     const content = controllaTesto(m.content, 'contenuto'); const source = controllaTesto(m.source, 'fonte', 300);
     if (!content || !source) throw new ErroreDati('Contenuto e fonte sono obbligatori.');
-    await this.q(this.c.from('memory').insert({ kind: m.kind, content, source, project_id: m.project_id ?? null, task_id: m.task_id ?? null, created_by: by }));
+    await this.q(this.c.from('memory').insert({ kind: m.kind, content, source, project_id: m.project_id ?? null, task_id: m.task_id ?? null, created_by: by,
+      ...(m.ambito ? { ambito: m.ambito, ruoli: m.ruoli ?? [], chiave: m.chiave || null } : {}) }));
+  }
+
+  async approvaMemoria(id: number) {
+    await this.q(this.c.from('memory').update({ stato: 'attiva' }).eq('id', id).eq('stato', 'proposta'));
   }
 
   async modelloCervello(): Promise<string | null> {

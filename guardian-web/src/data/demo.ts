@@ -315,11 +315,17 @@ export class DemoSource implements DataSource {
       (!f.task_id || m.task_id === f.task_id) && parole.every((p) => m.content.toLowerCase().includes(p))));
   }
 
+  async approvaMemoria(id: number) {
+    const m = this.d.memory.find((x) => x.id === id && x.stato === 'proposta'); if (!m) return;
+    m.stato = 'attiva';
+    for (const v of this.d.memory) if (m.chiave && v.id < id && v.chiave === m.chiave && v.ambito === m.ambito) v.superseded_by ??= id;
+  }
+
   async aggiungiMemoria(m: Parameters<DataSource['aggiungiMemoria']>[0], by: string) {
     const content = controllaTesto(m.content, 'contenuto'); const source = controllaTesto(m.source, 'fonte', 300);
     if (!content || !source) throw new ErroreDati('Contenuto e fonte sono obbligatori.');
     this.d.memory.unshift({ id: this.nid(this.d.memory), kind: m.kind, content, source, project_id: m.project_id ?? null,
-      task_id: m.task_id ?? null, created_by: by, created_at: new Date().toISOString() });
+      task_id: m.task_id ?? null, created_by: by, created_at: new Date().toISOString(), ambito: m.ambito, ruoli: m.ruoli, chiave: m.chiave, stato: 'attiva' });
     this.cambiato();
   }
 
