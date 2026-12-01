@@ -213,7 +213,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           const pathGeometry = new THREE.BufferGeometry().setFromPoints(pathPoints);
           const path = new THREE.LineBasicMaterial({ color: 0xb3c1d8, transparent: true, opacity: 0.13,
             blending: THREE.AdditiveBlending, depthWrite: false });
-          machineGroup.add(new THREE.Line(pathGeometry, path));
+          const linea = new THREE.Line(pathGeometry, path); machineGroup.add(linea);
           const node = new THREE.Group(); node.position.copy(point); machineGroup.add(node);
           const orbit = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.025,
             transparent: true, blending: THREE.AdditiveBlending }));
@@ -222,9 +222,26 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           orbit.geometry.setAttribute('position', new THREE.BufferAttribute(orbitPositions, 3));
           orbit.rotation.x = index * 0.62; node.add(orbit);
           const luce = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending });
-          node.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1), luce));
-          return { path, orbita: orbit.material, luce };
+          node.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), luce));
+          return { path, orbita: orbit.material, luce, node, linea };
         });
+        // porta ogni PC 3D sotto il puntino della sua etichetta: così il filo finisce sulla stella giusta a ogni larghezza
+        const allineaPC = (w: number, h: number) => {
+          const box = host.current?.getBoundingClientRect(); if (!box) return;
+          const cam = camera.clone(); cam.position.set(0, 0, 7.2); cam.updateMatrixWorld();
+          nodiPC.forEach(({ node, linea }, i) => {
+            const punto = host.current?.querySelector(`.machine-star[data-i='${i}'] .machine-star-point`)?.getBoundingClientRect();
+            const visibile = !!punto && punto.width > 0;
+            node.visible = visibile; linea.visible = visibile;
+            if (!visibile) return;
+            const ndc = new THREE.Vector3(((punto.left + punto.width / 2 - box.left) / w) * 2 - 1, 1 - ((punto.top + punto.height / 2 - box.top) / h) * 2, 0.5).unproject(cam);
+            const dir = ndc.sub(cam.position).normalize();
+            const p = cam.position.clone().addScaledVector(dir, (machinePositions[i].z - cam.position.z) / dir.z);
+            machinePositions[i].copy(p); node.position.copy(p);
+            const curva: PercorsoSpazio = { inizio: { x: 0, y: 0, z: 0 }, controllo: { x: p.x * 0.44 + (i - 1) * 0.18, y: p.y * 0.42, z: 0.18 }, fine: p };
+            linea.geometry.setFromPoints(Array.from({ length: 43 }, (_, k) => { const q = puntoPercorso3D(curva, k / 42); return new THREE.Vector3(q.x, q.y, q.z); }));
+          });
+        };
 
         const geometriaImpulso = new THREE.SphereGeometry(0.042, 10, 8);
         const segnali = Array.from({ length: 8 }, () => {
@@ -242,6 +259,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           const dati = datiRef.current;
           if (macchineViste !== dati.machineData) {
             macchineViste = dati.machineData;
+            allineaPC(larghezza, altezza);
             dati.machineData.forEach((macchina, index) => {
               const { path, orbita, luce } = nodiPC[index];
               const inLavoro = statoMacchinaVisuale(macchina) === 'Al lavoro';
@@ -326,6 +344,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           larghezza = w; altezza = h;
           renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
           root.scale.setScalar(w < 600 ? 0.6 : w < 1100 ? 0.82 : w < 1400 ? 1 : 1.22); // telefono: cervello più piccolo, i numeri restano leggibili
+          allineaPC(w, h);
         };
         size();
         const observer = new ResizeObserver(() => { size(); ridisegna.current(); }); observer.observe(host.current);
@@ -531,10 +550,9 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
       </div>, document.body)}
       <div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {
-          const posizione = [{ left: '28%', top: '26%' }, { left: '72%', top: '26%' }, { left: '50%', top: '77%' }][i];
           const label = machine.id === null ? 'PC non collegato — Registra un PC' : `${machine.nome}, ${statoMacchinaVisuale(machine)}, ${machine.agenti.length} agenti`;
           return <button key={machine.id ?? `slot-${i}`} className={`machine-star${machine.id === null ? ' is-empty' : ''}`}
-            style={posizione} aria-label={label} title={label} onClick={() => onApriDispositivi?.(machine.id)}>
+            data-i={i} aria-label={label} title={label} onClick={() => onApriDispositivi?.(machine.id)}>
             <span className="machine-star-point" aria-hidden="true" />
             <span className="machine-star-label">{machine.id === null ? `PC ${i + 1} · non collegato` : machine.nome}</span>
             <span className="machine-star-state">{statoMacchinaVisuale(machine)} · {machine.agenti.length} agenti</span>
@@ -543,11 +561,10 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         {machineData.flatMap((machine, i) => machine.agenti
           .filter((agent) => ['working', 'approval', 'error'].includes(statoAgenteVisuale(agent)))
           .map((agent, j) => {
-            const base = [{ left: '28%', top: '26%' }, { left: '72%', top: '26%' }, { left: '50%', top: '77%' }][i];
             const stato = statoAgenteVisuale(agent);
             const label = `${agent.nome}, ${stato === 'working' ? 'al lavoro' : stato === 'error' ? 'in errore' : 'in attesa di approvazione'}`;
             return <button key={agent.id} className={`agent-star${stato === 'approval' ? ' is-waiting' : stato === 'error' ? ' is-error' : ''}`}
-              style={{ left: `calc(${base.left} + ${(j - 1) * 14}px)`, top: `calc(${base.top} + 22px)` }} aria-label={label} title={label}
+              data-i={i} style={{ '--dx': `${(j - 1) * 14}px` } as CSSProperties} aria-label={label} title={label}
               onClick={() => onApriAgente?.(agent.id)}>
               <span className="agent-star-point" aria-hidden="true" /><span className="agent-star-name">{agent.nome}</span>
             </button>;

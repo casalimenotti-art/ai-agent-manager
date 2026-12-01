@@ -306,3 +306,61 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   /* PC non collegati: solo il puntino, la scritta lunga affollava il fondo */
   .machine-star.is-empty .machine-star-label, .machine-star.is-empty .machine-star-state { display: none; }
 }
+
+/* barra in basso del telefono: 5 voci fisse (Centro, Agenti, Task, Approvazioni, Altro), niente scorrimento (HIG tab-bars) */
+.solo-tel { display: none !important; }
+.altro-lista { list-style: none; margin: 0; padding: 0; }
+.altro-lista button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 4px; background: none; border: 0;
+  border-bottom: 0.5px solid rgba(242,246,255,.10); color: #f2f6ff; font: 500 17px/1.2 var(--font-sans); text-align: left; cursor: pointer; }
+.altro-lista button span { flex: 1; }
+.altro-lista button svg:last-child { color: rgba(242,246,255,.5); }
+.altro-lista button:active { background: rgba(242,246,255,.06); }
+.altro-lista .esci { color: #ffb4a8; border-bottom: 0; margin-top: 8px; }
+@media (max-width: 720px) {
+  .rail .solo-pc { display: none !important; }
+  .rail .solo-tel { display: flex !important; }
+  .rail { overflow-x: visible; padding: 0 0 env(safe-area-inset-bottom); box-shadow: inset 0 0.5px 0 rgba(242,246,255,.10); border-top: 0; }
+  .rail button { flex: 1 1 0; min-width: 0; min-height: 49px; padding: 4px 0; font-size: 11px; font-weight: 500; color: rgba(242,246,255,.6); position: relative; }
+  .rail button[aria-current='true'] { background: none; color: #22d3ee; }
+  .rail .tab-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+    background: #ffd9a0; color: #05070d; font: 600 11px/16px var(--font-sans); }
+}
+
+/* posizione dei tre PC (e dei loro agenti) in variabili: il telefono le sposta senza toccare il codice */
+.machine-star[data-i='0'], .agent-star[data-i='0'] { --x: 28%; --y: 26%; }
+.machine-star[data-i='1'], .agent-star[data-i='1'] { --x: 72%; --y: 26%; }
+.machine-star[data-i='2'], .agent-star[data-i='2'] { --x: 50%; --y: 77%; }
+.machine-star { left: var(--x); top: var(--y); }
+.agent-star { left: calc(var(--x) + 34px + var(--dx, 0px) + 14px); top: var(--y); }
+@media (max-width: 599px) {
+  .machine-star-label { font-size: 12px; }
+  .machine-star-state { font-size: 12px; color: rgba(242,246,255,.68); }
+  /* sotto la frase di stato (84 px) e sopra la striscia dei numeri */
+  .machine-star[data-i='0'], .agent-star[data-i='0'] { --x: 25%; --y: max(32%, 164px); }
+  .machine-star[data-i='1'], .agent-star[data-i='1'] { --x: 75%; --y: max(32%, 164px); }
+  .machine-star[data-i='2'], .agent-star[data-i='2'] { --y: calc(100% - 270px - env(safe-area-inset-bottom)); }
+  /* un posto vuoto sul telefono non si disegna: lo dice già il chip «PC n/3» */
+  .machine-star.is-empty { display: none; }
+}
+
+/* numeri del Centro sul telefono: etichette corte in minuscolo, almeno 12 px */
+@media (max-width: 599px) {
+  .stellar-kpis .kpi { min-height: 64px; border-radius: 14px; }
+  .stellar-kpis .kpi:active { background: rgba(242,246,255,.06); }
+  .stellar-kpis .kpi .v { font: 600 28px/1.05 var(--font-sans); }
+  .stellar-kpis .kpi .v .dim { font-size: 17px !important; color: rgba(242,246,255,.5); }
+  .stellar-kpis .kpi .l { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(242,246,255,.68); }
+}
+
+/* tablet: i comandi del Centro hanno una riga propria, la frase di stato scende sotto */
+@media (min-width: 600px) and (max-width: 1023px) { .cc .hero .stato { top: 6.2rem; } }
+/* chip di stato leggibili (13 px) e intestazione in stile iOS: «Guardian» normale, non maiuscolo spaziato */
+.stellar-status button { font-size: 13px; font-weight: 500; }
+.header .brand { text-transform: none; letter-spacing: normal; font-size: 17px; font-weight: 600; }
+.header .brand small { font-size: 13px; }
+@media (max-width: 599px) { .stellar-status button { font-size: 13px; padding: 5px 12px; } }
+/* il punto del PC lo disegna il 3D (con il filo): qui resta solo lo spazio, così il nome sta sotto la sfera e non sopra */
+.three-brain .machine-star-point { width: 26px; height: 26px; background: transparent; box-shadow: none; }
+.three-brain .machine-star.is-empty .machine-star-point { border: 0; }
+/* telefono: l'ultima riga di un foglio non finisce sotto il dock della chat (dock 52 + riga esecuzione + margini) */
+@media (max-width: 720px) { .drawer .body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); } }

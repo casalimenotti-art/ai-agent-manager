@@ -1,5 +1,5 @@
-import { Activity, ArrowLeft, Bell, Bot, BookOpen, Building2, Cpu, GitBranchPlus, HeartPulse, Inbox, LayoutDashboard, ListTodo, LogOut, Mic,
-  MicOff, Network, Search, Send, Settings, ShieldCheck, Shuffle, Square, X, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Mic,
+  MicOff, Search, Send, ShieldCheck, Square, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { fa, statoAgente } from '../logic/status';
 import { leggiPreferenze, useG, type Pannello } from '../state';
@@ -20,17 +20,9 @@ function useAspetto() {
   useEffect(() => { const h = document.documentElement; h.classList.toggle('con-volto', p.sfondo === 'atlas' || p.volto !== 'spento'); h.dataset.vetro = p.vetro; }, [p.sfondo, p.volto, p.vetro]);
   return p;
 }
-import { PANNELLI, titoloPannello } from './panels';
+import { NAV, PANNELLI, titoloPannello } from './panels';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
-export const NAV: { p: string; nome: string; icona: LucideIcon }[] = [
-  { p: 'mappa', nome: 'Mappa', icona: Network }, { p: 'agenti', nome: 'Agenti', icona: Bot }, { p: 'aziende', nome: 'Aziende', icona: Building2 }, { p: 'tasks', nome: 'Task', icona: ListTodo },
-  { p: 'approvazioni', nome: 'Approva', icona: ShieldCheck }, { p: 'memoria', nome: 'Memoria', icona: BookOpen },
-  { p: 'email', nome: 'Email', icona: Inbox },
-  { p: 'handoff', nome: 'Handoff', icona: Shuffle }, { p: 'attivita', nome: 'Attività', icona: Activity },
-  { p: 'statistiche', nome: 'Statistiche', icona: HeartPulse }, { p: 'workflow', nome: 'Workflow', icona: GitBranchPlus },
-  { p: 'dispositivi', nome: 'PC', icona: Cpu }, { p: 'impostazioni', nome: 'Impostazioni', icona: Settings },
-];
 
 function Header() {
   const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source } = useG();
@@ -51,7 +43,7 @@ function Header() {
         <Bell size={18} aria-hidden />{nonLette > 0 && <span className="badge">{nonLette}</span>}</button>
       <Presenti />
       <span className="hide-sm dim" style={{ fontSize: 13 }}>{user.nome}</span>
-      <button className="btn ghost icon" onClick={esci} aria-label="Esci"><LogOut size={17} aria-hidden /></button>
+      <button className="btn ghost icon hide-sm" onClick={esci} aria-label="Esci"><LogOut size={17} aria-hidden /></button>
     </header>
   );
 }
@@ -70,7 +62,8 @@ function Presenti() {
 }
 
 function Rail() {
-  const { pannello, apri, chiudi, stanza, apriStanza } = useG();
+  const { pannello, apri, chiudi, stanza, apriStanza, snap } = useG();
+  const daApprovare = snap?.approvals.filter((a) => a.status === 'richiesta').length ?? 0;
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !pannello && stanza && !document.querySelector('.palette')) apriStanza(null); };
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
@@ -79,8 +72,10 @@ function Rail() {
     <nav className="rail" aria-label="Navigazione">
       <button title="Centro" aria-label="Centro" onClick={() => { chiudi(); apriStanza(null); }} aria-current={!pannello && !stanza}><LayoutDashboard size={20} aria-hidden /><span>Centro</span></button>
       {NAV.map((n) => (
-        <button key={n.p} title={n.nome} aria-label={n.nome} onClick={() => apri({ p: n.p })} aria-current={pannello?.p === n.p}><n.icona size={20} aria-hidden /><span>{n.nome}</span></button>
+        <button key={n.p} className={n.tab ? undefined : 'solo-pc'} title={n.nome} aria-label={n.p === 'approvazioni' && daApprovare ? `${n.nome}, ${daApprovare} da approvare` : n.nome} onClick={() => apri({ p: n.p })} aria-current={pannello?.p === n.p}><n.icona size={20} aria-hidden /><span>{n.nome}</span>
+          {n.p === 'approvazioni' && daApprovare > 0 && <span className="tab-badge solo-tel" aria-hidden>{daApprovare}</span>}</button>
       ))}
+      <button className="solo-tel" title="Altro" aria-label="Altro" onClick={() => apri({ p: 'altro' })} aria-current={pannello?.p === 'altro'}><Ellipsis size={20} aria-hidden /><span>Altro</span></button>
     </nav>
   );
 }
@@ -153,7 +148,7 @@ function Dock() {
   const statoComando = conv.fase === 'elaborazione' || pensa ? 'Guardian sta elaborando la richiesta'
     : voce.ascolta || conv.fase === 'ascolto' ? 'In ascolto'
       : voce.parla || conv.fase === 'parla' ? 'Guardian sta rispondendo'
-        : taskInCorso ? `Esecuzione: ${taskInCorso.titolo} · ${agenteInCorso?.nome}${pcInCorso ? ` · ${pcInCorso.nome}` : ''}`
+        : taskInCorso ? `${agenteInCorso?.nome} lavora a «${taskInCorso.titolo}»${pcInCorso ? ` · ${pcInCorso.nome}` : ''}`
           : ultimo?.da === 'guardian' ? `Risultato pronto · ${ultimo.testo.slice(0, 72)}`
             : ultimo?.da === 'user' ? 'Richiesta ricevuta' : 'Pronto a ricevere un comando';
   useEffect(() => {
@@ -217,7 +212,7 @@ function Palette() {
       { gruppo: 'Azioni', nome: 'Task bloccati o falliti', azione: () => apri({ p: 'tasks', filtro: 'fermi' }), icona: ListTodo },
       { gruppo: 'Azioni', nome: 'Riepilogo di oggi', azione: () => window.dispatchEvent(new CustomEvent('guardian:chiedi', { detail: 'Fammi un riepilogo della giornata' })), icona: HeartPulse },
       { gruppo: 'Azioni', nome: 'Modalità parete (schermo grande)', azione: () => setParete(true), icona: LayoutDashboard },
-      ...NAV.map((n) => ({ gruppo: 'Sezioni', nome: n.nome === 'Approva' ? 'Approvazioni' : n.nome === 'PC' ? 'Dispositivi (PC)' : n.nome, azione: () => apri({ p: n.p }), icona: n.icona })),
+      ...NAV.map((n) => ({ gruppo: 'Sezioni', nome: n.nome === 'PC' ? 'Dispositivi (PC)' : n.nome, azione: () => apri({ p: n.p }), icona: n.icona })),
     ];
     if (snap) {
       v.push(...snap.stanze.map((st) => ({ gruppo: 'Stanze', nome: `Stanza ${st.nome}`, azione: () => { chiudi(); apriStanza(st.id); }, icona: LayoutDashboard })));

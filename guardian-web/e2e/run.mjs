@@ -29,7 +29,7 @@ await p.fill('.dock input', 'Quanti agenti sono attivi?'); await p.press('.dock 
 await p.waitForSelector('.msg.guardian');
 ok((await p.locator('.msg.guardian').first().textContent()).includes('agenti al lavoro'), 'chat: risposta dai dati con fonte');
 await p.fill('.dock input', 'bozza non inviata');
-for (const [voce, titolo] of [['Agenti', 'Agenti'], ['Task', 'Task'], ['Approva', 'Approvazioni'], ['Memoria', 'Memoria condivisa'], ['Statistiche', 'Statistiche']]) {
+for (const [voce, titolo] of [['Agenti', 'Agenti'], ['Task', 'Task'], ['Approvazioni', 'Approvazioni'], ['Memoria', 'Memoria condivisa'], ['Statistiche', 'Statistiche']]) {
   await p.click(`.rail button:has-text("${voce}")`); await p.waitForSelector('.drawer');
   ok((await titoloDrawer(p)) === titolo && await centroVisibile(p), `pannello ${titolo} aperto, centro visibile`);
 }
@@ -38,13 +38,13 @@ ok(await p.locator('.msg').count() >= 2, 'conversazione conservata tra i pannell
 await p.keyboard.press('Escape'); ok(await p.locator('.drawer').count() === 0, 'Esc chiude il pannello');
 
 // 3. ogni voce della rail apre il suo pannello
-for (const voce of ['Agenti', 'Aziende', 'Task', 'Approva', 'Memoria', 'Handoff', 'Attività', 'Statistiche', 'Workflow', 'PC', 'Impostazioni']) {
+for (const voce of ['Agenti', 'Aziende', 'Task', 'Approvazioni', 'Memoria', 'Handoff', 'Attività', 'Statistiche', 'Workflow', 'PC', 'Impostazioni']) {
   await p.click(`.rail button:has-text("${voce}")`); ok(await p.locator('.drawer').count() === 1, `rail: ${voce}`);
 }
 await p.click('.rail button:has-text("Centro")'); ok(await p.locator('.drawer').count() === 0, 'rail: Centro chiude i pannelli');
 
 // 4. KPI, prossime azioni, salute, notifiche
-await p.click('.kpi:has-text("Approvazioni in attesa")'); ok((await titoloDrawer(p)) === 'Approvazioni', 'KPI approvazioni');
+await p.click('.kpi:has-text("Da approvare")'); ok((await titoloDrawer(p)) === 'Approvazioni', 'KPI approvazioni');
 await p.click('.item:has-text("Decidi l\'approvazione #1")'); ok((await titoloDrawer(p)) === 'Approvazione #1', 'prossima azione → approvazione');
 await p.click('button:has-text("Database")'); ok((await titoloDrawer(p)) === 'Salute del sistema', 'pillola salute');
 await p.click('button[aria-label^="Notifiche"]'); ok((await titoloDrawer(p)) === 'Notifiche', 'campanella notifiche');
