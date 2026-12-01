@@ -1,7 +1,7 @@
 // Componenti di base del design system.
 import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, Loader2, PauseCircle, PlayCircle, ShieldAlert, WifiOff, XCircle,
   type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AgentStato, Severita, TaskStato } from '../types';
 
 export const ETICHETTE_TASK: Record<TaskStato, string> = { backlog: 'Da fare', planned: 'Pianificato', ready: 'Pronto', running: 'In esecuzione',
@@ -41,4 +41,27 @@ export function Sezione({ titolo, icona: I, conta, azione, children, className =
       {children}
     </section>
   );
+}
+
+const SIMBOLI = '01<>/\\|=+*#%$§ABCDEF';
+const FERMO = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Testo che appare "decodificandosi" (~400 ms). Chi usa lo screen reader sente subito il testo vero. */
+export function Decodifica({ testo }: { testo: string }) {
+  const [n, setN] = useState(FERMO ? testo.length : 0);
+  useEffect(() => { setN(FERMO ? testo.length : 0); }, [testo]);
+  useEffect(() => {
+    if (n >= testo.length) return;
+    const t = setTimeout(() => setN((x) => Math.min(testo.length, x + Math.max(1, Math.ceil(testo.length / 14)))), 28);
+    return () => clearTimeout(t);
+  }, [n, testo]);
+  const coda = testo.slice(n).replace(/\S/g, () => SIMBOLI[Math.floor(Math.random() * SIMBOLI.length)]);
+  return <span className="decodifica" aria-label={testo}><span aria-hidden>{testo.slice(0, n)}<span className="nc">{coda}</span></span></span>;
+}
+
+/** Lampo RGB di 160 ms quando il valore cambia davvero (non al primo disegno). */
+export function Glitch({ valore, children }: { valore: unknown; children: ReactNode }) {
+  const prima = useRef(valore); const [lampo, setLampo] = useState(0);
+  useEffect(() => { if (prima.current !== valore) { prima.current = valore; if (!FERMO) setLampo((x) => x + 1); } }, [valore]);
+  return <span key={lampo} className={lampo ? 'glitch' : undefined} style={{ display: 'inline-block' }}>{children}</span>;
 }

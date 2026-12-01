@@ -25,7 +25,7 @@ function indiciAlternati(elementi: number, vertici = 1): Uint16Array {
 
 const PALETTE: Record<StatoNucleo, number> = {
   offline: 0x8a93a6, error: 0xffb4a8, listening: 0xdceBff, speaking: 0xdceBff,
-  thinking: 0xf2f6ff, approval: 0xffd9a0, working: 0xf2f6ff, completed: 0xf2f6ff, idle: 0xf2f6ff,
+  thinking: 0xf2f6ff, approval: 0xff2bd6, working: 0xf2f6ff, completed: 0xf2f6ff, idle: 0xf2f6ff,
 };
 
 /** Cervello Three.js caricato solo quando Atlas è già visibile; il Canvas 2D resta il fallback. */
@@ -398,6 +398,20 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const lente = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5), lenteMat);
         lente.position.z = -0.9; root.add(lente);
 
+        // Pavimento a griglia prospettica sotto il cervello: sottile, si perde nel buio e scorre piano verso chi guarda.
+        const grigliaMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          uniforms: { uTime: { value: 0 }, uColore: { value: new THREE.Color(0x22f0ff) } },
+          vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uColore;
+            float linea(float x, float w) { float d = abs(fract(x) - 0.5); return 1.0 - smoothstep(0.5 - w, 0.5, d); }
+            void main() { vec2 g = vec2(vUv.x * 28.0, vUv.y * 18.0 + uTime * 0.35);
+              float l = max(linea(g.x, 0.035), linea(g.y, 0.05));
+              float sfuma = smoothstep(0.0, 0.55, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y)) * (1.0 - smoothstep(0.25, 0.5, abs(vUv.x - 0.5)));
+              gl_FragColor = vec4(uColore, l * sfuma * 0.16); }`,
+        });
+        const pavimento = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), grigliaMat);
+        pavimento.rotation.x = -Math.PI / 2.15; pavimento.position.set(0, -2.3, -2); scene.add(pavimento);
+
         // Onde di luce: partono dal cervello quando arriva un evento reale (task iniziato/completato) o cambia lo stato.
         const onde = Array.from({ length: 3 }, () => {
           const m = new THREE.MeshBasicMaterial({ color: 0x9fe8f5, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -507,6 +521,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           polvereMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xffd9a0 : busy ? 0xbfefff : 0xffe2b8);
           lenteMat.uniforms.uTime.value = ridotto ? 2 : t; lenteMat.uniforms.uForza.value = statoAttuale === 'offline' ? 0.25 : 0.55 + flusso * 0.35;
           lente.lookAt(camera.position);
+          grigliaMat.uniforms.uTime.value = ridotto ? 0 : t;
+          grigliaMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xff2bd6 : 0x22f0ff);
           if (ultimoEventoRef.current > eventoVisto) { eventoVisto = ultimoEventoRef.current; if (!ridotto) lanciaOnda(now, 0x9fe8f5); }
           if (now === cambiatoStato && !ridotto && (statoAttuale === 'completed' || statoAttuale === 'approval')) lanciaOnda(now, statoAttuale === 'approval' ? 0xffd9a0 : 0x9ff5c8);
           for (const w of onde) {

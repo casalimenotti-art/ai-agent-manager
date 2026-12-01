@@ -8,6 +8,7 @@ import { BarraConversazione, PulsanteConversazione, useConversazione } from './C
 import { useRispondi } from './useRispondi';
 import { suona } from './suoni';
 import { Parete } from './Parete';
+import { Decodifica } from './kit';
 import { segnalaRichiesta } from '../volto/segnali';
 
 const VoltoSfondo = lazy(() => import('../volto/VoltoSfondo'));
@@ -80,6 +81,28 @@ function Rail() {
   );
 }
 
+/** Telemetria al bordo (solo PC): ora, latenza del database, fps della scena, eventi di oggi. Solo valori veri. */
+function Telemetria() {
+  const { pingMs, pingOk, snap } = useG();
+  const [ora, setOra] = useState(() => new Date());
+  const [fps, setFps] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setInterval(() => { setOra(new Date()); setFps(document.querySelector('.atlas-sfondo')?.getAttribute('data-atlas-fps') ?? null); }, 1000);
+    return () => clearInterval(t);
+  }, []);
+  const oggi = new Date().toDateString();
+  const eventi = snap?.events.filter((e) => new Date(e.timestamp).toDateString() === oggi).length;
+  return (
+    <div className="telemetria" aria-hidden>
+      <span className={`punto${pingOk === false ? ' ko' : ''}`} />
+      <span><b>{ora.toLocaleTimeString('it-IT')}</b></span>
+      {pingMs != null && <span>DB <b>{Math.round(pingMs)} ms</b></span>}
+      {fps && fps !== '0' && <span>SCENA <b>{fps} fps</b></span>}
+      {eventi != null && <span>EVENTI OGGI <b>{eventi}</b></span>}
+    </div>
+  );
+}
+
 function DrawerHost() {
   const { pannello, traccia, chiudi, indietro } = useG();
   const ritorno = useRef<HTMLElement | null>(null);
@@ -111,7 +134,7 @@ function DrawerHost() {
       }}>
       <header>
         {traccia.length > 1 && <button className="btn ghost icon" onClick={indietro} aria-label="Indietro"><ArrowLeft size={18} aria-hidden /></button>}
-        <h2 id="pannello-titolo">{titoloPannello(pannello)}</h2>
+        <h2 id="pannello-titolo"><Decodifica testo={titoloPannello(pannello)} /></h2>
         <button className="btn ghost icon" onClick={chiudi} aria-label="Chiudi pannello"><X size={18} aria-hidden /></button>
       </header>
       {traccia.length > 1 && <div className="crumbs">{traccia.map((t) => titoloPannello(t)).join(' › ')}</div>}
@@ -335,6 +358,7 @@ export function Shell() {
       {source.modo === 'demo' && <div className="demo-banner" role="note">Dati di esempio — solo locale</div>}
       <DrawerHost />
       <Dock />
+      <Telemetria />
       <Palette />
       <Annunci />
       <Toasts />

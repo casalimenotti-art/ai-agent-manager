@@ -1,0 +1,104 @@
+/* Guardian 2100: livello "cyberpunk" sopra la base Apple. Ogni effetto è legato a uno stato o a un'interazione,
+   oppure sta ai bordi; tutto si ferma con prefers-reduced-motion. Magenta raro: solo attesa approvazione e momenti firma. */
+:root {
+  --neon-ciano: #22f0ff;
+  --neon-magenta: #ff2bd6;
+  --neon-ambra: #ffb84d;
+  --neon-acido: #b6ff3b;
+  --hud: rgba(34, 240, 255, .38);
+  --vetro-2100: rgba(3, 6, 14, .86);
+}
+@property --giro { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+/* focus: doppio contorno ciano con alone, ben visibile */
+:focus-visible { outline: 2px solid var(--neon-ciano); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(34, 240, 255, .18), 0 0 18px rgba(34, 240, 255, .35); }
+
+/* pulsante primario: luce ciano, testo scuro (contrasto 13:1) */
+.btn.primary { background: linear-gradient(180deg, #5ff6ff, #18c6dc); color: #021016; border-color: transparent;
+  box-shadow: 0 0 0 1px rgba(34, 240, 255, .5), 0 6px 22px rgba(34, 240, 255, .28); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 0 0 1px rgba(34, 240, 255, .8), 0 8px 30px rgba(34, 240, 255, .42); }
+.btn.primary:disabled { background: rgba(234, 246, 255, .1); color: rgba(234, 246, 255, .45); box-shadow: none; }
+
+/* angoli HUD: staffe da 1 px ai quattro angoli (un solo pseudo-elemento, otto gradienti) */
+.hud-angoli, .drawer, .stellar-kpis .kpi, .dettagli-centro {
+  --c: var(--hud); --l: 14px;
+}
+.drawer::before, .stellar-kpis .kpi::before, .dettagli-centro::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) top left / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) top right / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) bottom left / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) 1px no-repeat, linear-gradient(var(--c), var(--c)) bottom right / 1px var(--l) no-repeat;
+  transition: opacity 180ms ease;
+}
+@media (max-width: 599px) { .stellar-kpis .kpi::before { display: none; } }
+.stellar-kpis .kpi::before { opacity: 0; --l: 10px; }
+.stellar-kpis .kpi:hover::before, .stellar-kpis .kpi:focus-visible::before { opacity: 1; --c: var(--neon-ciano); }
+
+/* pannelli: vetro scuro con scanline leggerissime, barra di scansione all'apertura */
+.drawer { background-color: var(--vetro-2100);
+  background-image: repeating-linear-gradient(0deg, rgba(34, 240, 255, .035) 0 1px, transparent 1px 3px);
+  border-left: 1px solid rgba(34, 240, 255, .22); box-shadow: -18px 0 60px rgba(0, 0, 0, .6), inset 1px 0 0 rgba(34, 240, 255, .08); }
+.drawer::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 90px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(34, 240, 255, .16) 70%, rgba(34, 240, 255, .5) 99%, transparent);
+  animation: scansione 700ms cubic-bezier(.2, .8, .2, 1) 1 both; }
+@keyframes scansione { from { transform: translateY(-90px); opacity: 1; } to { transform: translateY(100vh); opacity: 0; } }
+.drawer header { border-bottom: 1px solid rgba(34, 240, 255, .16); }
+.drawer header h2 { font-family: var(--font-mono); font-weight: 600; letter-spacing: .02em; color: #eaf6ff;
+  text-shadow: 0 0 18px rgba(34, 240, 255, .35); }
+.drawer .crumbs { font-family: var(--font-mono); color: rgba(34, 240, 255, .7); }
+
+/* righe delle liste: luce ciano al passaggio */
+.item { border: 1px solid rgba(234, 246, 255, .06); transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+.item:hover { border-color: rgba(34, 240, 255, .45); box-shadow: 0 0 0 1px rgba(34, 240, 255, .12), 0 0 22px rgba(34, 240, 255, .12); }
+.item:active { transform: scale(.99); }
+
+/* numeri del Centro: cifre mono e glitch RGB di 160 ms quando il valore cambia davvero */
+.stellar-kpis .kpi .v { font-family: var(--font-mono); text-shadow: 0 0 22px rgba(34, 240, 255, .28); }
+.stellar-kpis .kpi .l { font-family: var(--font-mono); }
+.glitch { animation: glitch 160ms steps(2) 1; }
+@keyframes glitch {
+  0% { text-shadow: -2px 0 var(--neon-magenta), 2px 0 var(--neon-ciano); transform: translateX(1px); }
+  50% { text-shadow: 2px 0 var(--neon-magenta), -2px 0 var(--neon-ciano); transform: translateX(-1px); }
+  100% { text-shadow: 0 0 22px rgba(34, 240, 255, .28); transform: none; }
+}
+
+/* chat: Guardian con bordo ciano a sinistra, utente in vetro magenta tenue, campo a fuoco con bordo vivo che gira */
+.msg.guardian { border: 1px solid rgba(234, 246, 255, .08); border-left: 2px solid var(--neon-ciano); background: rgba(6, 12, 22, .86);
+  box-shadow: inset 12px 0 24px -18px rgba(34, 240, 255, .5); }
+.msg.user { background: rgba(60, 10, 52, .62); border: 1px solid rgba(255, 43, 214, .32); }
+.dock .bar:focus-within { border-color: transparent;
+  background: linear-gradient(rgba(5, 9, 18, .9), rgba(5, 9, 18, .9)) padding-box,
+    conic-gradient(from var(--giro), var(--neon-ciano), var(--neon-magenta) 30%, var(--neon-ciano) 60%, rgba(34, 240, 255, .2) 80%, var(--neon-ciano)) border-box;
+  animation: giro 8s linear infinite; box-shadow: 0 0 28px rgba(34, 240, 255, .18); }
+@keyframes giro { to { --giro: 360deg; } }
+
+/* chip e badge */
+.stellar-status button { font-family: var(--font-mono); letter-spacing: .01em; }
+.stellar-status button:hover { border-color: rgba(34, 240, 255, .55); box-shadow: 0 0 16px rgba(34, 240, 255, .2); }
+.rail button[aria-current='true'] { color: var(--neon-ciano); text-shadow: 0 0 12px rgba(34, 240, 255, .6); }
+.rail .tab-badge, .badge { box-shadow: 0 0 10px rgba(255, 184, 77, .55); }
+
+/* telemetria al bordo (solo PC): valori veri, mono 11 px */
+.telemetria { position: fixed; left: calc(var(--rail-w) + 16px); bottom: 16px; z-index: var(--z-dock); display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  font: 500 11px/1 var(--font-mono); color: rgba(234, 246, 255, .62); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+.telemetria b { color: var(--neon-ciano); font-weight: 600; }
+.telemetria .punto { width: 6px; height: 6px; border-radius: 50%; background: var(--neon-acido); box-shadow: 0 0 8px var(--neon-acido); align-self: center;
+  animation: battito 2s ease-in-out infinite; }
+.telemetria .punto.ko { background: var(--neon-magenta); box-shadow: 0 0 8px var(--neon-magenta); }
+@keyframes battito { 50% { opacity: .35; } }
+@media (max-width: 1023px) { .telemetria { display: none; } }
+
+/* testo che si decodifica: i caratteri provvisori sono più tenui */
+.decodifica .nc { color: rgba(34, 240, 255, .7); }
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer::after, .glitch, .telemetria .punto { animation: none; }
+  .drawer::after { display: none; }
+  .dock .bar:focus-within { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .drawer { background-image: none; background-color: #05070d; }
+}
+body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display: none; } /* con un pannello aperto la chat si sposta sopra la telemetria */

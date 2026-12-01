@@ -8,7 +8,7 @@ import { fa, statoAgente, statoDispositivo } from '../logic/status';
 import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
 import { GuardianCore } from './GuardianCore';
-import { Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './kit';
+import { Glitch, Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './kit';
 import { OrbitaStanze, VistaStanza } from './Stanze';
 import { useVoce } from './voce';
 import { useConversazione } from './Conversazione';
@@ -68,15 +68,15 @@ export function CommandCenter() {
           <div className="kpis tendina stellar-kpis" id="numeri-centro">
             {snap ? (<>
               <button className="kpi" onClick={() => apri({ p: 'agenti' })}>
-                <div className="v">{agentiAlLavoro(snap)}<span className="dim" style={{ fontSize: '1rem' }}>/{snap.agents.length}</span></div>
+                <div className="v"><Glitch valore={agentiAlLavoro(snap)}>{agentiAlLavoro(snap)}</Glitch><span className="dim" style={{ fontSize: '1rem' }}>/{snap.agents.length}</span></div>
                 <div className="l">Al lavoro</div><div className="f">dal bridge, ultimi 180 s</div></button>
               <button className="kpi" onClick={() => apri({ p: 'tasks', filtro: 'attivi' })}>
-                <div className="v">{r!.conteggi.running}</div><div className="l">In corso</div><div className="f">{r!.aperti} aperti in totale</div></button>
+                <div className="v"><Glitch valore={r!.conteggi.running}>{r!.conteggi.running}</Glitch></div><div className="l">In corso</div><div className="f">{r!.aperti} aperti in totale</div></button>
               <button className="kpi" onClick={() => apri({ p: 'approvazioni' })}>
-                <div className="v" style={{ color: r!.approvazioni ? 'var(--warn)' : undefined }}>{r!.approvazioni}</div>
+                <div className="v" style={{ color: r!.approvazioni ? 'var(--warn)' : undefined }}><Glitch valore={r!.approvazioni}>{r!.approvazioni}</Glitch></div>
                 <div className="l">Da approvare</div><div className="f">decide una persona</div></button>
               <button className="kpi" onClick={() => apri({ p: 'statistiche' })}>
-                <div className="v">{completatiOggi(snap)}</div><div className="l">Fatti oggi</div>
+                <div className="v"><Glitch valore={completatiOggi(snap)}>{completatiOggi(snap)}</Glitch></div><div className="l">Fatti oggi</div>
                 <div className="f">{errori24h(snap)} errori nelle ultime 24 h</div></button>
             </>) : Array.from({ length: 4 }, (_, i) => <div key={i} className="kpi"><Scheletro righe={2} /></div>)}
           </div>
