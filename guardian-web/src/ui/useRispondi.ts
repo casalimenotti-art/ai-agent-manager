@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { comandoStanza, DOMANDE_ESEMPIO, rispondiConContesto } from '../logic/intents';
 import { report } from '../logic/report';
-import { classificaParte, scegliAgente } from '../logic/smistatore';
+import { creaTaskDaPiano, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
 import { cervelloOnline, statoAgente } from '../logic/status';
 import { useG } from '../state';
 import { segnalaRichiesta } from '../volto/segnali';
@@ -29,16 +29,20 @@ export function useRispondi() {
       apri({ p: 'approvazione', id: String(a.id) });
       return di(`Ho aperto «${a.action}». Per sicurezza conferma tu con un clic su Approva o Rifiuta.`, 'approvals');
     }
-    if (LAVORO.test(norm(domanda))) { // un ordine di lavoro: Guardian sceglie agente e modello, il task parte da solo sul PC giusto
-      const s = scegliAgente(classificaParte(domanda), snap.agents, snap.devices);
-      const a = s && snap.agents.find((x) => x.id === s.agent_id);
-      if (!s || !a) return di('Nessun agente disponibile ora: i PC sono spenti o tutti oltre i limiti di utilizzo. Riprova più tardi.', 'smistatore');
+    if (LAVORO.test(norm(domanda))) { // ordine di lavoro: piano in 1-4 parti, ogni parte allo specialista più scarico, partono da sole
+      setPensa(true);
       try {
-        const t = await source.creaTask({ titolo: domanda.slice(0, 200), descrizione: domanda, priorita: 'media', stato: 'ready',
-          responsabile: a.user_id, assigned_agent_id: a.id }, user.id);
-        const chi = snap.users.find((u) => u.id === a.user_id)?.nome ?? a.user_id;
-        return di(`Fatto: task #${t.id} affidato a ${a.nome} di ${chi} (${s.modello}, effort ${s.effort}, utilizzo ${s.utilizzo}%). Parte da solo sul suo PC: il risultato arriva nei Task.`, 'smistatore');
-      } catch (e) { return di(`Non sono riuscito a creare il task: ${(e as Error).message}`, 'smistatore'); }
+        let piano = pianoDiRiserva(domanda);
+        if (cervelloOnline(snap.cervello) || cervelloOnline({ ultimo_battito: await source.battitoCervello?.().catch(() => null) })) {
+          let testo = '';
+          try { for await (const f of source.chiediCervello(user.id, promptPiano(domanda), { tipo: 'piano' }, 150_000)) testo += f; } catch { /* riserva */ }
+          piano = validaPiano(testo) ?? piano;
+        }
+        const righe = await creaTaskDaPiano(piano, snap.agents, snap.devices, (t) => source.creaTask(t, user.id));
+        const testa = piano.daCervello ? `Ho diviso il lavoro in ${piano.parti.length} ${piano.parti.length === 1 ? 'parte' : 'parti'}:` : 'Piano automatico non disponibile, un solo task:';
+        return di(`${testa}\n${righe.join('\n')}\nLe parti pronte partono da sole; le altre dopo quelle da cui dipendono.`, 'smistatore');
+      } catch (e) { return di(`Non sono riuscito a creare i task: ${(e as Error).message}`, 'smistatore'); }
+      finally { setPensa(false); }
     }
     setPensa(true);
     try {

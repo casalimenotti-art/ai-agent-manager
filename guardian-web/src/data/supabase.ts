@@ -245,14 +245,14 @@ export class SupabaseSource implements DataSource {
     return (data?.[0] as { ultimo_battito?: string } | undefined)?.ultimo_battito ?? null;
   }
 
-  async *chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>): AsyncIterable<string> {
+  async *chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>, attesaMs = 60_000): AsyncIterable<string> {
     const [r] = await this.q<{ id: number }[]>(this.c.from('guardian_richieste').insert({ user_id: userId, testo: controllaTesto(testo, 'domanda', 2000), contesto }).select('id'));
     const coda: { seq: number; testo: string; fine: boolean }[] = []; let sveglia: (() => void) | null = null;
     const ch = this.c.channel(`cervello-${r.id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guardian_risposte', filter: `richiesta_id=eq.${r.id}` },
       (p) => { coda.push(p.new as never); sveglia?.(); }).subscribe();
     let prossimo = 0; const inizio = Date.now();
     try {
-      while (Date.now() - inizio < 60_000) {
+      while (Date.now() - inizio < attesaMs) {
         // anche senza Realtime: lettura periodica delle risposte arrivate
         if (!coda.some((x) => x.seq === prossimo)) {
           const nuove = await this.q<{ seq: number; testo: string; fine: boolean }[]>(this.c.from('guardian_risposte').select('seq,testo,fine').eq('richiesta_id', r.id).gte('seq', prossimo).order('seq'));

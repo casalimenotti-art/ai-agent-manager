@@ -318,6 +318,13 @@ export class DemoSource implements DataSource {
 
   async *chiediCervello(_userId: string, testo: string, contesto: Record<string, unknown>): AsyncIterable<string> {
     if (!CERVELLO_FINTO) { yield 'Il cervello non è collegato.'; return; }
+    if (contesto.tipo === 'piano') { // piano di prova dichiarato, solo demo: per vedere lo smistamento in parti
+      yield JSON.stringify({ parti: [
+        { titolo: 'Ricerca sul cliente (demo)', categoria: 'ricerca', prompt: 'Raccogli dati pubblici sul cliente. Fatto quando: scheda con fonti.', dipende_da: [], risultato_atteso: 'scheda' },
+        { titolo: 'Demo del sito (demo)', categoria: 'design', prompt: 'Crea index.html. Fatto quando: si apre senza errori.', dipende_da: [0], risultato_atteso: 'index.html' },
+        { titolo: 'Revisione sicurezza (demo)', categoria: 'sicurezza', prompt: 'Controlla form e link. Fatto quando: elenco problemi.', dipende_da: [1], risultato_atteso: 'rapporto' }] });
+      return;
+    }
     const frasi = [`Risposta di prova del cervello, solo in demo.`, `Ho ricevuto: «${testo.slice(0, 60)}».`,
       `Il contesto aveva ${Object.keys(contesto).length} voci.`];
     for (const f of frasi) { await new Promise((ok) => setTimeout(ok, 250)); yield f; }

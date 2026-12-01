@@ -1,4 +1,6 @@
-import { CATEGORIE, classificaParte, type Categoria } from './smistatore';
+import type { NuovoTask } from '../data/source';
+import type { Agent, Device } from '../types';
+import { CATEGORIE, classificaParte, scegliAgente, type Categoria } from './smistatore';
 
 /** Una parte di un ordine: diventa un task con il suo prompt già pronto per l'agente. */
 export interface Parte { titolo: string; categoria: Categoria; prompt: string; dipende_da: number[]; risultato_atteso: string }
@@ -13,7 +15,7 @@ Ordine delle fasi: ricerca/idee/clienti → design/codice → sicurezza/revision
 Per ogni parte scrivi un prompt pronto per l'agente (max ${MAX_PAROLE_PROMPT} parole): obiettivo, contesto minimo, vincoli, "Fatto quando:", rapporto finale max 5 righe. Niente ragionamenti, niente parole inutili.
 Vincoli fissi per ogni prompt: nessun invio esterno, nessun dato inventato sul cliente, lavora solo nella cartella del task.
 Rispondi SOLO con JSON: {"parti":[{"titolo":"...","categoria":"...","prompt":"...","dipende_da":[indici di parti precedenti],"risultato_atteso":"..."}]}
-Ordine: ${ordine}`;
+Ordine: ${ordine.slice(0, 900)}`; // il database accetta richieste fino a 2000 caratteri
 }
 
 const parole = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
@@ -44,4 +46,22 @@ export function validaPiano(testo: string): Piano | null {
 /** Senza cervello o con un piano non valido: un solo task come prima (mai bloccare un ordine). */
 export function pianoDiRiserva(ordine: string): Piano {
   return { daCervello: false, parti: [{ titolo: ordine.slice(0, 200), categoria: classificaParte(ordine), prompt: ordine, dipende_da: [], risultato_atteso: '' }] };
+}
+
+/** Crea un task per ogni parte: specialista più scarico, dipendenze con gli id veri, carico sparso tra agenti. */
+export async function creaTaskDaPiano(piano: Piano, agenti: Agent[], dispositivi: Device[],
+  crea: (t: NuovoTask) => Promise<{ id: number }>, ora?: number): Promise<string[]> {
+  const ids: number[] = []; const carico: Record<string, number> = {}; const righe: string[] = [];
+  for (const [i, p] of piano.parti.entries()) {
+    const s = scegliAgente(p.categoria, agenti, dispositivi, ora, carico);
+    const a = s ? agenti.find((x) => x.id === s.agent_id) : undefined;
+    const dipende = p.dipende_da.map((d) => ids[d]).filter((x): x is number => typeof x === 'number');
+    const t = await crea({ titolo: p.titolo, descrizione: `Categoria: ${p.categoria}\n${p.prompt}`, priorita: 'media',
+      stato: !a ? 'backlog' : dipende.length ? 'planned' : 'ready', responsabile: a?.user_id ?? null, assigned_agent_id: a?.id ?? null,
+      depends_on: dipende, expected_result: p.risultato_atteso || undefined });
+    ids[i] = t.id;
+    if (s && a) carico[a.id] = (carico[a.id] ?? 0) + 1;
+    righe.push(`${i + 1}. #${t.id} ${p.titolo} → ${s && a ? `${a.nome} di ${a.user_id} (${s.modello}, ${s.utilizzo}%)${dipende.length ? `, dopo #${dipende.join(', #')}` : ''}` : 'nessun agente libero: in coda'}`);
+  }
+  return righe;
 }

@@ -48,7 +48,7 @@ export interface DataSource {
   /** Revoca un PC: il suo codice smette di funzionare (l'hash viene sostituito con uno nuovo mai mostrato). */
   revocaPc(id: number, nuovoHash: string, by: string, nome: string): Promise<void>;
   /** Domanda al cervello sul PC del titolare: restituisce le frasi della risposta mentre arrivano. */
-  chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>): AsyncIterable<string>;
+  chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>, attesaMs?: number): AsyncIterable<string>;
   /** Ultimo battito del cervello letto ora dal database (lo snapshot può essere vecchio). Facoltativo. */
   battitoCervello?(): Promise<string | null>;
   /** Motore che ha appena risposto (il bridge lo segna prima della risposta). Facoltativo. */
