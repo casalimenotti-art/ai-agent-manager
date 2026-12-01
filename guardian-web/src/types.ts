@@ -20,7 +20,8 @@ export interface Device {
   current_task_id?: number | null; error?: string | null; limit_reached: boolean; last_seen?: string | null;
   last_checkpoint?: string | null; created_at?: string;
 }
-export interface Usage { five_hour?: { pct: number; resets_at?: unknown }; seven_day?: { pct: number; resets_at?: unknown } }
+export interface FinestraUtilizzo { pct: number; resets_at?: unknown; window_minutes?: number }
+export interface Usage { five_hour?: FinestraUtilizzo; seven_day?: FinestraUtilizzo; plan_type?: string }
 export interface Agent {
   id: string; user_id: string; device_id?: number | null; nome: string; tipo: string; capabilities: string[];
   stato: AgentStato; current_task_id?: number | null; last_heartbeat?: string | null; last_activity?: string | null;
@@ -43,6 +44,8 @@ export interface ActivityEvent {
 }
 export interface Approval {
   id: number; task_id?: number | null; action: string; description?: string | null; status: 'richiesta' | 'approvata' | 'rifiutata';
+  comando_dispositivo_id?: number | null;
+  comando_proprietario?: string | null;
   requested_by?: string | null; decided_by?: string | null; created_at: string; decided_at?: string | null;
   agent_id?: string | null; action_type: ActionType; reason?: string | null; impact?: string | null; data_involved?: string | null;
 }

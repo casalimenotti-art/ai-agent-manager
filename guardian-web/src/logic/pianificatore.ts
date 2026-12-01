@@ -30,6 +30,7 @@ export function validaPiano(testo: string): Piano | null {
   if (!Array.isArray(grezze) || grezze.length < 1 || grezze.length > 4) return null;
   const parti: Parte[] = [];
   for (const [i, p] of grezze.entries()) {
+    if (!p || typeof p !== "object") return null;
     const x = p as Record<string, unknown>;
     const titolo = typeof x.titolo === 'string' ? x.titolo.trim().slice(0, 200) : '';
     const prompt = typeof x.prompt === 'string' ? x.prompt.trim() : '';
@@ -51,7 +52,8 @@ export function pianoDiRiserva(ordine: string): Piano {
 /** Crea un task per ogni parte: specialista più scarico, dipendenze con gli id veri, carico sparso tra agenti. */
 export async function creaTaskDaPiano(piano: Piano, agenti: Agent[], dispositivi: Device[],
   crea: (t: NuovoTask) => Promise<{ id: number }>, ora?: number,
-  segna: (id: number, nextStep: string) => Promise<unknown> = async () => undefined): Promise<string[]> {
+  segna: (id: number, nextStep: string) => Promise<unknown> = async () => undefined,
+  progetto?: number): Promise<string[]> {
   const ids: number[] = []; const carico: Record<string, number> = {}; const righe: string[] = [];
   const figli: Record<number, number[]> = {};
   for (const [i, p] of piano.parti.entries()) {
@@ -62,7 +64,7 @@ export async function creaTaskDaPiano(piano: Piano, agenti: Agent[], dispositivi
     const dipende = genitore >= 0 && ids[genitore] !== undefined ? [ids[genitore]] : [];
     const t = await crea({ titolo: p.titolo, descrizione: `Categoria: ${p.categoria}\n${p.prompt}`, priorita: 'media',
       stato: !a ? 'backlog' : dipende.length ? 'planned' : 'ready', responsabile: a?.user_id ?? null, assigned_agent_id: a?.id ?? null,
-      depends_on: dipende, expected_result: p.risultato_atteso || undefined });
+      depends_on: dipende, project_id: progetto, expected_result: p.risultato_atteso || undefined });
     ids[i] = t.id;
     if (dipende.length) (figli[dipende[0]] ??= []).push(t.id);
     if (s && a) carico[a.id] = (carico[a.id] ?? 0) + 1;

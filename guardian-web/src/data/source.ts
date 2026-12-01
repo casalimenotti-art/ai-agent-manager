@@ -28,6 +28,7 @@ export interface DataSource {
   presenza(u: User, onPresenti: (p: Presente[]) => void): Presenza;
   creaTask(t: NuovoTask, by: string): Promise<Task>;
   modificaTask(id: number, campi: ModificaTask, by: string): Promise<Task>;
+  fermaTask(id: number, by: string): Promise<void>;
   decidiApprovazione(id: number, stato: 'approvata' | 'rifiutata', by: string): Promise<void>;
   richiediApprovazione(a: Pick<Approval, 'action' | 'action_type'> & Partial<Approval>, by: string): Promise<void>;
   segnaLetta(userId: string, id?: number): Promise<void>;

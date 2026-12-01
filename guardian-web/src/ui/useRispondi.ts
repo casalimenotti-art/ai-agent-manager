@@ -13,15 +13,15 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function useRispondi() {
   const { snap, pannello, aggiungiMessaggio, setPensa, apri, stanza, apriStanza, chiudi, source, user } = useG();
-  return useCallback(async (q: string): Promise<string | AsyncIterable<string>> => {
+  return useCallback(async (q: string, lavoro?: { progetto?: number }): Promise<string | AsyncIterable<string>> => {
     const domanda = q.trim(); if (!domanda) return '';
     segnalaRichiesta(); // il volto si sveglia a ogni richiesta (chat o voce)
     aggiungiMessaggio({ da: 'user', testo: domanda });
     const di = (testo: string, fonte?: string) => { aggiungiMessaggio({ da: 'guardian', testo, fonte }); return testo; };
     if (!snap) return di('I dati non sono ancora caricati: riprova tra un istante.');
     const cmd = comandoStanza(domanda, snap);
-    if (cmd) { chiudi(); apriStanza(cmd.stanza); return di(cmd.testo, 'comando'); }
-    if (/\bapprova\b/.test(norm(domanda))) { // mai approvazioni solo vocali: apre il pannello, serve il clic
+    if (cmd && !lavoro) { chiudi(); apriStanza(cmd.stanza); return di(cmd.testo, 'comando'); }
+    if (!lavoro && /\bapprova\b/.test(norm(domanda))) { // mai approvazioni solo vocali: apre il pannello, serve il clic
       const attese = snap.approvals.filter((a) => a.status === 'richiesta');
       const parole = norm(domanda).replace(/.*\bapprova\b/, '').split(/\W+/).filter((p) => p.length > 3);
       const a = attese.find((x) => parole.some((p) => norm(x.action).includes(p))) ?? (attese.length === 1 ? attese[0] : undefined);
@@ -29,7 +29,7 @@ export function useRispondi() {
       apri({ p: 'approvazione', id: String(a.id) });
       return di(`Ho aperto «${a.action}». Per sicurezza conferma tu con un clic su Approva o Rifiuta.`, 'approvals');
     }
-    if (LAVORO.test(norm(domanda))) { // ordine di lavoro: piano in 1-4 parti, ogni parte allo specialista più scarico, partono da sole
+    if (lavoro || LAVORO.test(norm(domanda))) { // ordine di lavoro: piano in 1-4 parti, ogni parte allo specialista più scarico, partono da sole
       setPensa(true);
       try {
         let piano = pianoDiRiserva(domanda);
@@ -39,7 +39,7 @@ export function useRispondi() {
           piano = validaPiano(testo) ?? piano;
         }
         const righe = await creaTaskDaPiano(piano, snap.agents, snap.devices, (t) => source.creaTask(t, user.id), undefined,
-          (id, n) => source.modificaTask(id, { next_step: n }, user.id));
+          (id, n) => source.modificaTask(id, { next_step: n }, user.id), lavoro?.progetto);
         const testa = piano.daCervello ? `Ho diviso il lavoro in ${piano.parti.length} ${piano.parti.length === 1 ? 'parte' : 'parti'}:` : 'Piano automatico non disponibile, un solo task:';
         return di(`${testa}\n${righe.join('\n')}\nLe parti pronte partono da sole; le altre dopo quelle da cui dipendono.`, 'smistatore');
       } catch (e) { return di(`Non sono riuscito a creare i task: ${(e as Error).message}`, 'smistatore'); }

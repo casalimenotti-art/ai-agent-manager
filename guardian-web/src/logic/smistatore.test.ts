@@ -44,6 +44,21 @@ describe('smistatore', () => {
     expect(scegliAgente('ricerca', agenti, [pc(1), pc(2)], ORA, { codex1: 1 })!.agent_id).toBe('codex2');
   });
 
+  it('riserva Codex gratuito ai compiti semplici se gli altri sono indisponibili', () => {
+    const free = ag('free', 'codex', 1, undefined, undefined, { usage: { plan_type: 'free', seven_day: { pct: 12, window_minutes: 43200 } } });
+    const plus = ag('plus', 'codex', 2, 60, 30);
+    expect(scegliAgente('semplice', [free, plus], [pc(1), pc(2)], ORA)?.agent_id).toBe('plus');
+    expect(scegliAgente('semplice', [free], [pc(1)], ORA)?.agent_id).toBe('free');
+    expect(scegliAgente('ricerca', [free], [pc(1)], ORA)).toBeNull();
+  });
+
+  it('ignora quote scadute e PC in errore o al limite', () => {
+    const a = ag('a', 'codex', 1, undefined, undefined, { usage: { five_hour: { pct: 100, resets_at: ORA / 1000 - 1 }, seven_day: { pct: 19 } } });
+    const b = ag('b', 'codex', 2, 0, 0);
+    const c = ag('c', 'codex', 3, 5, 5);
+    expect(scegliAgente('ricerca', [a, b, c], [pc(1), { ...pc(2), error: 'errore' }, { ...pc(3), limit_reached: true }], ORA)?.utilizzo).toBe(19);
+  });
+
   it('nessuno disponibile → null; utilizzo sconosciuto = 50', () => {
     expect(scegliAgente('codice', [ag('c', 'claude-code', 1, 10, 10, { disponibile: false })], [pc(1)], ORA)).toBeNull();
     expect(scegliAgente('codice', [ag('c', 'codex', 1, 100, 100)], [pc(1)], ORA)).toBeNull();

@@ -6,11 +6,49 @@ import { classificaParte, scegliAgente } from '../../logic/smistatore';
 import { fa } from '../../logic/status';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
+import { useRispondi } from '../useRispondi';
 import { ETICHETTE_TASK, Scheletro, StatoTask, Vuoto } from '../kit';
 
 export const ETICHETTE_AZIONE: Record<ActionType, string> = { email: 'Invio email', pubblicazione: 'Pubblicazione', contatto_cliente: 'Contatto con clienti',
   spesa: 'Spesa', pagamento: 'Pagamento', irreversibile: 'Modifica irreversibile', account_esterno: 'Account esterno',
   comando_pericoloso: 'Comando pericoloso', altro: 'Altro' };
+
+export function NuovoLavoroPanel() {
+  const { snap, apri } = useG();
+  const invia = useRispondi();
+  const [testo, setTesto] = useState('');
+  const [progetto, setProgetto] = useState('');
+  const [esito, setEsito] = useState('');
+  const [invio, setInvio] = useState(false);
+
+  return <form className="card stack" onSubmit={async (e) => {
+    e.preventDefault();
+    if (invio || !testo.trim()) return;
+    setInvio(true);
+    setEsito('');
+    try {
+      const risultato = await invia(testo, { progetto: progetto ? Number(progetto) : undefined });
+      if (typeof risultato === 'string') setEsito(risultato);
+    } finally { setInvio(false); }
+  }}>
+    <label className="field">Cosa deve fare Guardian?
+      <textarea className="input" name="lavoro" rows={4} maxLength={900} required value={testo}
+        onChange={(e) => setTesto(e.target.value)} />
+    </label>
+    <label className="field">Progetto
+      <select className="input" name="progetto" value={progetto} onChange={(e) => setProgetto(e.target.value)}>
+        <option value="">Nessun progetto</option>
+        {snap?.projects.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+      </select>
+    </label>
+    <button className="btn primary" type="submit" disabled={!snap || invio || !testo.trim()}>
+      {invio ? 'Assegnazione in corso…' : 'Crea e assegna'}
+    </button>
+    <div role="status" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{esito}</div>
+    {esito && <button className="btn" type="button" onClick={() => apri({ p: 'tasks', filtro: 'tutti' })}>Vedi i task</button>}
+  </form>;
+}
+
 
 function NuovoTask({ onFatto }: { onFatto: () => void }) {
   const { snap, source, esegui, user } = useG();
@@ -108,6 +146,10 @@ export function TaskPanel({ id }: Pannello) {
   const appr = snap.approvals.filter((a) => a.task_id === t.id);
   return (<>
     <div className="row"><StatoTask s={t.stato} /><span className="pill">{t.priorita}</span>
+      {!TASK_TERMINALI.includes(t.stato) && (user.id === t.responsabile || user.id === t.created_by) &&
+        <button className="btn danger" type="button" onClick={() => {
+          void esegui(() => source.fermaTask(t.id, user.id), 'Arresto richiesto');
+        }}>Ferma task</button>}
       {t.project_id && <button className="pill accent" style={{ border: 0, cursor: 'pointer' }} onClick={() => apri({ p: 'azienda', id: String(t.project_id) })}>
         {snap.projects.find((p) => p.id === t.project_id)?.nome}</button>}</div>
     {t.descrizione && <p style={{ margin: 0 }}>{t.descrizione}</p>}
@@ -194,7 +236,7 @@ export function ApprovalsPanel({ filtro }: Pannello) {
       <div style={{ flex: 1 }}><div className="t">{a.action}</div><div className="s">{ETICHETTE_AZIONE[a.action_type]} · {fa(a.created_at)}</div></div>
       <span className={`pill ${a.status === 'richiesta' ? 'warn' : a.status === 'approvata' ? 'ok' : 'crit'}`}>{a.status}</span></button>);
   return (<>
-    <p className="note">Le azioni esterne restano ferme finché una persona le approva. Guardian registra la decisione: non invia email, non paga, non pubblica.</p>
+    <p className="note">Le azioni esterne richiedono una decisione. I comandi sul PC spettano al suo proprietario.</p>
     <div className="row"><button className="btn" onClick={() => setNuova((n) => !n)} aria-expanded={nuova}><Plus size={16} aria-hidden />Richiedi approvazione</button></div>
     {nuova && <NuovaApprovazione taskId={taskId} onFatto={() => setNuova(false)} />}
     <h3 className="section-title">In attesa <span className="count">{attese.length}</span></h3>
@@ -215,18 +257,25 @@ export function ApprovalPanel({ id }: Pannello) {
     <div className="row"><span className={`pill ${a.status === 'richiesta' ? 'warn' : a.status === 'approvata' ? 'ok' : 'crit'}`}>{a.status}</span>
       <span className="pill">{ETICHETTE_AZIONE[a.action_type]}</span></div>
     <h3 style={{ margin: 0, fontSize: 18 }}>{a.action}</h3>
+    {a.comando_dispositivo_id && <div className="stack">
+      <code style={{ overflowWrap: 'anywhere' }}>{a.description}</code>
+      <span>Cartella: {a.impact}</span>
+    </div>}
     <dl className="kv">
-      <dt>Proposta da</dt><dd>{a.agent_id ? `${a.agent_id} (agente)` : nome(a.requested_by)} · {fa(a.created_at)}</dd>
-      <dt>Motivo</dt><dd>{a.reason || '—'}</dd><dt>Impatto previsto</dt><dd>{a.impact || '—'}</dd><dt>Dati coinvolti</dt><dd>{a.data_involved || '—'}</dd>
-      {a.description && <><dt>Dettagli</dt><dd>{a.description}</dd></>}
+      <dt>Proposta da</dt><dd>{a.comando_dispositivo_id ? nome(a.requested_by) : a.agent_id ? `${a.agent_id} (agente)` : nome(a.requested_by)} · {fa(a.created_at)}</dd>
+      <dt>{a.comando_dispositivo_id ? 'Giudizio' : 'Motivo'}</dt><dd>{a.reason || '—'}</dd>
+      {!a.comando_dispositivo_id && <><dt>Impatto previsto</dt><dd>{a.impact || '—'}</dd>
+        <dt>Dati coinvolti</dt><dd>{a.data_involved || '—'}</dd></>}
+      {a.description && !a.comando_dispositivo_id && <><dt>Dettagli</dt><dd>{a.description}</dd></>}
       <dt>Task</dt><dd>{a.task_id ? <a href="#" onClick={(e) => { e.preventDefault(); apri({ p: 'task', id: String(a.task_id) }); }}>#{a.task_id}</a> : '—'}</dd>
       {a.decided_by && <><dt>Deciso da</dt><dd>{nome(a.decided_by)} · {fa(a.decided_at)}</dd></>}
     </dl>
-    {a.status === 'richiesta' ? (
+    {a.status === 'richiesta' &&
+      (!a.comando_dispositivo_id || a.comando_proprietario === user.id) ? (
       <div className="grid2">
         <button className="btn primary" onClick={() => void esegui(() => source.decidiApprovazione(a.id, 'approvata', user.id), 'Approvata')}>Approva</button>
         <button className="btn danger" onClick={() => void esegui(() => source.decidiApprovazione(a.id, 'rifiutata', user.id), 'Rifiutata')}>Rifiuta</button>
-      </div>) : <p className="dim">Decisione registrata. Guardian non ha eseguito l'azione.</p>}
+      </div>) : <p className="dim">{a.status === 'richiesta' ? 'Decide il proprietario del PC.' : 'Decisione registrata.'}</p>}
   </>);
 }
 

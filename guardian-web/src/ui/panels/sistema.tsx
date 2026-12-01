@@ -43,7 +43,14 @@ export function AgentePanel({ id }: Pannello) {
       <dt>PC</dt><dd>{pc ? `${pc.nome} (${statoDispositivo(pc)})` : 'non indicato'}</dd>
       <dt>Ultimo segnale</dt><dd>{fa(a.last_heartbeat)}</dd><dt>Ultima attività</dt><dd>{fa(a.last_activity)}</dd>
       <dt>Capacità</dt><dd>{a.capabilities.length ? a.capabilities.join(', ') : '—'}</dd>
-      {a.usage && <><dt>Utilizzo</dt><dd className="mono">{a.usage.five_hour ? `5 h ${Math.round(a.usage.five_hour.pct)}%` : ''}{a.usage.seven_day ? ` · 7 g ${Math.round(a.usage.seven_day.pct)}%` : ''}</dd></>}
+      {a.usage && <><dt>Utilizzo</dt><dd className="mono">{[
+        [a.usage.five_hour, 300], [a.usage.seven_day, 10080],
+      ].flatMap(([finestra, base]) => {
+        if (typeof finestra !== 'object' || !finestra || typeof base !== 'number') return [];
+        const minuti = finestra.window_minutes ?? base;
+        const periodo = minuti % 1440 === 0 ? minuti / 1440 + ' g' : minuti % 60 === 0 ? minuti / 60 + ' h' : minuti + ' min';
+        return [periodo + ' ' + Math.round(finestra.pct) + '%'];
+      }).join(' · ') || '—'}</dd></>}
       {a.error && <><dt>Errore</dt><dd style={{ color: 'var(--crit)' }}>{a.error}</dd></>}
     </dl>
     <div className="row">

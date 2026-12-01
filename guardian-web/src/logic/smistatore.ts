@@ -1,4 +1,4 @@
-import type { Agent, Device } from '../types';
+import type { Agent, Device, FinestraUtilizzo } from '../types';
 import { statoAgente, statoDispositivo } from './status';
 
 /** Categoria di una parte di lavoro: decide lo specialista e la potenza del modello. */
@@ -43,9 +43,20 @@ const MODELLI: Record<Motore, Record<'leggero' | 'medio' | 'forte', [string, str
 };
 export const modelloPer = (motore: Motore, categoria: Categoria) => MODELLI[motore][POTENZA[categoria]];
 
-/** Percentuale più alta tra 5 ore e settimana; sconosciuta = 50 (prudente: né prima né ultima scelta). */
-export function utilizzo(a: Agent): number {
-  const p = [a.usage?.five_hour?.pct, a.usage?.seven_day?.pct].filter((x): x is number => typeof x === 'number');
+/** Una quota oltre l'ora di reset non descrive più il consumo corrente. */
+export function quotaAttiva(finestra: FinestraUtilizzo | undefined, ora = Date.now()): number | undefined {
+  if (!finestra || !Number.isFinite(finestra.pct)) return undefined;
+  const reset = finestra.resets_at;
+  const scadenza = typeof reset === 'number' ? (reset < 1e12 ? reset * 1000 : reset)
+    : typeof reset === 'string' ? Date.parse(reset) : NaN;
+  if (Number.isFinite(scadenza) && scadenza <= ora) return undefined;
+  return finestra.pct;
+}
+
+/** Percentuale massima tra le finestre correnti. Senza misure, stima prudenziale a 50. */
+export function utilizzo(a: Agent, ora = Date.now()): number {
+  const p = [quotaAttiva(a.usage?.five_hour, ora), quotaAttiva(a.usage?.seven_day, ora)]
+    .filter((x): x is number => x !== undefined);
   return p.length ? Math.max(...p) : 50;
 }
 
@@ -54,11 +65,12 @@ export function motoreDi(a: Agent): Motore | null {
 }
 
 /** Agenti che possono lavorare adesso: disponibili, PC online, sotto i limiti (5 ore < 95%, settimana < 98%). */
-export function agentiPronti(agenti: Agent[], dispositivi: Device[], ora?: number): Agent[] {
+export function agentiPronti(agenti: Agent[], dispositivi: Device[], ora = Date.now()): Agent[] {
   return agenti.filter((a) => {
     const pc = dispositivi.find((d) => d.id === a.device_id);
-    const limiti = (a.usage?.five_hour?.pct ?? 0) < 95 && (a.usage?.seven_day?.pct ?? 0) < 98;
-    return a.disponibile && motoreDi(a) && pc && statoDispositivo(pc, ora) !== 'offline' && statoAgente(a, ora) !== 'offline' && limiti;
+    const limiti = (quotaAttiva(a.usage?.five_hour, ora) ?? 0) < 95 && (quotaAttiva(a.usage?.seven_day, ora) ?? 0) < 98;
+    return a.disponibile && motoreDi(a) && pc && ['online', 'occupato'].includes(statoDispositivo(pc, ora))
+      && !['offline', 'error'].includes(statoAgente(a, ora)) && limiti;
   });
 }
 
@@ -66,16 +78,23 @@ export function agentiPronti(agenti: Agent[], dispositivi: Device[], ora?: numbe
  * Sceglie chi fa una parte: prima gli specialisti della categoria (il più scarico); se nessuno è pronto, il più scarico
  * degli altri. Funziona con qualsiasi numero di PC. `carico` (parti già date nello stesso ordine) sparge il lavoro.
  */
-export function scegliAgente(categoria: Categoria, agenti: Agent[], dispositivi: Device[], ora?: number, carico: Record<string, number> = {}): Scelta | null {
+export function scegliAgente(categoria: Categoria, agenti: Agent[], dispositivi: Device[], ora = Date.now(), carico: Record<string, number> = {}): Scelta | null {
   const pronti = agentiPronti(agenti, dispositivi, ora);
-  const peso = (a: Agent) => utilizzo(a) + (carico[a.id] ?? 0) * 10; // ogni parte già data nello stesso ordine pesa 10 punti
+  const gratuito = (a: Agent) => motoreDi(a) === 'codex' && a.usage?.plan_type === 'free';
+  const regolari = pronti.filter((a) => !gratuito(a));
+  const candidati = regolari.length || categoria !== 'semplice' ? regolari : pronti;
+  const peso = (a: Agent) => utilizzo(a, ora) + (carico[a.id] ?? 0) * 10; // ogni parte già data nello stesso ordine pesa 10 punti
   const ordina = (l: Agent[]) => [...l].sort((x, y) => peso(x) - peso(y));
-  const specialisti = pronti.filter((a) => AFFINITA[motoreDi(a)!].includes(categoria));
-  const migliore = ordina(specialisti)[0] ?? ordina(pronti)[0];
+  const specialisti = candidati.filter((a) => AFFINITA[motoreDi(a)!].includes(categoria));
+  const migliore = ordina(specialisti)[0] ?? ordina(candidati)[0];
   if (!migliore) return null;
   const motore = motoreDi(migliore)!;
   const specialista = specialisti.includes(migliore);
   const [modello, effort] = modelloPer(motore, categoria);
-  return { agent_id: migliore.id, motore, modello, effort, utilizzo: utilizzo(migliore), specialista,
-    motivo: `${migliore.nome} (${utilizzo(migliore)}%) ${specialista ? `è lo specialista più scarico per ${categoria}` : `sostituisce gli specialisti di ${categoria}, nessuno disponibile`}; ${modello}, effort ${effort}` };
+  const pct = utilizzo(migliore, ora);
+  const motivo = gratuito(migliore) ? 'è la riserva gratuita per lavori semplici'
+    : specialista ? 'è lo specialista più scarico per ' + categoria
+    : 'sostituisce gli specialisti di ' + categoria + ', nessuno disponibile';
+  return { agent_id: migliore.id, motore, modello, effort, utilizzo: pct, specialista,
+    motivo: [migliore.nome + ' (' + pct + '%)', motivo, modello + ' · effort ' + effort].join(' ') };
 }

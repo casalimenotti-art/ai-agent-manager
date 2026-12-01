@@ -1,5 +1,5 @@
 // Vista centrale permanente: non viene mai sostituita dai pannelli.
-import { Activity, BarChart3, Bot, Building2, ListTodo, ShieldCheck, Sparkles } from 'lucide-react';
+import { Activity, BarChart3, Bot, Building2, ListTodo, Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { statoNucleo, testoStato } from '../logic/guardian';
 import { agentiAlLavoro, completatiOggi, errori24h } from '../logic/metrics';
@@ -56,7 +56,10 @@ export function CommandCenter() {
           <p className="stato" aria-live="polite">{testoStato(snap, opz)}</p>
           <div className="row hero-comandi">
             <button type="button" className="btn ghost sm tendina-btn" aria-expanded={dettagli} aria-controls="dettagli-centro" onClick={cambiaDettagli}>
-              <BarChart3 size={14} aria-hidden /> {dettagli ? 'Chiudi dettagli' : 'Dettagli'}</button></div>
+              <BarChart3 size={14} aria-hidden /> {dettagli ? 'Chiudi dettagli' : 'Dettagli'}</button>
+            <button type="button" className="btn ghost sm" onClick={() => apri({ p: 'lavoro' })}>
+              <Plus size={14} aria-hidden /> Nuovo lavoro</button>
+          </div>
           <div className="stellar-status" aria-label="Stato dei collegamenti">
             <button type="button" onClick={() => apri({ p: 'email' })}>Email non collegata</button>
             <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.slice(0, 3).filter((d) => statoDispositivo(d) === 'online').length}/3` : '—/3'}</button>

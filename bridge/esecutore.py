@@ -14,9 +14,14 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import threading
+import time
+import unicodedata
 from pathlib import Path
+
+from bridge.collectors.base import redigi
 
 PAROLE = [("sicurezza", r"\b(sicurezz|vulnerabil|cyber|password|attacc|penetration|owasp|permess)"),
           ("revisione", r"\b(revision|rivedi|controlla il codice|review|audit)"),
@@ -31,7 +36,7 @@ POTENZA = {"codice": "forte", "sicurezza": "forte", "revisione": "forte", "desig
            "ricerca": "medio", "idee": "medio", "clienti": "medio", "vendite": "medio", "semplice": "leggero"}
 MODELLI = {"claude-code": {"leggero": ("sonnet", "low"), "medio": ("sonnet", "medium"), "forte": ("opus", "high")},
            "codex": {"leggero": ("gpt-5.6-luna", "low"), "medio": ("gpt-5.6-terra", "medium"), "forte": ("gpt-5.6-sol", "high")}}
-SKILL = {"design": "Usa le skill ui-ux-pro-max e frontend-design, poi controlla con web-design-guidelines. Niente fatti inventati sul cliente (orari, prezzi, foto: 'da inserire').",
+ISTRUZIONI = {"design": "Niente fatti inventati sul cliente (orari, prezzi, foto: 'da inserire').",
          "codice": "Scrivi il codice più semplice che funziona, con un test per la logica nuova.",
          "sicurezza": "Controlla OWASP top 10, segreti nel codice, permessi e input non validati; elenca i problemi con gravità e correzione.",
          "revisione": "Rivedi il codice: bug, casi limite, sicurezza, codice inutile; ogni problema con file:riga e correzione minima.",
@@ -97,30 +102,71 @@ def contesto_precedente(next_step: str | None) -> str:
     return testo if testo.startswith("Rapporto di #") else ""
 
 
-def compito(t: dict, tipo: str) -> str:
+def catalogo_skill(motore: str, casa: Path | None = None) -> dict[str, str]:
+    """Legge solo i metadati dei file SKILL.md presenti sul PC che esegue il lavoro."""
+    casa = casa or Path.home()
+    base = Path(os.environ.get("CODEX_HOME", casa / ".codex")) if motore == "codex" else casa / ".claude"
+    percorsi = [*sorted((base / "skills").glob("*/SKILL.md")),
+                *sorted((base / "skills" / ".system").glob("*/SKILL.md")),
+                *sorted((base / "plugins" / "cache").glob("*/*/*/skills/*/SKILL.md"))]
+    elenco = {}
+    for percorso in percorsi:
+        try:
+            with percorso.open(encoding="utf-8", errors="replace") as f:
+                metadati = f.read(8192).split("---", 2)
+        except OSError:
+            continue
+        if len(metadati) != 3 or metadati[0].strip():
+            continue
+        nome = re.search(r"^name:[ \t]*['\"]?([a-z0-9][a-z0-9-]{0,80})['\"]?[ \t]*$", metadati[1], re.M)
+        descrizione = re.search(r"^description:[ \t]*(.*(?:\n[ \t]+[^\n]+)*)", metadati[1], re.M)
+        if nome and descrizione:
+            elenco.setdefault(nome[1], descrizione[1])
+    return elenco
+
+
+def scegli_skill(testo: str, categoria: str, catalogo: dict[str, str]) -> list[str]:
+    def termini(testo: str) -> set[str]:
+        base = unicodedata.normalize("NFKD", testo.lower())
+        return set(re.findall(r"[a-z]{4,}", "".join(c for c in base if not unicodedata.combining(c))))
+
+    termini_lavoro = termini(testo + " " + categoria)
+    preferite = ("frontend-design", "web-design-guidelines", "ui-ux-pro-max") if categoria == "design" else ()
+    scelte = [nome for nome in preferite if nome in catalogo]
+    punteggi = []
+    for nome, descrizione in catalogo.items():
+        if nome in scelte:
+            continue
+        peso = 3 * len(termini(nome) & termini_lavoro) + len(termini(descrizione) & termini_lavoro)
+        if peso >= 2:
+            punteggi.append((-peso, nome))
+    return (scelte + [nome for _, nome in sorted(punteggi)])[:3]
+
+
+def compito(t: dict, tipo: str, skill: tuple[str, ...] | list[str] = ()) -> str:
     parti = [contesto_precedente(t.get("next_step")), f"Compito #{t['id']}: {t['titolo']}", t.get("descrizione") or "", f"Risultato atteso: {t['expected_result']}" if t.get("expected_result") else "",
-             f"Criteri di completamento: {t['completion_criteria']}" if t.get("completion_criteria") else "", SKILL[tipo],
+             f"Criteri di completamento: {t['completion_criteria']}" if t.get("completion_criteria") else "", ISTRUZIONI[tipo],
+             "Usa le skill installate: " + ", ".join(skill) if skill else "",
              "Regole: lavora SOLO in questa cartella. Nessun invio esterno (email, messaggi, post, pagamenti), nessun segreto nei file.",
              "Alla fine scrivi un rapporto di massimo 5 righe: cosa hai fatto, file creati, cosa resta."]
     return "\n\n".join(p for p in parti if p)
 
 
-MARCA = "COMANDI DA APPROVARE: "
+COMANDO_ESATTO = re.compile(r"[A-Za-z0-9_./:=@,+-]+(?: [A-Za-z0-9_./:=@,+-]+)*")
 
 
-def approvati(t: dict) -> list[str]:
-    """Comandi elencati dall'esecutore nel prossimo passo: rimettere il task su "Pronto" li approva (solo quelli, esatti)."""
-    testo = t.get("next_step") or ""
-    return re.findall(r"`([^`]+)`", testo.split("\n", 1)[0]) if testo.startswith(MARCA) else []
+def ammissibile(comando: str) -> bool:
+    return (len(comando) <= 300 and bool(COMANDO_ESATTO.fullmatch(comando))
+            and redigi(comando, 300) == comando and not giudizio(comando).startswith("PERICOLOSO"))
 
 
 def comando(motore: str, binario: str, tipo: str, cartella: Path, extra: list[str] = ()) -> list[str]:
     modello, effort = modello_per(motore, tipo)
     if motore == "claude-code":
         cmd = [binario, "-p", "--permission-mode", "acceptEdits", "--model", modello, "--effort", effort, "--output-format", "json",
-               "--allowedTools", *SICURI, *(f"Bash({c})" for c in extra)]
+               "--allowedTools", *SICURI, *(f"Bash({c})" for c in extra if ammissibile(c))]
     else:
-        cmd = [binario, "exec", "--skip-git-repo-check", "-s", "workspace-write", "-m", modello,
+        cmd = [binario, "-a", "never", "exec", "--skip-git-repo-check", "-s", "workspace-write", "-m", modello,
                "-c", f'model_reasoning_effort="{effort}"', "-C", str(cartella), "-"]
     assert not any(v in a for a in cmd for v in VIETATI)  # nessun bypass dei permessi, mai
     return cmd
@@ -137,27 +183,64 @@ def leggi_json_claude(testo: str) -> tuple[str, list[str]]:
     return str(r.get("result") or ""), negati
 
 
-def esegui(t: dict, motore: str, binario: str) -> tuple[str, str, list[str]]:
-    """Ritorna (stato del task, rapporto, file cambiati)."""
-    tipo = classifica(t["titolo"] + "\n" + (t.get("descrizione") or ""))
+def termina_processo(processo: subprocess.Popen) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(processo.pid), "/T", "/F"], capture_output=True, timeout=10)
+        if processo.poll() is None:
+            processo.kill()
+    else:
+        try:
+            os.killpg(processo.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    processo.communicate()
+
+
+def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) -> tuple[str, str, list[str], list[str], Path]:
+    """Esegue il lavoro e restituisce esito, rapporto, file, richieste e cartella."""
+    titolo = t["titolo"] + "\n" + (t.get("descrizione") or "")
+    tipo = classifica(titolo)
     cartella = cartella_lavoro(t["id"])
-    ok_cmd = approvati(t)
-    testo = compito(t, tipo) + (("\n\nComandi approvati dal proprietario del PC (puoi lanciarli): " + "; ".join(ok_cmd)) if ok_cmd else "")
+    skill = scegli_skill(titolo, tipo, catalogo_skill(motore))
+    testo = compito(t, tipo, skill)
+    if comandi:
+        testo += "\n\nComandi approvati dal proprietario del PC: " + "; ".join(comandi)
+    negati = []
     try:
-        p = subprocess.run(comando(motore, binario, tipo, cartella, ok_cmd), cwd=cartella, input=testo, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
-        ok, uscita, negati = p.returncode == 0, (p.stdout or p.stderr or "").strip(), []
-        if motore == "claude-code" and p.stdout:
-            uscita, negati = leggi_json_claude(p.stdout)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        ok, uscita, negati = False, f"{type(e).__name__}: {e}", []
+        with subprocess.Popen(comando(motore, binario, tipo, cartella, comandi), cwd=cartella,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt") as p:
+            scadenza, dati = time.monotonic() + TIMEOUT, testo
+            try:
+                while True:
+                    attesa = scadenza - time.monotonic()
+                    if attesa <= 0:
+                        raise TimeoutError("Tempo massimo del task superato")
+                    try:
+                        stdout, stderr = p.communicate(dati, timeout=min(attesa, 3) if stato_remoto else attesa)
+                        break
+                    except subprocess.TimeoutExpired:
+                        dati = None  # communicate() ha già acquisito lo stdin
+                        if stato_remoto and stato_remoto() != "running":
+                            return "cancelled", "Esecuzione interrotta", [], [], cartella
+            finally:
+                if p.poll() is None:
+                    termina_processo(p)
+        ok, uscita = p.returncode == 0, (stdout or stderr or "").strip()
+        if motore == "claude-code" and stdout:
+            uscita, negati = leggi_json_claude(stdout)
+    except (OSError, TimeoutError) as e:
+        ok, uscita = False, f"{type(e).__name__}: {e}"
     st = subprocess.run(["git", "status", "--porcelain"], cwd=cartella, capture_output=True, text=True)
     files = [r[3:] for r in st.stdout.splitlines() if r.strip()][:50]
-    rapporto = f"[{motore} {modello_per(motore, tipo)[0]}] {uscita[-700:]}"
-    if negati:  # l'agente voleva lanciare comandi fuori dalla lista sicura: decide il proprietario del PC
-        rapporto = MARCA + "; ".join(f"`{c}` → {giudizio(c)}" for c in dict.fromkeys(negati) if "`" not in c and len(c) <= 300) + "\n" + rapporto
-        return "needs_approval", rapporto, files
-    return ("completed" if ok else "blocked"), rapporto, files
+    uscita = redigi(uscita, len(uscita))[-700:]
+    rapporto = f"[{motore} {modello_per(motore, tipo)[0]}] {uscita}"
+    if negati:
+        richieste = [c for c in dict.fromkeys(negati) if ammissibile(c)][:10]
+        if richieste:
+            return "needs_approval", rapporto, files, richieste, cartella
+        return "blocked", "L'agente ha richiesto comandi che il bridge non può autorizzare. " + rapporto, files, [], cartella
+    return ("completed" if ok else "blocked"), rapporto, files, [], cartella
 
 
 class Esecutore:
@@ -179,20 +262,57 @@ class Esecutore:
         for t in self.client.call("bridge_pull_tasks") or []:
             a = t.get("assigned_agent_id")
             if t.get("stato") == "ready" and a in liberi:
-                self.client.call("bridge_claim_task", agent_id=a, task_id=t["id"])  # running + evento task_started
+                try:
+                    preso = self.client.call("bridge_claim_task", agent_id=a, task_id=t["id"])
+                except RuntimeError as e:
+                    # Un altro bridge può aver preso o fermato lo stesso task.
+                    print(f"[guardian] task #{t['id']} non preso: {e}")
+                    continue
+                t = {**t, **(preso or {})}
                 th = threading.Thread(target=self._lavora, args=(t, a), daemon=True)
                 self.in_corso[a] = th; th.start(); liberi.remove(a)
 
     def _lavora(self, t: dict, agent_id: str) -> None:
         motore, binario = self.motori[agent_id]
-        stato, rapporto, files = esegui(t, motore, binario)
+        controllo = {"agent_id": agent_id, "task_id": t["id"]}
+
+        def aggiorna():
+            return self.client.call("bridge_stato_esecuzione", **controllo) or {}
+
         try:
-            # riletto ADESSO: la dashboard può aver scritto "Sblocca" dopo che il task è partito
-            fresco = self.client.call("bridge_task_update", task_id=t["id"]) or {}
+            try:
+                fresco = aggiorna()
+            except (RuntimeError, AttributeError) as e:
+                if not isinstance(e, AttributeError) and "PGRST202" not in str(e):
+                    raise
+                fresco = {}  # compatibilità con database precedenti alla migrazione 009
+            v2 = "stato" in fresco
+            if v2 and fresco["stato"] != "running":
+                self.client.call("bridge_termina_esecuzione", **controllo, stato="blocked", rapporto="", prossimo="", files=[])
+                return
+            comandi = []
+            if v2 and motore == "claude-code":
+                comandi = [c for c in self.client.call("bridge_prendi_comandi", **controllo) or [] if ammissibile(c)]
+            stato, rapporto, files, negati, cartella = esegui(
+                t, motore, binario, comandi, (lambda: aggiorna().get("stato")) if v2 else None,
+            )
+            if negati:
+                if v2 and self.client.call("bridge_richiedi_comandi", **controllo, cartella=redigi(str(cartella), 500),
+                                           richieste=[{"comando": c, "giudizio": giudizio(c)} for c in negati]):
+                    return
+                stato, rapporto = "blocked", "Comandi sospesi. Il centro approvazioni del bridge non è disponibile. " + rapporto
+            fresco = aggiorna() if v2 else self.client.call("bridge_task_update", task_id=t["id"]) or {}
             t = {**t, "next_step": fresco.get("next_step") or t.get("next_step")}
-            sb_mio = SBLOCCA.search(t.get("next_step") or "")  # va conservato anche se il task passa da "Da approvare"
-            self.client.call("bridge_task_update", task_id=t["id"], stato=stato, files=files,
-                             next_step=(rapporto[:900] + (f"\n{sb_mio.group(0).strip()}" if sb_mio else ""))[:1000])
+            sb_mio = SBLOCCA.search(t.get("next_step") or "")
+            prossimo = (rapporto[:900] + (f"\n{sb_mio.group(0).strip()}" if sb_mio else ""))[:1000]
+            if v2:
+                scritto = self.client.call("bridge_termina_esecuzione", **controllo,
+                                          stato="blocked" if stato == "cancelled" else stato,
+                                          rapporto=rapporto, files=files, prossimo=prossimo)
+                if not scritto:
+                    return
+            else:
+                self.client.call("bridge_task_update", task_id=t["id"], stato=stato, files=files, next_step=prossimo)
             if stato == "completed":
                 for figlio in sblocca(t.get("next_step")):  # la parte successiva parte, con questo rapporto come contesto
                     prima = self.client.call("bridge_task_update", task_id=figlio) or {}  # sola lettura: tiene il suo Sblocca

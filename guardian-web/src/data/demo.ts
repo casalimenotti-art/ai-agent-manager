@@ -185,6 +185,13 @@ export class DemoSource implements DataSource {
     return structuredClone(dopo);
   }
 
+  async fermaTask(id: number, by: string): Promise<void> {
+    const t = this.d.tasks.find((x) => x.id === id);
+    if (!t || TASK_TERMINALI.includes(t.stato) || (t.created_by !== by && t.responsabile !== by))
+      throw new ErroreDati('Il task non può essere fermato.');
+    await this.modificaTask(id, { stato: 'cancelled' }, by);
+  }
+
   async decidiApprovazione(id: number, stato: 'approvata' | 'rifiutata', by: string) {
     const a = this.d.approvals.find((x) => x.id === id && x.status === 'richiesta');
     if (!a) throw new ErroreDati('Approvazione già decisa da qualcun altro.');

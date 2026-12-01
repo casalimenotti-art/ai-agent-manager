@@ -40,6 +40,7 @@ def test_classifica_e_comandi_senza_bypass(tmp_path):
 def test_task_ready_assegnato_parte_e_si_chiude(tmp_path, monkeypatch):
     monkeypatch.setenv("GUARDIAN_LAVORI", str(tmp_path / "lavori"))
     monkeypatch.setenv("GUARDIAN_CLAUDE_BIN", finto_agente(tmp_path))
+    monkeypatch.setattr(esecutore, "catalogo_skill", lambda motore: {"ui-ux-pro-max": "Design UX web"})
     tasks = [{"id": 7, "titolo": "Sito demo per Bar Sole", "descrizione": "landing moderna", "stato": "ready", "assigned_agent_id": "menotti-claude"},
              {"id": 8, "titolo": "altro", "stato": "ready", "assigned_agent_id": "amico1-codex"},  # non di questo PC
              {"id": 9, "titolo": "pianificato", "stato": "planned", "assigned_agent_id": "menotti-claude"}]
@@ -79,12 +80,12 @@ def test_comandi_negati_vanno_in_approvazione_con_giudizio():
     assert "Bash(npm run build*)" in c and not any("rm" in a for a in c[c.index("--allowedTools"):])
 
 
-def test_task_rimesso_pronto_approva_solo_quei_comandi():
-    t = {"next_step": "COMANDI DA APPROVARE: `npm install three` → DUBBIO: installa; `rm -rf x` → PERICOLOSO\n[claude-code opus] serve three"}
-    assert esecutore.approvati(t) == ["npm install three", "rm -rf x"]
-    assert esecutore.approvati({"next_step": "fatto `npm install`"}) == []  # senza la marca non approva niente
-    c = esecutore.comando("claude-code", "claude", "codice", __import__("pathlib").Path("."), ["npm install three"])
+def test_solo_comandi_esatti_e_approvati_possono_essere_aggiunti():
+    c = esecutore.comando("claude-code", "claude", "codice", __import__("pathlib").Path("."),
+                         ["npm install three", "rm -rf x", "echo *", "npm install x && git push"])
     assert "Bash(npm install three)" in c
+    assert "Bash(rm -rf x)" not in c and "Bash(echo *)" not in c
+    assert not any("&&" in a for a in c)
 
 
 def test_categoria_dichiarata_dal_pianificatore_vince_sulle_parole():
@@ -142,3 +143,32 @@ def test_sblocca_scritto_dopo_la_partenza_viene_letto_alla_fine(tmp_path, monkey
     cl.db[1]["next_step"] = "Sblocca: #2"  # arriva mentre la parte 1 lavora
     e.in_corso["menotti-claude"].join(30)
     assert cl.db[2]["stato"] == "ready" and cl.db[2]["next_step"].startswith("Rapporto di #1")
+
+
+def test_skill_installate_per_sito_ristorante(tmp_path, monkeypatch):
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    dati = {"frontend-design": "Design di siti", "web-design-guidelines": "Audit siti",
+            "ui-ux-pro-max": "Disegno interfacce", "remotion": "Render video", "xlsx": "Spreadsheet"}
+    for nome, desc in dati.items():
+        cartella = tmp_path / ".codex" / "skills" / nome
+        cartella.mkdir(parents=True)
+        (cartella / "SKILL.md").write_text(f"---\nname: {nome}\ndescription: {desc}\n---\n# Skill")
+    catalogo = esecutore.catalogo_skill("codex", tmp_path)
+    assert catalogo == dati
+    assert esecutore.scegli_skill("sito per ristorante", "design", catalogo) == [
+        "frontend-design", "web-design-guidelines", "ui-ux-pro-max",
+    ]
+    assert esecutore.scegli_skill("sito per ristorante", "design", {"xlsx": "Spreadsheet"}) == []
+
+
+def test_ferma_il_processo_se_il_task_viene_annullato(tmp_path, monkeypatch):
+    monkeypatch.setenv("GUARDIAN_LAVORI", str(tmp_path / "lavori"))
+    monkeypatch.setattr(esecutore, "comando",
+                        lambda *args: [sys.executable, "-c", "import time; time.sleep(120)"])
+    inizio = time.monotonic()
+    stato, rapporto, _, _, _ = esecutore.esegui(
+        {"id": 55, "titolo": "Task di prova"}, "codex", sys.executable,
+        stato_remoto=lambda: "cancelled",
+    )
+    assert stato == "cancelled" and "interrotta" in rapporto
+    assert time.monotonic() - inizio < 15

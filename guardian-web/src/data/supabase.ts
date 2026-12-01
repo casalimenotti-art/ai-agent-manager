@@ -123,6 +123,11 @@ export class SupabaseSource implements DataSource {
     return dopo;
   }
 
+  async fermaTask(id: number): Promise<void> {
+    if (!await this.q<boolean>(this.c.rpc('guardian_ferma_task', { p_task_id: id })))
+      throw new ErroreDati('Il task è già chiuso o appartiene a un altro collaboratore.');
+  }
+
   async decidiApprovazione(id: number, stato: 'approvata' | 'rifiutata', by: string) {
     // needs_approval -> ready/planned/blocked e le notifiche le fanno i trigger della migrazione 002.
     const r = await this.q<{ action: string; task_id: number | null }[]>(this.c.from('approvals')

@@ -6,6 +6,7 @@ DA VERIFICARE sui PC degli amici con la loro versione di Codex.
 from __future__ import annotations
 
 import json
+import math
 import time
 from pathlib import Path
 
@@ -18,7 +19,7 @@ SESSIONI = "~/.codex/sessions"
 
 def leggi_usage_codex(cartella: str | Path = SESSIONI) -> dict | None:
     """Ultimo `rate_limits` scritto da Codex nei file di sessione (verificato 28/11/2026 su Codex CLI, piano free).
-    Finestra <= 5 ore -> five_hour, più lunga (settimana o mese del piano free) -> seven_day, come per Claude."""
+    Mantiene le chiavi usate dal bridge e comunica anche la durata vera di ogni finestra."""
     try:
         files = sorted(Path(cartella).expanduser().glob("*/*/*/rollout-*.jsonl"), key=lambda f: f.stat().st_mtime, reverse=True)[:20]
     except OSError:
@@ -35,12 +36,28 @@ def leggi_usage_codex(cartella: str | Path = SESSIONI) -> dict | None:
                 rl = _trova(json.loads(riga), "rate_limits")
             except ValueError:
                 continue
+            if not isinstance(rl, dict):
+                continue
             out = {}
-            for w in (rl or {}).get("primary"), (rl or {}).get("secondary"):
-                if isinstance(w, dict) and isinstance(w.get("used_percent"), (int, float)):
-                    chiave = "five_hour" if (w.get("window_minutes") or 0) <= 300 else "seven_day"
-                    out[chiave] = {"pct": round(float(w["used_percent"]), 1), "resets_at": w.get("resets_at")}
+            for w in rl.get("primary"), rl.get("secondary"):
+                if not isinstance(w, dict):
+                    continue
+                pct = w.get("used_percent")
+                minuti = w.get("window_minutes")
+                if type(pct) not in (int, float) or not math.isfinite(pct) or pct < 0:
+                    continue
+                durata = minuti if type(minuti) is int and minuti > 0 else None
+                chiave = "five_hour" if durata is None or durata <= 300 else "seven_day"
+                if chiave in out and out[chiave]["pct"] >= pct:
+                    continue
+                finestra = {"pct": round(min(100.0, float(pct)), 1), "resets_at": w.get("resets_at")}
+                if durata is not None:
+                    finestra["window_minutes"] = durata
+                out[chiave] = finestra
             if out:
+                piano = rl.get("plan_type")
+                if isinstance(piano, str) and piano:
+                    out["plan_type"] = piano.lower()
                 return out
     return None
 
