@@ -6,7 +6,8 @@ from guardian.ui.components import Ctx, esegui, fa
 
 ETICHETTE = {"obiettivo": "Obiettivo", "decisione": "Decisione", "info_progetto": "Info progetto",
              "preferenza": "Preferenza operativa", "risultato": "Risultato", "errore": "Errore",
-             "procedura": "Procedura", "ripresa": "Punto di ripresa"}
+             "procedura": "Procedura", "ripresa": "Punto di ripresa",
+             "correzione": "Correzione", "regola": "Regola", "soluzione": "Soluzione verificata", "lezione": "Lezione"}
 
 
 def render(ctx: Ctx) -> None:

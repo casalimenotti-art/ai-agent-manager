@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -179,7 +180,50 @@ def cmd_handoff_take(client, args):
     return 0
 
 
+CARTELLE_BRAIN = {"regola": "global-rules", "correzione": "agent-knowledge", "soluzione": "verified-solutions",
+                  "lezione": "lessons-learned", "procedura": "procedures", "preferenza": "agent-knowledge"}
+
+
+def scrivi_nel_brain(v: dict, base: Path = REPO / "guardian-brain") -> Path | None:
+    """Rende permanente (Markdown versionato su GitHub) una voce attiva e non riservata. Rifiuta se c'è già una versione più nuova."""
+    if v.get("stato") != "attiva" or v.get("riservata") or v.get("ambito") == "cliente" or v["kind"] not in CARTELLE_BRAIN:
+        return None
+    cartella = base / CARTELLE_BRAIN[v["kind"]]
+    if v["kind"] in ("correzione", "preferenza"):
+        cartella = cartella / (v["ruoli"][0] if v.get("ruoli") else "tutti")
+    nome = re.sub(r"[^a-z0-9-]+", "-", (v.get("chiave") or f"memoria-{v['id']}").lower()).strip("-")[:60] or f"memoria-{v['id']}"
+    f = cartella / f"{nome}.md"
+    if f.exists():
+        prima = re.search(r"^versione: (\d+)$", f.read_text(encoding="utf-8"), re.M)
+        if prima and int(prima[1]) >= int(v["versione"]):
+            raise ValidazioneError(f"{f.name} ha già la versione {prima[1]}: conflitto, aggiorna prima il repo.")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    testa = {"memoria": v["id"], "versione": v["versione"], "tipo": v["kind"], "ambito": v["ambito"],
+             "ruoli": ", ".join(v.get("ruoli") or []) or "-", "fonte": v["source"], "data": str(v["created_at"])[:10]}
+    f.write_text("---\n" + "".join(f"{k}: {x}\n" for k, x in testa.items()) + "---\n\n" + v["content"].strip() + "\n",
+                 encoding="utf-8")
+    return f
+
+
 def cmd_memory(client, args):
+    if args.azione == "correggi":
+        ruoli = [r for r in (args.ruoli or "").split(",") if r.strip()]
+        v = client.call("bridge_memoria_correggi", testo=pulisci(args.testo, 2000, True, "correzione"), kind=args.tipo
+                        if args.tipo != "info_progetto" else "correzione", ruoli=ruoli,
+                        ambito=args.ambito or ("ruolo" if ruoli else "globale"), chiave=args.chiave or None,
+                        project_id=args.progetto, riservata=args.riservata, fonte=pulisci(args.fonte or "bridge", 300))
+        print(f"Memoria #{v['id']} v{v['versione']} salvata come {v['stato']} ({v['ambito']}: {', '.join(v['ruoli']) or 'tutti'}).")
+        f = scrivi_nel_brain(v) if args.permanente else None
+        if f:
+            print(f"Scritta in {f.relative_to(REPO)}: fai commit e push per versionarla.")
+        return 0
+    if args.azione == "pertinenti":
+        voci = client.call("bridge_memoria_pertinente", ruolo=args.ruolo or "", q=args.testo or None, project_id=args.progetto) or []
+        for v in voci:
+            print(f"#{v['id']} v{v['versione']} [{v['kind']}/{v['ambito']}] {v['content']}")
+        if not voci:
+            print("Nessuna regola pertinente.")
+        return 0
     if args.azione == "add":
         mid = client.call("bridge_memory_add", kind=args.tipo, content=pulisci(args.testo, 4000, True, "contenuto"),
                           source=pulisci(args.fonte, 300, True, "fonte"), project_id=args.progetto, task_id=args.task)
@@ -391,8 +435,14 @@ def parser() -> argparse.ArgumentParser:
     ht = sub.add_parser("handoff-take", help="Prendi in carico un handoff e stampalo")
     ht.add_argument("id", type=int)
     ht.add_argument("--agent", required=True)
-    m = sub.add_parser("memory", help="Memoria condivisa: add / search")
-    m.add_argument("azione", choices=("add", "search"))
+    m = sub.add_parser("memory", help="Memoria condivisa: add / search / correggi / pertinenti")
+    m.add_argument("azione", choices=("add", "search", "correggi", "pertinenti"))
+    m.add_argument("--ruoli", help="correggi: ruoli toccati, separati da virgola (design,codice…); vuoto = globale")
+    m.add_argument("--ruolo", help="pertinenti: il ruolo che chiede")
+    m.add_argument("--ambito", choices=("globale", "ruolo", "progetto", "cliente"))
+    m.add_argument("--chiave", help="correggi: argomento; stessa chiave = nuova versione della regola")
+    m.add_argument("--riservata", action="store_true", help="correggi: dato di cliente, mai su GitHub")
+    m.add_argument("--permanente", action="store_true", help="correggi: scrivi anche il Markdown in guardian-brain/")
     m.add_argument("testo", nargs="?", default="")
     m.add_argument("--tipo", default="info_progetto", choices=MEMORY_KINDS)
     m.add_argument("--fonte", default="", help="Da dove viene l'informazione (obbligatoria per add)")

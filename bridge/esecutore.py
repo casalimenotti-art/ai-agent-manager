@@ -144,8 +144,15 @@ def scegli_skill(testo: str, categoria: str, catalogo: dict[str, str]) -> list[s
     return (scelte + [nome for _, nome in sorted(punteggi)])[:3]
 
 
+def testo_memoria(voci: list[dict], massimo: int = 1500) -> str:
+    """Le correzioni e regole condivise che valgono per questo lavoro, corte: mai tutto il cervello nel prompt."""
+    righe = [f"- [{v['kind']}] {' '.join(str(v['content']).split())[:300]}" for v in voci]
+    testo = "Regole e correzioni condivise da rispettare:\n" + "\n".join(righe)
+    return testo[:massimo] if righe else ""
+
+
 def compito(t: dict, tipo: str, skill: tuple[str, ...] | list[str] = ()) -> str:
-    parti = [contesto_precedente(t.get("next_step")), f"Compito #{t['id']}: {t['titolo']}", t.get("descrizione") or "", f"Risultato atteso: {t['expected_result']}" if t.get("expected_result") else "",
+    parti = [t.get("memoria") or "", contesto_precedente(t.get("next_step")), f"Compito #{t['id']}: {t['titolo']}", t.get("descrizione") or "", f"Risultato atteso: {t['expected_result']}" if t.get("expected_result") else "",
              f"Criteri di completamento: {t['completion_criteria']}" if t.get("completion_criteria") else "", ISTRUZIONI[tipo],
              "Usa le skill installate: " + ", ".join(skill) if skill else "",
              "Regole: lavora SOLO in questa cartella. Nessun invio esterno (email, messaggi, post, pagamenti), nessun segreto nei file.",
@@ -284,6 +291,14 @@ class Esecutore:
                 th = threading.Thread(target=self._lavora, args=(t, a), daemon=True)
                 self.in_corso[a] = th; th.start(); liberi.remove(a)
 
+    def memoria(self, t: dict) -> str:
+        try:
+            voci = self.client.call("bridge_memoria_pertinente", ruolo=classifica(t["titolo"] + "\n" + (t.get("descrizione") or "")),
+                                    q=t["titolo"], project_id=t.get("project_id")) or []
+        except Exception:  # database senza migrazione 010 o rete giù: il lavoro parte lo stesso
+            return ""
+        return testo_memoria(voci)
+
     def _lavora(self, t: dict, agent_id: str) -> None:
         motore, binario = self.motori[agent_id]
         controllo = {"agent_id": agent_id, "task_id": t["id"]}
@@ -305,6 +320,7 @@ class Esecutore:
             comandi = []
             if v2:
                 comandi = [c for c in self.client.call("bridge_prendi_comandi", **controllo) or [] if ammissibile(c)]
+            t = {**t, "memoria": self.memoria(t)}
             stato, rapporto, files, negati, cartella = esegui(
                 t, motore, binario, comandi, (lambda: aggiorna().get("stato")) if v2 else None,
             )

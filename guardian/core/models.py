@@ -22,7 +22,8 @@ DEVICE_STATI = ("online", "occupato", "limite", "errore", "offline")
 AGENT_STATI = ("online", "offline", "idle", "working", "waiting", "needs_approval", "error", "unknown")
 AGENT_TIPI = ("claude-code", "codex", "api", "manuale")
 SEVERITA = ("info", "warning", "error", "critical")
-MEMORY_KINDS = ("obiettivo", "decisione", "info_progetto", "preferenza", "risultato", "errore", "procedura", "ripresa")
+MEMORY_KINDS = ("obiettivo", "decisione", "info_progetto", "preferenza", "risultato", "errore", "procedura", "ripresa",
+                "correzione", "regola", "soluzione", "lezione")
 HANDOFF_STATI = ("aperto", "preso", "chiuso")
 ONLINE_SECONDI = 120  # un dispositivo è online se l'ultimo heartbeat è più recente di così
 
