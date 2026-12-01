@@ -277,3 +277,32 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 /* frase di stato in alto sotto «Guardian»: non copre più il cervello */
 .cc .hero .stato { top: 3.4rem; }
 @media (max-width: 599px) { .cc .hero .stato { top: 3.2rem; } }
+
+/* chat in vetro: si vede il cervello dietro; i messaggi tengono un fondo proprio per restare leggibili (HIG liquid-glass: vetro solo sul livello funzionale) */
+.convo { background: rgba(8, 12, 20, 0.30); -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
+  border-color: rgba(242, 246, 255, 0.14); }
+.dock .bar { background: rgba(8, 12, 20, 0.52); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+  border-color: rgba(242, 246, 255, 0.16); }
+.msg.guardian { background: rgba(15, 22, 34, 0.80); }
+.msg.user { background: rgba(8, 51, 68, 0.82); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .convo, .dock .bar { background: rgba(9, 12, 16, 0.96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* telefono: una cosa per riga, niente sovrapposizioni (stato → comandi → titolo → cervello → numeri → chat) */
+@media (max-width: 599px) {
+  .atlas-controlli { top: calc(var(--header-h) + 8px); right: 8px; }
+  .stellar-status { left: 8px; right: 84px; flex-wrap: nowrap; justify-content: flex-end; overflow-x: auto; scrollbar-width: none; }
+  .stellar-status::-webkit-scrollbar { display: none; }
+  .stellar-status button { flex: 0 0 auto; white-space: nowrap; }
+  .hero-comandi { top: calc(var(--header-h) + 56px); }
+  .cc .hero h1 { display: none; } /* il nome è già nell'intestazione */
+  .cc .hero .stato { top: 84px; width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stellar-kpis { inset: auto 8px calc(158px + env(safe-area-inset-bottom)) 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { position: static; width: auto; min-height: 58px; padding: 6px 2px; }
+  .stellar-kpis .kpi .v { font-size: 22px; }
+  .stellar-kpis .kpi .l { font-size: 10px; line-height: 1.15; text-align: center; }
+  .convo { max-height: 30svh; }
+  /* PC non collegati: solo il puntino, la scritta lunga affollava il fondo */
+  .machine-star.is-empty .machine-star-label, .machine-star.is-empty .machine-star-state { display: none; }
+}
