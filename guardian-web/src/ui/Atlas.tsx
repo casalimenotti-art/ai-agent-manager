@@ -196,13 +196,13 @@ const dentro = (z: Rett, x: number, y: number) => x >= z.x - 20 && x <= z.x + z.
 interface Tip { id: string; x: number; y: number }
 
 export default function Atlas() {
-  const { snap, pensa, pingOk, voce, apri, pannello, paletteAperta, parete } = useG();
+  const { snap, pensa, pingOk, voce, apri, pannello, paletteAperta, parete, stanza, apriStanza } = useG();
   const canvas = useRef<HTMLCanvasElement>(null);
   const radice = useRef<HTMLDivElement>(null);
   const rispondendo = useRef(false); rispondendo.current = pensa;
   const [dim, setDim] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   const [pannelloRett, setPannello] = useState<Rett | null>(() => leggiPannello());
-  const [ridotto, setRidotto] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  const [ridotto, setRidotto] = useState(() => !leggiPreferenze().animazioni || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
   const [filtro, setFiltro] = useState<FiltroAtlas>(FILTRO_TUTTI);
   const [filtriAperti, setFiltriAperti] = useState(false);
   const [dettagliAperti, setDettagliAperti] = useState(() => leggiPreferenze().dettagliAperti);
@@ -237,7 +237,9 @@ export default function Atlas() {
   }, [dettagliAperti, pannello]);
   useEffect(() => {
     const m = window.matchMedia?.('(prefers-reduced-motion: reduce)'); if (!m) return;
-    const f = () => setRidotto(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f);
+    const f = () => setRidotto(m.matches || !leggiPreferenze().animazioni);
+    m.addEventListener('change', f); window.addEventListener('guardian:preferenze', f);
+    return () => { m.removeEventListener('change', f); window.removeEventListener('guardian:preferenze', f); };
   }, []);
   const telefono = dim.w < TELEFONO;
   const base = useMemo(() => (snap ? conProfondita(disponi(costruisciGrafo(snap, { telefono }))) : null), [snap, telefono]);
@@ -266,7 +268,7 @@ export default function Atlas() {
   const zonaRef = useRef(zona); zonaRef.current = zona;
   const vaiA = useCallback((target: Vista) => {
     cancelAnimationFrame(anim.current);
-    const da = vistaRef.current; const rid = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const da = vistaRef.current; const rid = !leggiPreferenze().animazioni || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (rid) { vistaRef.current = target; ridisegna.current?.(); return; } // niente animazione: salto diretto
     const t0 = performance.now();
     const passo = (ora: number) => {
@@ -384,8 +386,8 @@ export default function Atlas() {
     <div ref={radice} className="atlas-sfondo" data-atlas={grafo ? 'pronto' : 'attesa'} data-atlas-nodi={grafo?.nodi.length ?? 0} data-three-ready={threeReady}>
       <canvas ref={canvas} aria-hidden="true" />
       <ThreeBrain stato={stato} ridotto={ridotto} dispositivi={snap?.devices ?? []} agenti={snap?.agents ?? []}
-        eventi={snap?.events ?? []} stanze={snap?.stanze ?? []} pannelloAperto={!!pannello || dettagliAperti} onReady={trePronto} onFallback={treFallback}
-        onApriDispositivi={apriDispositivi} onApriAgente={apriAgente} />
+        eventi={snap?.events} stanze={snap?.stanze} progetti={snap?.projects} task={snap?.tasks} pannelloAperto={!!pannello || dettagliAperti} onReady={trePronto} onFallback={treFallback}
+        onApriDispositivi={apriDispositivi} onApriAgente={apriAgente} onApriStanza={threeReady && !nascondi && !stanza ? apriStanza : undefined} />
       <p className="sr-only" role="status">{`Atlas di Guardian, in 3D. ${testo} I puntini tenui sullo sfondo sono solo decorativi.`}</p>
       {!nascondi && createPortal(
         <div className="atlas-controlli">

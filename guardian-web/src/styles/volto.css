@@ -59,6 +59,18 @@
 .atlas-sfondo[data-three-ready='true'] > canvas { visibility: hidden; }
 .three-brain { position: absolute; inset: 0; pointer-events: none; }
 .three-brain canvas { width: 100%; height: 100%; display: block; }
+.brain-zones { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.brain-zone { position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; visibility: hidden;
+  width: 44px; height: 44px; padding: 0; pointer-events: auto; touch-action: manipulation;
+  border: 0; border-radius: 50%; background: transparent; color: var(--stanza); cursor: pointer; }
+.brain-zone-punto { width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 50%;
+  background: #070b12; box-shadow: 0 0 12px #070b12; }
+.brain-zone[data-attiva='true'] .brain-zone-punto { background: currentColor; box-shadow: 0 0 12px currentColor; }
+.brain-zone-nome { position: absolute; top: calc(50% + 10px); width: max-content; padding: 4px 8px; border: 1px solid currentColor;
+  border-radius: 999px; background: #070b12; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
+.brain-zone:hover .brain-zone-nome, .brain-zone:focus-visible .brain-zone-nome { opacity: 1; }
+.brain-zone:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
+@media (prefers-reduced-motion: reduce) { .brain-zone-nome { transition: none; } }
 .machine-stars { position: absolute; inset: 0; }
 .machine-star { position: absolute; display: grid; justify-items: center; gap: 3px; min-width: 40px; min-height: 40px; padding: 4px 8px;
   transform: translate(-50%, -50%); border: 0; border-radius: 999px; background: transparent; color: #f2f6ff; cursor: pointer;

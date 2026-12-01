@@ -1,11 +1,27 @@
-import { useEffect, useMemo, useRef } from 'react';
-import type { MeshBasicMaterial, Points, PointsMaterial } from 'three';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import type { Points } from 'three';
 import type { StatoNucleo } from '../logic/guardian';
 import { macchinePerScena, puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
-import type { ActivityEvent, Agent, Device, Stanza } from '../types';
+import type { ActivityEvent, Agent, Device, Project, Stanza, Task } from '../types';
 import { COLORI_ATLAS } from '../logic/atlas';
 
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
+
+const DURATA_IMPULSO = 1600;
+const INTERVALLO_FRAME = 1000 / 30;
+
+/** Campioni distribuiti sulla figura intera a metà e a un quarto di densità. */
+function indiciAlternati(elementi: number, vertici = 1): Uint16Array {
+  const indici = new Uint16Array(elementi * vertici);
+  let offset = 0;
+  for (const partenza of [0, 2, 1, 3]) {
+    for (let i = partenza; i < elementi; i += 4) {
+      for (let v = 0; v < vertici; v++) indici[offset++] = i * vertici + v;
+    }
+  }
+  return indici;
+}
 
 const PALETTE: Record<StatoNucleo, number> = {
   offline: 0x8a93a6, error: 0xffb4a8, listening: 0xdceBff, speaking: 0xdceBff,
@@ -13,26 +29,31 @@ const PALETTE: Record<StatoNucleo, number> = {
 };
 
 /** Cervello Three.js caricato solo quando Atlas è già visibile; il Canvas 2D resta il fallback. */
-export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = [], eventi = [], stanze = [], pannelloAperto = false,
-  onReady, onFallback, onApriDispositivi, onApriAgente }: {
-  stato: StatoNucleo; ridotto?: boolean; dispositivi?: Device[]; agenti?: Agent[]; eventi?: ActivityEvent[]; stanze?: Stanza[]; pannelloAperto?: boolean;
+export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = [], eventi = [], stanze = [], progetti = [], task = [], pannelloAperto = false,
+  onReady, onFallback, onApriDispositivi, onApriAgente, onApriStanza }: {
+  stato: StatoNucleo; ridotto?: boolean; dispositivi?: Device[]; agenti?: Agent[]; eventi?: ActivityEvent[]; stanze?: Stanza[]; progetti?: Project[]; task?: Task[]; pannelloAperto?: boolean;
   onReady?: () => void; onFallback?: () => void; onApriDispositivi?: (id: number | null) => void; onApriAgente?: (id: string) => void;
+  onApriStanza?: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const statoRef = useRef(stato); statoRef.current = stato;
   const ridottoRef = useRef(ridotto); ridottoRef.current = ridotto;
+  const aggiornaMoto = useRef<() => void>(() => {});
   const pannelloRef = useRef(pannelloAperto); pannelloRef.current = pannelloAperto;
-  const materialiStato = useRef<(MeshBasicMaterial | PointsMaterial)[]>([]);
   const ridisegna = useRef<() => void>(() => {});
-  const haloRef = useRef<MeshBasicMaterial | null>(null);
+  const bottoniZone = useRef<(HTMLButtonElement | null)[]>([]);
   const machineData = useMemo(() => macchinePerScena(dispositivi, agenti), [dispositivi, agenti]);
-  // eventi e zone si leggono dai ref a ogni frame: un evento nuovo NON ricostruisce la scena (10k punti + sinapsi)
-  const eventiRef = useRef(eventi); eventiRef.current = eventi;
+  const datiRef = useRef({ machineData, eventi, stanze, progetti, task });
+  datiRef.current = { machineData, eventi, stanze, progetti, task };
   const ultimoEventoRef = useRef(0);
   ultimoEventoRef.current = eventi.reduce((m, e) => Math.max(m, Date.parse(e.timestamp) || 0), 0);
-  const zoneRef = useRef<number[]>([0, 0, 0]);
-  zoneRef.current = ZONE.map((id) => { const resp = stanze.find((st) => st.id === id)?.responsabile;
-    return agenti.filter((a) => a.user_id === resp && statoAgenteVisuale(a) === 'working').length; });
+  const zone = ZONE.map((id) => stanze.find((st) => st.id === id && st.attiva));
+  const stanzeInLavoro = new Set(agenti.filter((a) => statoAgenteVisuale(a) === 'working').map((a) => {
+    const progettoId = task.find((t) => t.id === a.current_task_id)?.project_id;
+    return progetti.find((p) => p.id === progettoId)?.stanza_id ?? zone.find((st) => st?.responsabile === a.user_id)?.id;
+  }));
+  const zoneAttive = zone.map((st) => !!st && stanzeInLavoro.has(st.id));
+  const zoneRef = useRef(zoneAttive); zoneRef.current = zoneAttive;
 
   useEffect(() => {
     let chiuso = false;
@@ -48,7 +69,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
         camera.position.z = 7.2;
         renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-        renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+        const rapportoPixel = Math.min(1.5, window.devicePixelRatio || 1);
+        renderer.setPixelRatio(rapportoPixel);
         renderer.setClearColor(0x000000, 0);
         renderer.domElement.setAttribute('aria-hidden', 'true');
         host.current.appendChild(renderer.domElement);
@@ -58,12 +80,11 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 3), new THREE.MeshBasicMaterial({
           color: 0xf2f6ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending,
         }));
-        materialiStato.current = []; // il nucleo resta bianco stella: lo stato si legge da guscio e alone
         neural.add(core);
         const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.08,
           side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
         const halo = new THREE.Mesh(new THREE.SphereGeometry(0.96, 36, 28), haloMaterial);
-        halo.visible = false; neural.add(halo); haloRef.current = haloMaterial;
+        halo.visible = false; neural.add(halo);
         const inner = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 16), new THREE.MeshBasicMaterial({
           color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending,
         }));
@@ -113,9 +134,20 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         }
         const coloriZona = ZONE.map((id) => new THREE.Color(COLORI_ATLAS[id]));
         const attivitaZona = [0, 0, 0];
+        const ancoreZona = [
+          new THREE.Vector3(0, 0.39, 0.77),
+          new THREE.Vector3(-0.74, -0.22, 0.22),
+          new THREE.Vector3(0.74, -0.22, 0.22),
+        ];
+        const posizione = new THREE.Vector3();
+        const arrivo = new THREE.Vector3();
         const shell = new THREE.BufferGeometry();
+        const indiciPunti = indiciAlternati(TOT);
+        shell.setIndex(new THREE.BufferAttribute(indiciPunti, 1));
+        let puntiVisibili = TOT;
+        let livelloQualita = 0;
         shell.setAttribute('position', new THREE.BufferAttribute(shellPositions, 3));
-        shell.setAttribute('color', new THREE.BufferAttribute(luci, 3));
+        shell.setAttribute('color', new THREE.BufferAttribute(luci, 3).setUsage(THREE.DynamicDrawUsage));
         const tela = document.createElement('canvas'); tela.width = tela.height = 32; const tc = tela.getContext('2d')!;
         const gr = tc.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
         tc.fillStyle = gr; tc.fillRect(0, 0, 32, 32);
@@ -123,7 +155,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const shellPoints = new THREE.Points(shell, new THREE.PointsMaterial({ color: 0xdceBff, size: piccolo ? 0.04 : 0.032, map: stella, vertexColors: true, transparent: true,
           opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
         // materiale bianco: il colore dello stato va nei punti, così le zone delle stanze tengono il loro colore
-        (shellPoints.material as PointsMaterial).color.setHex(0xffffff);
+        shellPoints.material.color.setHex(0xffffff);
         const coloreStato = new THREE.Color();
         neural.add(shellPoints);
 
@@ -147,6 +179,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           }
         }
         const filamentGeometry = new THREE.BufferGeometry();
+        filamentGeometry.setIndex(new THREE.BufferAttribute(indiciAlternati(lungo.length / 2, 2), 1));
         filamentGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sinapsi), 3));
         filamentGeometry.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(lungo), 1));
         filamentGeometry.setAttribute('aSeme', new THREE.BufferAttribute(new Float32Array(semi), 1));
@@ -170,53 +203,80 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         coloriZona.forEach((c, k) => (impulsi.uniforms[`uZona${k + 1}`].value as import('three').Color).copy(c));
 
         const machinePositions = [new THREE.Vector3(-2.65, 1.45, -0.25), new THREE.Vector3(2.65, 1.45, -0.25), new THREE.Vector3(0, -1.55, 0.12)];
-        const activeMarkers: { mesh: import('three').Mesh; curve: PercorsoSpazio; phase: number;
-          beganAt: number | null; direction: 'out' | 'back' | 'hold' }[] = [];
         const machineGroup = new THREE.Group(); scene.add(machineGroup);
-        machineData.forEach((machine, index) => {
-          const point = machinePositions[index];
+        const nodiPC = machinePositions.map((point, index) => {
           const curve: PercorsoSpazio = { inizio: { x: 0, y: 0, z: 0 },
-            controllo: { x: point.x * 0.44 + (index - 1) * 0.18, y: point.y * 0.42, z: 0.18 },
-            fine: { x: point.x, y: point.y, z: point.z } };
+            controllo: { x: point.x * 0.44 + (index - 1) * 0.18, y: point.y * 0.42, z: 0.18 }, fine: point };
           const pathPoints = Array.from({ length: 43 }, (_, i) => {
             const p = puntoPercorso3D(curve, i / 42); return new THREE.Vector3(p.x, p.y, p.z);
           });
           const pathGeometry = new THREE.BufferGeometry().setFromPoints(pathPoints);
-          const activeCount = machine.agenti.filter((agent) => statoAgenteVisuale(agent) === 'working').length;
-          const pathMaterial = new THREE.LineBasicMaterial({ color: activeCount ? 0xdceBff : 0xb3c1d8,
-            transparent: true, opacity: activeCount ? 0.34 : 0.13, blending: THREE.AdditiveBlending, depthWrite: false });
-          machineGroup.add(new THREE.Line(pathGeometry, pathMaterial));
-
+          const path = new THREE.LineBasicMaterial({ color: 0xb3c1d8, transparent: true, opacity: 0.13,
+            blending: THREE.AdditiveBlending, depthWrite: false });
+          machineGroup.add(new THREE.Line(pathGeometry, path));
           const node = new THREE.Group(); node.position.copy(point); machineGroup.add(node);
-          const tint = machine.id === null ? 0x8a93a6 : machine.stato === 'online' ? 0xf2f6ff : 0x8a93a6;
-          const orbit = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: tint, size: 0.025,
-            transparent: true, opacity: machine.id === null ? 0.25 : 0.7, blending: THREE.AdditiveBlending }));
+          const orbit = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.025,
+            transparent: true, blending: THREE.AdditiveBlending }));
           const orbitPositions = new Float32Array(48 * 3);
           for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; orbitPositions[i * 3] = Math.cos(a) * 0.28; orbitPositions[i * 3 + 1] = Math.sin(a) * 0.16; }
           orbit.geometry.setAttribute('position', new THREE.BufferAttribute(orbitPositions, 3));
           orbit.rotation.x = index * 0.62; node.add(orbit);
-          node.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1), new THREE.MeshBasicMaterial({ color: tint,
-            transparent: true, opacity: machine.id === null ? 0.3 : 0.8, blending: THREE.AdditiveBlending })));
-          const agents = machine.agenti;
-          for (let i = 0; i < agents.length; i++) {
-            const agent = agents[i];
-            const latest = eventiRef.current.filter((event) => event.agent_id === agent.id && ['task_started', 'task_completed', 'task_failed', 'agent_error'].includes(event.event_type))
-              .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0];
-            const statoAgent = statoAgenteVisuale(agent);
-            const active = statoAgent === 'working';
-            const waiting = statoAgent === 'approval';
-            const error = statoAgent === 'error' && (latest?.event_type === 'task_failed' || latest?.event_type === 'agent_error');
-            const age = latest ? Date.now() - Date.parse(latest.timestamp) : Number.POSITIVE_INFINITY;
-            const returning = !active && latest?.event_type === 'task_completed' && age >= 0 && age < 1800;
-            if (!active && !returning && !waiting && !error) continue;
-            const marker = new THREE.Mesh(new THREE.SphereGeometry(error ? 0.045 : 0.035, 10, 8), new THREE.MeshBasicMaterial({ color: error ? 0xffb4a8 : waiting ? 0xffd9a0 : 0x9fe8f5,
-              transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending }));
-            machineGroup.add(marker);
-            activeMarkers.push({ mesh: marker, curve, phase: i / Math.max(1, agents.length),
-              beganAt: returning && latest ? Date.parse(latest.timestamp) : active && latest?.event_type === 'task_started' && age >= 0 && age < 2800 ? Date.parse(latest.timestamp) : null,
-              direction: waiting || error ? 'hold' : returning ? 'back' : 'out' });
-          }
+          const luce = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending });
+          node.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1), luce));
+          return { path, orbita: orbit.material, luce };
         });
+
+        const geometriaImpulso = new THREE.SphereGeometry(0.042, 10, 8);
+        const segnali = Array.from({ length: 8 }, () => {
+          const mesh = new THREE.Mesh(geometriaImpulso, new THREE.MeshBasicMaterial({
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          }));
+          mesh.visible = false; scene.add(mesh);
+          return { mesh, pc: 0, zona: 0, partenza: -Infinity };
+        });
+        let prossimoSegnale = 0;
+        let eventiVisti = datiRef.current.eventi;
+        let idVisti = new Set(eventiVisti.map((event) => event.id));
+        let macchineViste: typeof machineData | undefined;
+        const aggiornaPC = (now: number, ridotto: boolean) => {
+          const dati = datiRef.current;
+          if (macchineViste !== dati.machineData) {
+            macchineViste = dati.machineData;
+            dati.machineData.forEach((macchina, index) => {
+              const { path, orbita, luce } = nodiPC[index];
+              const inLavoro = statoMacchinaVisuale(macchina) === 'Al lavoro';
+              const tinta = macchina.stato === 'online' ? 0xf2f6ff : 0x8a93a6;
+              path.color.setHex(inLavoro ? 0xdceBff : 0xb3c1d8);
+              path.opacity = inLavoro ? 0.34 : 0.13;
+              orbita.color.setHex(tinta); orbita.opacity = macchina.id === null ? 0.25 : 0.7;
+              luce.color.setHex(tinta); luce.opacity = macchina.id === null ? 0.3 : 0.8;
+            });
+          }
+          if (eventiVisti === dati.eventi) return;
+          const precedenti = idVisti;
+          eventiVisti = dati.eventi;
+          idVisti = new Set(eventiVisti.map((event) => event.id));
+          if (ridotto) return;
+          for (const evento of eventiVisti) {
+            if (precedenti.has(evento.id) || !['task_started', 'task_completed', 'task_failed'].includes(evento.event_type)) continue;
+            const eta = Date.now() - Date.parse(evento.timestamp);
+            if (!Number.isFinite(eta) || eta > 30_000) continue;
+            const task = dati.task.find((t) => t.id === evento.task_id);
+            const agenteId = evento.agent_id ?? task?.assigned_agent_id;
+            const pc = dati.machineData.findIndex((m) =>
+              (m.id !== null && m.id === evento.device_id) || m.agenti.some((a) => a.id === agenteId));
+            if (pc < 0) continue;
+            const progetto = dati.progetti.find((p) => p.id === (evento.project_id ?? task?.project_id));
+            const utente = evento.user_id ?? dati.machineData[pc].agenti.find((a) => a.id === agenteId)?.user_id;
+            const zona = ZONE.findIndex((id) => dati.stanze.some((st) => st.attiva && st.id === id &&
+              (progetto?.stanza_id ? st.id === progetto.stanza_id : !!utente && st.responsabile === utente)));
+            if (zona < 0) continue;
+            const segnale = segnali[prossimoSegnale];
+            prossimoSegnale = (prossimoSegnale + 1) % segnali.length;
+            segnale.pc = pc; segnale.zona = zona; segnale.partenza = now;
+            segnale.mesh.material.color.copy(coloriZona[zona]);
+          }
+        };
 
         const rings: Points[] = [];
         for (const [radius, tilt, amount] of [[1.42, 0.38, 112], [1.62, -0.66, 136], [1.28, 1.04, 96]] as const) {
@@ -258,19 +318,22 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const starField = new THREE.Points(starGeometry, starMaterial);
         scene.add(starField);
 
+        let larghezza = 0; let altezza = 0;
         const size = () => {
           if (!host.current || !renderer) return;
           const w = host.current.clientWidth || window.innerWidth;
           const h = host.current.clientHeight || window.innerHeight;
+          larghezza = w; altezza = h;
           renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
           root.scale.setScalar(w < 600 ? 0.6 : w < 1100 ? 0.82 : w < 1400 ? 1 : 1.22); // telefono: cervello più piccolo, i numeri restano leggibili
         };
         size();
-        const observer = new ResizeObserver(size); observer.observe(host.current);
+        const observer = new ResizeObserver(() => { size(); ridisegna.current(); }); observer.observe(host.current);
         const rootEl = host.current.closest('.atlas-sfondo');
         rootEl?.setAttribute('data-three-ready', 'true');
         onReady?.();
-        let start = 0; let last = 0; let count = 0; let fpsStart = 0; let fpsLentoDa = 0;
+        let start = 0; let prossimoFrame = 0; let count = 0; let fpsStart = 0; let msLenti = 0;
+        let contestoPerso = false; let animando = false;
         let ultimoStato = ''; let cambiatoStato = 0;
         let yaw = 0; let pitch = 0; let zoom = 7.2;
         let drag: { x: number; y: number } | null = null;
@@ -284,45 +347,45 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           if (!free(event.target)) { drag = null; return; }
           yaw += (event.clientX - drag.x) * 0.006; pitch = Math.max(-0.75, Math.min(0.75, pitch + (event.clientY - drag.y) * 0.004));
           drag = { x: event.clientX, y: event.clientY };
-          if (ridottoRef.current) ridisegna.current();
+          if (!animando) ridisegna.current();
         };
         const up = () => { drag = null; };
         const wheel = (event: WheelEvent) => {
           if (!free(event.target)) return;
           zoom = Math.max(4.8, Math.min(10, zoom * Math.exp(event.deltaY * 0.001)));
-          if (ridottoRef.current) ridisegna.current();
+          if (!animando) ridisegna.current();
         };
         const key = (event: KeyboardEvent) => {
-          if (event.key === 'Escape') { yaw = 0; pitch = 0; zoom = 7.2; if (ridottoRef.current) ridisegna.current(); }
+          if (event.key === 'Escape') { yaw = 0; pitch = 0; zoom = 7.2; if (!animando) ridisegna.current(); }
         };
         window.addEventListener('pointerdown', down); window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
         window.addEventListener('wheel', wheel, { passive: true }); window.addEventListener('keydown', key);
 
-        const draw = (now: number) => {
-          frame = requestAnimationFrame(draw);
-          if (document.hidden || now - last < 33) return;
-          last = now; start ||= now; fpsStart ||= now; count++;
-          const t = (now - start) / 1000;
+        const render = (now: number, t: number, ridotto: boolean) => {
+          if (contestoPerso) return;
           const statoAttuale = statoRef.current;
           if (statoAttuale !== ultimoStato) { ultimoStato = statoAttuale; cambiatoStato = now; }
           const color = PALETTE[statoAttuale];
           coloreStato.setHex(color);
-          (shellPoints.material as PointsMaterial).opacity = statoAttuale === 'offline' ? 0.24 : 0.62;
+          shellPoints.material.opacity = statoAttuale === 'offline' ? 0.24 : 0.62;
           halo.visible = statoAttuale === 'approval' || statoAttuale === 'error';
           haloMaterial.color.setHex(color); haloMaterial.opacity = statoAttuale === 'error' ? 0.05 : 0.035;
           halo.scale.setScalar(1 + (statoAttuale === 'approval' ? Math.sin(t * 0.8) * 0.018 : 0));
           const busy = statoAttuale === 'thinking' || statoAttuale === 'working' || statoAttuale === 'listening' || statoAttuale === 'speaking';
-          const pulse = statoAttuale === 'completed' ? 0.055 * Math.max(0, 1 - (now - cambiatoStato) / 950) : 0;
+          const pulse = !ridotto && statoAttuale === 'completed' ? 0.055 * Math.max(0, 1 - (now - cambiatoStato) / 950) : 0;
           const breath = 1 + Math.sin(t * (busy ? 1.8 : 0.55)) * (busy ? 0.045 : 0.03) + pulse;
           neural.scale.setScalar(breath);
           // onde di attività che attraversano la corteccia (direzione che ruota) + lampo dopo un evento degli agenti
-          const lampo = Math.max(0, 1 - (Date.now() - ultimoEventoRef.current) / 4000);
-          zoneRef.current.forEach((n, k) => { attivitaZona[k] += ((n > 0 ? 1 : 0) - attivitaZona[k]) * 0.04; });
+          const lampo = ridotto ? 0 : Math.max(0, 1 - (Date.now() - ultimoEventoRef.current) / 4000);
+          zoneRef.current.forEach((attiva, k) => {
+            attivitaZona[k] += (Number(attiva) - attivitaZona[k]) * (ridotto ? 1 : 0.06);
+          });
           impulsi.uniforms.uAttZona.value.set(attivitaZona[0], attivitaZona[1], attivitaZona[2]);
           const ampiezza = statoAttuale === 'offline' ? 0 : (busy ? 1.1 : 0.5) + lampo * 1.6;
           const velocita = busy ? 3.2 : 1.2; const dx = Math.cos(t * 0.35); const dz = Math.sin(t * 0.35);
-          for (let i = 0; i < TOT; i++) {
+          for (let offset = 0; offset < puntiVisibili; offset++) {
+            const i = indiciPunti[offset];
             const fase = shellPositions[i * 3] * dx + shellPositions[i * 3 + 1] * 0.45 + shellPositions[i * 3 + 2] * dz;
             const onda = Math.max(0, Math.sin(fase * 5 - t * velocita)) ** 4;
             const v = luciBase[i * 3] * (0.55 + ampiezza * onda); const k = zona[i] - 1; const a = k >= 0 ? attivitaZona[k] : 0;
@@ -334,82 +397,114 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           shell.attributes.color.needsUpdate = true;
           impulsi.uniforms.uTime.value = t; impulsi.uniforms.uColore.value.setHex(color);
           impulsi.uniforms.uAttivita.value += ((statoAttuale === 'offline' ? 0 : busy ? 1 : 0.3) - impulsi.uniforms.uAttivita.value) * 0.05;
-          neural.rotation.y = t * Math.PI * 2 / 90;
+          neural.rotation.y = Math.sin(t / 13) * 0.32;
           neural.rotation.x = pitch + Math.sin(t / 13) * 0.06;
           neural.rotation.z = yaw + Math.sin(t / 17) * 0.025;
           rings.forEach((ring, i) => {
             ring.rotation.z = t * (i === 1 ? -0.022 : 0.016);
-            if (statoAttuale === 'listening') ring.scale.setScalar(1 + Math.sin(t * 4 + i) * 0.025);
-          });
-          activeMarkers.forEach(({ mesh, curve, phase, beganAt, direction }) => {
-            if (direction === 'hold') {
-              const punto = puntoPercorso3D(curve, 1); mesh.position.set(punto.x, punto.y, punto.z);
-            } else if (direction === 'back') {
-              const age = Math.max(0, Math.min(1, (Date.now() - (beganAt ?? Date.now())) / 1800));
-              const punto = puntoPercorso3D(curve, 1 - age); mesh.position.set(punto.x, punto.y, punto.z);
-            } else if (beganAt !== null) {
-              const progress = Math.max(0, Math.min(1, (Date.now() - beganAt) / 2800));
-              const punto = puntoPercorso3D(curve, progress); mesh.position.set(punto.x, punto.y, punto.z);
-            } else {
-              const base = puntoPercorso3D(curve, 1);
-              base.x += Math.cos(t * 0.32 + phase * Math.PI * 2) * 0.16;
-              base.y += Math.sin(t * 0.32 + phase * Math.PI * 2) * 0.12;
-              mesh.position.set(base.x, base.y, base.z);
-            }
+            ring.scale.setScalar(statoAttuale === 'listening' ? 1 + Math.sin(t * 4 + i) * 0.025 : 1);
           });
           machineGroup.rotation.y = Math.sin(t / 19) * 0.025;
           starField.rotation.z = t * Math.PI * 2 / 450;
           starMaterial.uniforms.uTime.value = t;
           const shiftX = pannelloRef.current ? 0.52 : 0;
           const shiftY = pannelloRef.current && innerWidth < 600 ? -0.82 : 0;
-          camera.position.x += (shiftX + pointerX * 0.036 - camera.position.x) * 0.025;
-          camera.position.y += (shiftY - pointerY * 0.036 - camera.position.y) * 0.025;
-          camera.position.z += (zoom - camera.position.z) * 0.08;
-          renderer?.render(scene, camera);
-          if (now - fpsStart >= 1000) {
-            const fps = Math.round(count * 1000 / (now - fpsStart));
-            rootEl?.setAttribute('data-atlas-fps', String(fps));
-            if (fps < 24) fpsLentoDa ||= now; else fpsLentoDa = 0;
-            if (fpsLentoDa && now - fpsLentoDa > 2000 && starGeometry.drawRange.count > 280) {
-              starGeometry.setDrawRange(0, 280); rootEl?.setAttribute('data-atlas-polvere', '280'); fpsLentoDa = 0;
+          camera.position.x += (shiftX + pointerX * 0.036 - camera.position.x) * (ridotto ? 1 : 0.025);
+          camera.position.y += (shiftY - pointerY * 0.036 - camera.position.y) * (ridotto ? 1 : 0.025);
+          camera.position.z += (zoom - camera.position.z) * (ridotto ? 1 : 0.08);
+          camera.updateMatrixWorld();
+          neural.updateWorldMatrix(true, false);
+          ancoreZona.forEach((ancora, i) => {
+            const bottone = bottoniZone.current[i];
+            if (!bottone || pannelloRef.current) return;
+            posizione.copy(ancora).applyMatrix4(neural.matrixWorld).project(camera);
+            if (Math.abs(posizione.x) >= 0.89 || Math.abs(posizione.y) >= 0.8) {
+              bottone.style.visibility = 'hidden';
+              return;
             }
-            count = 0; fpsStart = now;
+            bottone.style.visibility = 'visible';
+            const x = (1 + posizione.x) * larghezza / 2;
+            const y = (1 - posizione.y) * altezza / 2;
+            bottone.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0) translate(-50%, -50%)';
+          });
+
+          aggiornaPC(now, ridotto);
+          machineGroup.updateMatrixWorld();
+          for (const { mesh, pc, zona, partenza } of segnali) {
+            const u = (now - partenza) / DURATA_IMPULSO;
+            mesh.visible = !ridotto && u >= 0 && u < 1;
+            if (!mesh.visible) continue;
+            const inizio = machineGroup.localToWorld(posizione.copy(machinePositions[pc]));
+            const fine = arrivo.copy(ancoreZona[zona]).applyMatrix4(neural.matrixWorld);
+            const controllo = { x: inizio.x * 0.45, y: inizio.y * 0.45 + 0.24, z: 0.9 };
+            const punto = puntoPercorso3D({ inizio, controllo, fine }, u);
+            mesh.position.set(punto.x, punto.y, punto.z);
+            mesh.material.opacity = Math.min(1, u * 10, (1 - u) * 7);
           }
+          renderer?.render(scene, camera);
+        };
+        const draw = (now: number) => {
+          frame = requestAnimationFrame(draw);
+          if (now + 1 < prossimoFrame) return;
+          prossimoFrame = Math.max(prossimoFrame + INTERVALLO_FRAME, now + 1);
+          start ||= now; fpsStart ||= now;
+          render(now, (now - start) / 1000, false);
+          const durata = now - fpsStart;
+          if (durata < 1000) { count++; return; }
+          const fps = count * 1000 / durata;
+          rootEl?.setAttribute('data-atlas-fps', String(Math.round(fps)));
+          msLenti = fps < 24 ? msLenti + durata : 0;
+          if (msLenti >= 2000 && livelloQualita < 2) {
+            livelloQualita++;
+            msLenti = 0;
+            const divisore = livelloQualita === 1 ? 2 : 4;
+            puntiVisibili = Math.ceil(TOT / divisore);
+            const sinapsiVisibili = Math.ceil(lungo.length / (2 * divisore));
+            shell.setDrawRange(0, puntiVisibili);
+            filamentGeometry.setDrawRange(0, sinapsiVisibili * 2);
+            starGeometry.setDrawRange(0, 280);
+            renderer?.setPixelRatio(rapportoPixel * (livelloQualita === 1 ? 0.75 : 0.55));
+            rootEl?.setAttribute('data-atlas-polvere', '280');
+            rootEl?.setAttribute('data-atlas-punti', String(puntiVisibili));
+            rootEl?.setAttribute('data-atlas-sinapsi', String(sinapsiVisibili));
+          }
+          count = 1; fpsStart = now;
         };
         const drawStill = () => {
-          if (ridottoRef.current) {
-            neural.rotation.y = 0; neural.rotation.x = pitch; neural.rotation.z = yaw;
-            camera.position.x = (pannelloRef.current ? 0.52 : 0) + pointerX * 0.036;
-            camera.position.y = (pannelloRef.current && innerWidth < 600 ? -0.82 : 0) - pointerY * 0.036;
-            camera.position.z = zoom;
-          }
-          renderer?.render(scene, camera);
+          if (!animando && !document.hidden) render(performance.now(), 0, true);
         };
         ridisegna.current = drawStill;
         const visibility = () => {
-          if (document.hidden || ridottoRef.current) { cancelAnimationFrame(frame); drawStill(); }
-          else { last = 0; frame = requestAnimationFrame(draw); }
+          const vai = !contestoPerso && !document.hidden && !ridottoRef.current;
+          if (vai && !animando) {
+            animando = true; prossimoFrame = 0; fpsStart = 0; count = 0; msLenti = 0;
+            frame = requestAnimationFrame(draw);
+          } else if (!vai) {
+            animando = false; cancelAnimationFrame(frame);
+            rootEl?.setAttribute('data-atlas-fps', '0');
+            drawStill();
+          }
         };
-        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const changeMotion = () => { if (motion.matches) { cancelAnimationFrame(frame); drawStill(); } else if (!document.hidden) frame = requestAnimationFrame(draw); };
-        const contextLost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(frame); rootEl?.setAttribute('data-atlas-fps', '0'); fallback(); };
-        renderer?.domElement.addEventListener('webglcontextlost', contextLost);
-        document.addEventListener('visibilitychange', visibility); motion.addEventListener('change', changeMotion);
-        if (ridottoRef.current) drawStill(); else frame = requestAnimationFrame(draw);
+        const contextLost = (event: Event) => { event.preventDefault(); contestoPerso = true; visibility(); fallback(); };
+        renderer.domElement.addEventListener('webglcontextlost', contextLost);
+        aggiornaMoto.current = visibility;
+        document.addEventListener('visibilitychange', visibility);
+        visibility();
         stop = () => {
           cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility);
-          motion.removeEventListener('change', changeMotion); renderer?.domElement.removeEventListener('webglcontextlost', contextLost); window.removeEventListener('pointerdown', down);
+          renderer?.domElement.removeEventListener('webglcontextlost', contextLost); window.removeEventListener('pointerdown', down);
           window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', up); window.removeEventListener('wheel', wheel); window.removeEventListener('keydown', key);
           scene.traverse((object) => {
-            if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.LineSegments) {
+            if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.Line) {
               object.geometry.dispose();
               const material = object.material;
               if (Array.isArray(material)) material.forEach((item) => item.dispose()); else material.dispose();
             }
           });
           stella.dispose(); renderer?.dispose(); renderer?.domElement.remove();
-          materialiStato.current = []; haloRef.current = null; ridisegna.current = () => {};
+          ridisegna.current = () => {};
+          aggiornaMoto.current = () => {};
           rootEl?.setAttribute('data-three-ready', 'false');
         };
       } catch {
@@ -418,17 +513,22 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
     }).catch(fallback);
 
     return () => { chiuso = true; stop?.(); cancelAnimationFrame(frame); };
-  }, [machineData, onReady, onFallback]);
+  }, [onReady, onFallback]);
 
-  useEffect(() => {
-    for (const material of materialiStato.current) material.color.setHex(PALETTE[stato]);
-    if (haloRef.current) { haloRef.current.color.setHex(PALETTE[stato]); haloRef.current.opacity = stato === 'error' ? 0.09 : 0.07; }
-    ridisegna.current();
-  }, [stato]);
-  useEffect(() => { ridisegna.current(); }, [pannelloAperto]);
+  useEffect(() => { aggiornaMoto.current(); }, [ridotto]);
+  useEffect(() => { ridisegna.current(); }, [stato, pannelloAperto, machineData, eventi, stanze, onApriStanza]);
 
   return (
     <div className="three-brain" ref={host} data-stato={stato}>
+      {!pannelloAperto && onApriStanza && createPortal(<div className="brain-zones" role="group" aria-label="Stanze sulla corteccia">
+        {zone.map((st, i) => st && <button key={st.id} type="button" className="brain-zone"
+          ref={(el) => { bottoniZone.current[i] = el; }}
+          style={{ '--stanza': COLORI_ATLAS[ZONE[i]] } as CSSProperties} data-zona={st.id} data-attiva={zoneAttive[i]} aria-label={'Apri la stanza ' + st.nome}
+          onClick={() => onApriStanza?.(st.id)}>
+          <span className="brain-zone-punto" aria-hidden="true" />
+          <span className="brain-zone-nome" aria-hidden="true">{st.nome}</span>
+        </button>)}
+      </div>, document.body)}
       <div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {
           const posizione = [{ left: '28%', top: '26%' }, { left: '72%', top: '26%' }, { left: '50%', top: '77%' }][i];
