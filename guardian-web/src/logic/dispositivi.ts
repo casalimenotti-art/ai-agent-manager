@@ -1,16 +1,15 @@
 // Pannello Dispositivi: logica pura (validazione, online/offline, codice dispositivo e suo hash).
 // Nel database va solo l'hash sha256 del codice (devices.token_hash), come fa il Guardian classico.
 import { ErroreDati, controllaTesto } from '../data/source';
+import { ONLINE_SECONDI } from './status';
 
-export const ONLINE_MINUTI = 5;
-
-/** Online se l'ultimo segnale ha meno di 5 minuti. Senza segnale (o data non valida) è offline. */
+/** Online se l'ultimo segnale ha meno di ONLINE_SECONDI (2 minuti, come il resto della dashboard). Senza segnale (o data non valida) è offline. */
 export function pcOnline(lastSeen: string | null | undefined, ora: number = Date.now()): boolean {
   if (!lastSeen) return false;
   const t = Date.parse(lastSeen);
   if (Number.isNaN(t)) return false;
   const eta = ora - t;
-  return eta >= -60_000 && eta < ONLINE_MINUTI * 60_000; // tolleranza di 1 minuto per orologi non allineati
+  return eta >= -60_000 && eta <= ONLINE_SECONDI * 1000; // tolleranza di 1 minuto per orologi non allineati
 }
 
 /** Nome del PC: obbligatorio, 2-80 caratteri, senza a capo, senza segreti. */

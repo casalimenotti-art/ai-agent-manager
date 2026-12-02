@@ -21,7 +21,7 @@ Tre passi. Serve un account amministratore in Guardian HQ e Python sul PC da col
 ## 3. Avvia il bridge
 
 Doppio clic su `bridge/avvia-bridge.bat`. Lascia la finestra aperta: dopo pochi istanti il PC compare nel pannello **Dispositivi** come **online**
-(online = ultimo segnale ricevuto meno di 5 minuti fa).
+(online = ultimo segnale ricevuto meno di 2 minuti fa; il bridge lo manda ogni 30 secondi).
 
 ## Per revocare un PC
 

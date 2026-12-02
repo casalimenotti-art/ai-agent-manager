@@ -383,3 +383,24 @@ table.data th { color: var(--text-3); font-weight: 600; font-size: var(--fs-xs);
 section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
 @media (max-width: 1100px) { .parete { grid-template-columns: 1fr; grid-template-areas: "nucleo" "stanze" "azioni" "attivita" "piede"; padding: 56px 16px 24px; }
   .parete-nucleo { flex-direction: column; text-align: center; } .parete-numeri { justify-content: center; } .parete-stato { margin-inline: auto; } }
+
+/* Squadra adesso: PC della squadra in tempo reale */
+.squadra { grid-column: 1 / -1; }
+.squadra-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.squadra-riga { display: grid; grid-template-columns: auto minmax(0, 12rem) minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3);
+  padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface-2); }
+.squadra-riga.offline { opacity: 0.75; border-style: dashed; }
+.squadra-riga .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); }
+.squadra-riga .dot.online { background: var(--ok); }
+.squadra-riga .dot.working { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulse 2s infinite var(--ease); }
+.squadra-riga .dot.error { background: var(--crit); }
+.squadra-chi { display: flex; flex-direction: column; min-width: 0; }
+.squadra-chi b, .squadra-cosa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.squadra-quando { font-size: 11px; font-variant-numeric: tabular-nums; min-width: 6ch; text-align: right; }
+.squadra-sintesi { margin: var(--s-3) 0 0; font-size: 13px; color: var(--text-2); }
+@media (max-width: 640px) {
+  .squadra-riga { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .squadra-cosa { grid-column: 2 / -1; grid-row: 2; white-space: normal; }
+  .squadra-quando { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .squadra-riga .dot.working { animation: none; } }

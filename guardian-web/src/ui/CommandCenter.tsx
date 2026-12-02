@@ -8,6 +8,7 @@ import { fa, statoAgente, statoDispositivo } from '../logic/status';
 import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
 import { GuardianCore } from './GuardianCore';
+import { SquadraAdesso } from './Squadra';
 import { Glitch, Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './kit';
 import { OrbitaStanze, VistaStanza } from './Stanze';
 import { useVoce } from './voce';
@@ -62,7 +63,7 @@ export function CommandCenter() {
           </div>
           <div className="stellar-status" aria-label="Stato dei collegamenti">
             <button type="button" onClick={() => apri({ p: 'email' })}>Email non collegata</button>
-            <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.slice(0, 3).filter((d) => statoDispositivo(d) === 'online').length}/3` : '—/3'}</button>
+            <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${snap.devices.length}` : '—'}</button>
           </div>
           {errore && <p className="err" role="alert">{errore}</p>}
           <div className="kpis tendina stellar-kpis" id="numeri-centro">
@@ -82,6 +83,8 @@ export function CommandCenter() {
           </div>
         </div>
       </section>
+
+      <SquadraAdesso />
 
       {dettagli && <aside className="dettagli-centro" id="dettagli-centro" aria-labelledby="titolo-dettagli">
       <h2 id="titolo-dettagli" className="details-heading">Dettagli del Centro</h2>

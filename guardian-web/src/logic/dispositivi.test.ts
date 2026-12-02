@@ -3,7 +3,8 @@ import { erroreNomePc, hashCodice, nuovoCodice, pcOnline, validaNomePc } from '.
 
 const ORA = Date.parse('2026-11-28T12:00:00Z');
 describe('pcOnline', () => {
-  it('online sotto i 5 minuti', () => expect(pcOnline('2026-11-28T11:56:00Z', ORA)).toBe(true));
+  it('online entro i 2 minuti', () => expect(pcOnline('2026-11-28T11:58:00Z', ORA)).toBe(true));
+  it('offline dopo 2 minuti di silenzio (PC spento o bridge chiuso)', () => expect(pcOnline('2026-11-28T11:57:59Z', ORA)).toBe(false));
   it('offline a 5 minuti o più', () => { expect(pcOnline('2026-11-28T11:55:00Z', ORA)).toBe(false); expect(pcOnline('2026-11-28T10:00:00Z', ORA)).toBe(false); });
   it('offline senza segnale o con data non valida', () => { expect(pcOnline(null, ORA)).toBe(false); expect(pcOnline('boh', ORA)).toBe(false); });
 });
