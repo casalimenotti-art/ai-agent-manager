@@ -2,6 +2,8 @@
 import { Activity, Bell, Bot, Building2, Cpu, GitBranchPlus, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cervelloOnline, fa, statoAgente, statoDispositivo } from '../../logic/status';
+import { eventiImportanti } from '../../logic/rumore';
+import { squadre } from '../../logic/squadre';
 import { leggiPreferenze, salvaPreferenze, useG, type Pannello, type Preferenze } from '../../state';
 import { TASK_TERMINALI, type AgentLog, type Severita } from '../../types';
 import { Gravita, Scheletro, StatoAgente, StatoTask, Vuoto } from '../kit';
@@ -14,6 +16,15 @@ export function AgentiPanel() {
   const { snap, apri } = useG();
   if (!snap) return <Scheletro />;
   return (<>
+    <h3 className="section-title" style={{ margin: 0 }}>Squadre</h3>
+    <p className="dim" style={{ fontSize: 12, margin: 0 }}>Ruoli di lavoro: ogni richiesta va alla squadra giusta, e la squadra usa i motori liberi dei PC.</p>
+    <ul className="squadre-griglia">{squadre(snap).map((s) => (
+      <li key={s.categoria} className={`squadra-card${s.inCorso ? ' attiva' : ''}`}>
+        <b>{s.nome}</b>
+        <span className="dim">{s.attivi ? `${s.attivi} ${s.attivi === 1 ? 'lavoro aperto' : 'lavori aperti'}${s.inCorso ? `, ${s.inCorso} in corso` : ''}` : 'nessun lavoro aperto'}</span>
+        <span className="squadra-chi-copre">{s.pronti.length ? `Pronti: ${s.pronti.join(', ')}` : 'Nessun motore acceso'}</span>
+      </li>))}</ul>
+    <h3 className="section-title" style={{ margin: '8px 0 0' }}>Motori collegati</h3>
     <p className="note">Lo stato arriva solo da eventi reali (hook di Claude Code, notify di Codex) inviati dal Guardian Bridge.
       Un PC acceso non rende «online» il suo agente: senza segnali da 180 s lo stato è «sconosciuto».</p>
     {snap.agents.length === 0 ? <Vuoto icona={Bot}>Nessun agente. Sul PC: GUARDIAN_CLAUDE_AGENT_ID o GUARDIAN_CODEX_AGENT_ID in bridge/.env, poi «guardian_bridge.py run».</Vuoto> :
@@ -139,15 +150,19 @@ export function NotifichePanel() {
 export function AttivitaPanel() {
   const { snap } = useG();
   const [sev, setSev] = useState<'' | Severita>(''); const [tipo, setTipo] = useState(''); const [ag, setAg] = useState('');
+  const [tutti, setTutti] = useState(false);
   if (!snap) return <Scheletro />;
-  const tipi = [...new Set(snap.events.map((e) => e.event_type))].sort();
-  const lista = snap.events.filter((e) => (!sev || e.severity === sev) && (!tipo || e.event_type === tipo) && (!ag || e.agent_id === ag));
+  const base = tutti ? snap.events : eventiImportanti(snap.events);
+  const tipi = [...new Set(base.map((e) => e.event_type))].sort();
+  const lista = base.filter((e) => (!sev || e.severity === sev) && (!tipo || e.event_type === tipo) && (!ag || e.agent_id === ag));
   return (<>
     <div className="row">
       <select className="input" style={{ maxWidth: 160 }} value={sev} onChange={(e) => setSev(e.target.value as Severita | '')} aria-label="Gravità">
         <option value="">Tutte le gravità</option><option value="info">info</option><option value="warning">attenzione</option><option value="error">errore</option><option value="critical">critico</option></select>
       <select className="input" style={{ maxWidth: 200 }} value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Tutti i tipi</option>{tipi.map((t) => <option key={t}>{t}</option>)}</select>
       <select className="input" style={{ maxWidth: 200 }} value={ag} onChange={(e) => setAg(e.target.value)} aria-label="Agente"><option value="">Tutti gli agenti</option>{snap.agents.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}</select>
+      <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={tutti} onChange={(e) => setTutti(e.target.checked)} />
+        Mostra anche i cambi di stato automatici</label>
     </div>
     <p className="dim" style={{ fontSize: 12, margin: 0 }}>Ultimi {snap.events.length} eventi reali. I log dettagliati di ogni agente sono nel suo pannello.</p>
     {lista.length === 0 ? <Vuoto icona={Activity}>Nessun evento con questi filtri.</Vuoto> : <div className="list">{lista.map((e) => (
@@ -201,7 +216,7 @@ export function StatistichePanel() {
     </section>
     <section className="stats-recent" aria-labelledby="stats-attivita-titolo">
       <h3 id="stats-attivita-titolo">Attività recente</h3>
-      {snap.events.length === 0 ? <p>Nessuna attività registrata.</p> : <ul>{snap.events.slice(0, 8).map((evento) => <li key={evento.id}>
+      {snap.events.length === 0 ? <p>Nessuna attività registrata.</p> : <ul>{eventiImportanti(snap.events).slice(0, 8).map((evento) => <li key={evento.id}>
         <span>{evento.message}</span><time>{fa(evento.timestamp)}</time>
       </li>)}</ul>}
     </section>

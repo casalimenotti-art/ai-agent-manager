@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { statoNucleo, testoStato } from '../logic/guardian';
 import { agentiAlLavoro, completatiOggi, errori24h } from '../logic/metrics';
 import { report } from '../logic/report';
+import { eventiImportanti } from '../logic/rumore';
 import { fa, statoAgente, statoDispositivo } from '../logic/status';
 import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
@@ -62,7 +63,6 @@ export function CommandCenter() {
               <Plus size={14} aria-hidden /> Nuovo lavoro</button>
           </div>
           <div className="stellar-status" aria-label="Stato dei collegamenti">
-            <button type="button" onClick={() => apri({ p: 'email' })}>Email non collegata</button>
             <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${snap.devices.length}` : '—'}</button>
           </div>
           {errore && <p className="err" role="alert">{errore}</p>}
@@ -72,7 +72,7 @@ export function CommandCenter() {
                 <div className="v"><Glitch valore={agentiAlLavoro(snap)}>{agentiAlLavoro(snap)}</Glitch><span className="dim" style={{ fontSize: '1rem' }}>/{snap.agents.length}</span></div>
                 <div className="l">Al lavoro</div><div className="f">dal bridge, ultimi 180 s</div></button>
               <button className="kpi" onClick={() => apri({ p: 'tasks', filtro: 'attivi' })}>
-                <div className="v"><Glitch valore={r!.conteggi.running}>{r!.conteggi.running}</Glitch></div><div className="l">In corso</div><div className="f">{r!.aperti} aperti in totale</div></button>
+                <div className="v"><Glitch valore={r!.conteggi.running}>{r!.conteggi.running}</Glitch></div><div className="l">Lavori in corso</div><div className="f">eseguiti ora da un agente · {r!.aperti} aperti</div></button>
               <button className="kpi" onClick={() => apri({ p: 'approvazioni' })}>
                 <div className="v" style={{ color: r!.approvazioni ? 'var(--warn)' : undefined }}><Glitch valore={r!.approvazioni}>{r!.approvazioni}</Glitch></div>
                 <div className="l">Da approvare</div><div className="f">decide una persona</div></button>
@@ -155,9 +155,9 @@ export function CommandCenter() {
 
       <Sezione titolo="Attività recente" icona={Activity} className="col-7"
         azione={<button className="btn ghost sm" onClick={() => apri({ p: 'attivita' })}>Timeline</button>}>
-        {!snap ? <Scheletro /> : snap.events.length === 0 ? <Vuoto icona={Activity}>Nessuna attività registrata.</Vuoto> : (
+        {!snap ? <Scheletro /> : eventiImportanti(snap.events).length === 0 ? <Vuoto icona={Activity}>Nessuna attività importante.</Vuoto> : (
           <div className="list">
-            {snap.events.slice(0, 6).map((e) => (
+            {eventiImportanti(snap.events).slice(0, 6).map((e) => (
               <div key={e.id} className="item static">
                 <div style={{ flex: 1 }}><div className="t" style={{ fontWeight: 500 }}>{e.message}</div>
                   <div className="s mono">{fa(e.timestamp)} · {e.event_type}{e.agent_name ? ` · ${e.agent_name}` : ''}</div></div>

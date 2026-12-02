@@ -26,14 +26,17 @@ import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, support
 
 
 function Header() {
-  const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source } = useG();
+  const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source, pensa } = useG();
   const nonLette = snap?.notifications.filter((n) => !n.read_at).length ?? 0;
   const salute = pingOk === false ? ['crit', 'Database non raggiungibile'] : pingOk ? ['ok', `Database ${Math.round(pingMs ?? 0)} ms`] : ['', 'Verifica…'];
   const aggiornamento = source.modo === 'demo' ? 'Dati locali' : diretta === 'live' ? 'Live' : `Polling 20 s${caricato ? ` · ${fa(new Date(caricato).toISOString())}` : ''}`;
   return (
     <header className="header">
-      <div className="brand"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden><circle cx="16" cy="16" r="11" fill="none" stroke="#F2F6FF" strokeWidth="2" />
-        <circle cx="16" cy="16" r="4" fill="#F2F6FF" /></svg>Guardian <small className="hide-sm">NEXO Command Center</small></div>
+      <div className={`brand${pensa ? ' pensa' : ''}`}><svg className="brand-logo" width="22" height="22" viewBox="0 0 32 32" aria-hidden>
+        <circle className="onda" cx="16" cy="16" r="11" /><circle className="onda o2" cx="16" cy="16" r="11" />
+        <circle cx="16" cy="16" r="11" fill="none" stroke="#F2F6FF" strokeWidth="2" />
+        <circle className="nucleo-logo" cx="16" cy="16" r="4" fill="#F2F6FF" /></svg>Guardian <small className="hide-sm">NEXO Command Center</small>
+        {pensa && <span className="sr-only" role="status">Guardian sta pensando</span>}</div>
       <span className="spacer" />
       <button className={`header-status ${salute[0]}`} onClick={() => apri({ p: 'salute' })}
         aria-label={`${salute[1]}; ${aggiornamento}`} title={`${salute[1]} · ${aggiornamento}${pingAl ? ` · controllato ${fa(new Date(pingAl).toISOString())}` : ''}`}>

@@ -3,7 +3,7 @@ import type { Agent, Device, Task, User } from '../types';
 import { AGENTI_AL_LAVORO, etaSecondi, fa, statoAgente, statoDispositivo } from './status';
 
 export type StatoPc = 'al_lavoro' | 'libero' | 'limite' | 'errore' | 'offline';
-export interface RigaPc { id: number; nome: string; persona: string; stato: StatoPc; task?: string; ultimo: string }
+export interface RigaPc { id: number; nome: string; persona: string; utente: string; stato: StatoPc; task?: string; ultimo: string }
 
 export function squadra(d: { devices: Device[]; agents: Agent[]; tasks: Task[]; users: User[] }, ora: number = Date.now()): RigaPc[] {
   return d.devices.map((pc) => {
@@ -13,7 +13,7 @@ export function squadra(d: { devices: Device[]; agents: Agent[]; tasks: Task[]; 
     const task = d.tasks.find((t) => t.id === idTask);
     const stato: StatoPc = s === 'offline' ? 'offline' : s === 'limite' ? 'limite' : s === 'errore' ? 'errore'
       : lavora.length || s === 'occupato' ? 'al_lavoro' : 'libero';
-    return { id: pc.id, nome: pc.nome, persona: d.users.find((u) => u.id === pc.user_id)?.nome ?? pc.user_id, stato,
+    return { id: pc.id, nome: pc.nome, utente: pc.user_id, persona: d.users.find((u) => u.id === pc.user_id)?.nome ?? pc.user_id, stato,
       task: stato === 'al_lavoro' && task ? `#${task.id} ${task.titolo}` : undefined, ultimo: segnale(pc.last_seen, ora) };
   });
 }

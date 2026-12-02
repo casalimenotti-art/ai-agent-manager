@@ -404,3 +404,21 @@ section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
   .squadra-quando { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .squadra-riga .dot.working { animation: none; } }
+
+/* Logo: onde rosa quando Guardian pensa, fermo a riposo */
+.brand-logo { overflow: visible; }
+.brand-logo .onda { fill: none; stroke: var(--pink); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.brand-logo .nucleo-logo { transform-box: fill-box; transform-origin: center; transition: fill 200ms var(--ease); }
+.brand.pensa .brand-logo .onda { animation: onda-logo 1.6s var(--ease) infinite; }
+.brand.pensa .brand-logo .onda.o2 { animation-delay: 0.8s; }
+.brand.pensa .brand-logo .nucleo-logo { fill: var(--pink); animation: battito-logo 0.8s ease-in-out infinite alternate; }
+@keyframes onda-logo { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes battito-logo { from { transform: scale(0.85); } to { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .brand.pensa .brand-logo .onda, .brand.pensa .brand-logo .nucleo-logo { animation: none; } .brand.pensa .brand-logo .onda { opacity: 0.6; } }
+
+/* Squadre nel pannello Agenti */
+.squadre-griglia { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.squadra-card { display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface-2); font-size: 13px; min-width: 0; }
+.squadra-card.attiva { border-color: var(--pink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pink) 35%, transparent); }
+.squadra-chi-copre { color: var(--text-2); overflow-wrap: anywhere; }
+.squadra-guarda { color: var(--accent); }

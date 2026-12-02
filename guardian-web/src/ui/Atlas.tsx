@@ -389,7 +389,7 @@ export default function Atlas() {
         eventi={snap?.events} stanze={snap?.stanze} progetti={snap?.projects} task={snap?.tasks} pannelloAperto={!!pannello || dettagliAperti} onReady={trePronto} onFallback={treFallback}
         onApriDispositivi={apriDispositivi} onApriAgente={apriAgente} onApriStanza={threeReady && !nascondi && !stanza ? apriStanza : undefined} />
       <p className="sr-only" role="status">{`Atlas di Guardian, in 3D. ${testo} I puntini tenui sullo sfondo sono solo decorativi.`}</p>
-      {!nascondi && createPortal(
+      {!nascondi && stanzaZoom && createPortal( // vista principale minimal: i filtri compaiono solo dentro una stanza
         <div className="atlas-controlli">
           <button type="button" aria-expanded={filtriAperti} aria-controls="gruppo-filtri-atlas" onClick={() => setFiltriAperti((x) => !x)}>Filtri</button>
           {filtriAperti && <div className="atlas-filtri" id="gruppo-filtri-atlas" role="group" aria-label="Filtri dell'Atlas">

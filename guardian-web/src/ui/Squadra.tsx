@@ -10,7 +10,8 @@ const ETICHETTA: Record<StatoPc, [string, string]> = {
 };
 
 export function SquadraAdesso() {
-  const { snap, apri, toast } = useG();
+  const { snap, apri, toast, presenti } = useG();
+  const guarda = new Set(presenti.map((p) => p.id));
   const [ora, setOra] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setOra(Date.now()), 5000); return () => clearInterval(t); }, []);
   const righe = useMemo(() => (snap ? squadra(snap, ora) : []), [snap, ora]);
@@ -31,7 +32,7 @@ export function SquadraAdesso() {
             return (
               <li key={r.id} className={`squadra-riga ${r.stato}`}>
                 <span className={`dot ${r.stato === 'offline' ? 'offline' : r.stato === 'al_lavoro' ? 'working' : r.stato === 'libero' ? 'online' : 'error'}`} aria-hidden />
-                <span className="squadra-chi"><b translate="no">{r.nome}</b><span className="dim">{r.persona}</span></span>
+                <span className="squadra-chi"><b translate="no">{r.nome}</b><span className="dim">{r.persona}{guarda.has(r.utente) && <span className="squadra-guarda"> · sta guardando la dashboard</span>}</span></span>
                 <span className="squadra-cosa">{r.task ?? (r.stato === 'offline' ? `ultimo segnale ${r.ultimo}` : 'pronto a ricevere lavoro')}</span>
                 <span className={`pill ${c}`}>{testo}</span>
                 <span className="dim squadra-quando">{r.ultimo}</span>
