@@ -5,6 +5,9 @@ import type { StatoNucleo } from '../logic/guardian';
 import { macchinePerScena, puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
 import type { ActivityEvent, Agent, Device, Project, Stanza, Task } from '../types';
 import { COLORI_ATLAS } from '../logic/atlas';
+import { scenaOrbite } from '../logic/orbite';
+import type { AgentLog } from '../types';
+import { creaOrbite } from './orbite3d';
 
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
 
@@ -29,9 +32,9 @@ const PALETTE: Record<StatoNucleo, number> = {
 };
 
 /** Cervello Three.js caricato solo quando Atlas è già visibile; il Canvas 2D resta il fallback. */
-export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = [], eventi = [], stanze = [], progetti = [], task = [], pannelloAperto = false,
+export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = [], eventi = [], stanze = [], progetti = [], task = [], logs = [], pannelloAperto = false,
   onReady, onFallback, onApriDispositivi, onApriAgente, onApriStanza }: {
-  stato: StatoNucleo; ridotto?: boolean; dispositivi?: Device[]; agenti?: Agent[]; eventi?: ActivityEvent[]; stanze?: Stanza[]; progetti?: Project[]; task?: Task[]; pannelloAperto?: boolean;
+  stato: StatoNucleo; ridotto?: boolean; dispositivi?: Device[]; agenti?: Agent[]; eventi?: ActivityEvent[]; stanze?: Stanza[]; progetti?: Project[]; task?: Task[]; logs?: AgentLog[]; pannelloAperto?: boolean;
   onReady?: () => void; onFallback?: () => void; onApriDispositivi?: (id: number | null) => void; onApriAgente?: (id: string) => void;
   onApriStanza?: (id: string) => void;
 }) {
@@ -43,8 +46,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
   const ridisegna = useRef<() => void>(() => {});
   const bottoniZone = useRef<(HTMLButtonElement | null)[]>([]);
   const machineData = useMemo(() => macchinePerScena(dispositivi, agenti), [dispositivi, agenti]);
-  const datiRef = useRef({ machineData, eventi, stanze, progetti, task });
-  datiRef.current = { machineData, eventi, stanze, progetti, task };
+  const datiRef = useRef({ machineData, eventi, stanze, progetti, task, agenti, logs });
+  datiRef.current = { machineData, eventi, stanze, progetti, task, agenti, logs };
   const ultimoEventoRef = useRef(0);
   ultimoEventoRef.current = eventi.reduce((m, e) => Math.max(m, Date.parse(e.timestamp) || 0), 0);
   const zone = ZONE.map((id) => stanze.find((st) => st.id === id && st.attiva));
@@ -89,41 +92,39 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending,
         }));
         neural.add(inner);
+        const orbite3d = creaOrbite(THREE, root); // pianeti degli strumenti e navicelle degli agenti
+        let orbite = scenaOrbite({ agents: [], logs: [], events: [] }); let orbiteCalcolate = -1e9;
+        const fuoco = new THREE.Vector3(); const raggio = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let clicDa: { x: number; y: number } | null = null;
 
-        // cervello anatomico a punti: emisferi con circonvoluzioni, scissura, lobi temporali, cervelletto, tronco e neuroni interni
         const piccolo = innerWidth < 600;
         const N = piccolo ? 3200 : 7600; const NC = piccolo ? 520 : 1100; const NI = piccolo ? 500 : 1300; const NT = piccolo ? 120 : 260;
         const TOT = N + NC + NI + NT;
         const shellPositions = new Float32Array(TOT * 3); const luci = new Float32Array(TOT * 3);
         let seme = 7; const rnd = () => { seme = (seme * 16807) % 2147483647; return seme / 2147483647; };
         const cresta = (v: number) => 1 - Math.abs(Math.sin(v)); // pieghe nette come i giri cerebrali
+        // nucleo astratto: sfera di energia a bande (scelta del titolare), anelli di particelle, nucleo interno e getti ai poli
         for (let i = 0; i < N; i++) {
           const y = 1 - (2 * (i + 0.5)) / N; const r = Math.sqrt(1 - y * y); const t = i * 2.399963;
-          let x = Math.cos(t) * r; const z = Math.sin(t) * r;
-          const giri = 0.055 * cresta(x * 7.5 + Math.sin(z * 3.1) * 1.6 + y * 2.2) + 0.035 * cresta(z * 11 - y * 6.5 + Math.cos(x * 4) * 1.2)
-            + 0.02 * cresta((x + y + z) * 17) + 0.025 * rnd();
-          let raggio = 0.84 + giri;
-          if (Math.abs(x) < 0.14 && y > -0.25) raggio -= 0.09 * (1 - Math.abs(x) / 0.14); // scissura longitudinale
-          const temporale = y < 0.05 && Math.abs(x) > 0.45 ? 0.1 * (0.05 - y) * Math.abs(x) : 0; // lobi temporali più bassi e larghi
-          x += Math.sign(x || 1) * 0.06;
-          shellPositions.set([x * 1.16 * raggio * (1 + temporale), y * 0.84 * raggio - 0.02 - temporale * 0.4, z * 1.06 * raggio + (y > 0.2 ? 0.04 : 0)], i * 3);
-          const l = 0.35 + 0.65 * giri / 0.135; luci.set([l, l, l], i * 3); // le creste dei giri brillano di più
+          const x = Math.cos(t) * r; const z = Math.sin(t) * r;
+          const bande = 0.06 * cresta(y * 9 + Math.sin(x * 3 + z * 2) * 1.4) + 0.035 * cresta((x - z) * 7 + y * 3) + 0.02 * rnd();
+          const raggio = 0.86 + bande;
+          shellPositions.set([x * raggio, y * raggio * 0.94, z * raggio], i * 3);
+          const l = 0.32 + 0.68 * bande / 0.115; luci.set([l, l, l], i * 3);
         }
-        for (let k = 0; k < NC; k++) { // cervelletto: dietro e sotto, a lamelle orizzontali fitte
-          const i = N + k; const u = rnd() * Math.PI * 2; const v = Math.acos(2 * rnd() - 1);
-          const lam = 0.9 + 0.1 * cresta(Math.cos(v) * 26);
-          shellPositions.set([Math.sin(v) * Math.cos(u) * 0.52 * lam, Math.cos(v) * 0.24 * lam - 0.66, Math.sin(v) * Math.sin(u) * 0.34 * lam - 0.62], i * 3);
-          const l = 0.3 + 0.5 * lam ** 8; luci.set([l, l, l], i * 3);
+        for (let k = 0; k < NC; k++) { // anello di energia inclinato attorno al nucleo
+          const i = N + k; const a = rnd() * Math.PI * 2; const rr = 1.16 + (rnd() - 0.5) * 0.08;
+          shellPositions.set([Math.cos(a) * rr, Math.sin(a) * rr * 0.18, Math.sin(a) * rr * 0.98], i * 3);
+          const l = 0.25 + 0.45 * rnd(); luci.set([l, l, l], i * 3);
         }
-        for (let k = 0; k < NI; k++) { // neuroni interni, deboli: danno profondità quando ruota
-          const i = N + NC + k; const u = rnd() * Math.PI * 2; const v = Math.acos(2 * rnd() - 1); const d = Math.cbrt(rnd()) * 0.72;
-          shellPositions.set([Math.sin(v) * Math.cos(u) * d * 1.1, Math.cos(v) * d * 0.78, Math.sin(v) * Math.sin(u) * d], i * 3);
-          const l = 0.12 + 0.25 * rnd(); luci.set([l, l, l], i * 3);
+        for (let k = 0; k < NI; k++) { // nucleo interno, denso al centro: dà profondità quando ruota
+          const i = N + NC + k; const u = rnd() * Math.PI * 2; const v = Math.acos(2 * rnd() - 1); const d = rnd() ** 2 * 0.62;
+          shellPositions.set([Math.sin(v) * Math.cos(u) * d, Math.cos(v) * d, Math.sin(v) * Math.sin(u) * d], i * 3);
+          const l = 0.2 + 0.4 * (1 - d); luci.set([l, l, l], i * 3);
         }
-        for (let k = 0; k < NT; k++) { // tronco encefalico
-          const i = N + NC + NI + k; const h = rnd(); const a = rnd() * Math.PI * 2; const rr = 0.13 - h * 0.04;
-          shellPositions.set([Math.cos(a) * rr, -0.45 - h * 0.62, Math.sin(a) * rr - 0.3 - h * 0.08], i * 3);
-          const l = 0.25 + 0.3 * rnd(); luci.set([l, l, l], i * 3);
+        for (let k = 0; k < NT; k++) { // getti di energia ai due poli
+          const i = N + NC + NI + k; const h = rnd(); const a = rnd() * Math.PI * 2; const rr = 0.07 * (1 - h); const s = k % 2 ? 1 : -1;
+          shellPositions.set([Math.cos(a) * rr, s * (0.9 + h * 0.55), Math.sin(a) * rr], i * 3);
+          const l = 0.45 * (1 - h) + 0.1; luci.set([l, l, l], i * 3);
         }
         const luciBase = luci.slice(); // le onde di attività modulano questa luminosità di partenza
         // zona di ogni punto: 1 frontale (Sviluppo), 2 temporale sinistro (Vendite), 3 temporale destro (Amministrazione)
@@ -443,7 +444,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         let drag: { x: number; y: number } | null = null;
         let pointerX = 0; let pointerY = 0;
         const free = (target: EventTarget | null) => !(target instanceof Element) || !target.closest('button,a,input,select,textarea,[role="dialog"],.dock,.rail,.header,.palette');
-        const down = (event: PointerEvent) => { if (event.button === 0 && free(event.target)) drag = { x: event.clientX, y: event.clientY }; };
+        const down = (event: PointerEvent) => { if (event.button === 0 && free(event.target)) { drag = { x: event.clientX, y: event.clientY }; clicDa = { ...drag }; } };
         const move = (event: PointerEvent) => {
           pointerX = (event.clientX / Math.max(1, innerWidth) - 0.5) * 2;
           pointerY = (event.clientY / Math.max(1, innerHeight) - 0.5) * 2;
@@ -453,14 +454,25 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           drag = { x: event.clientX, y: event.clientY };
           if (!animando) ridisegna.current();
         };
-        const up = () => { drag = null; };
+        const up = (event: PointerEvent) => {
+          drag = null;
+          // clic (senza trascinare) su un pianeta o una navicella: la telecamera ci vola sopra; Esc per tornare
+          if (clicDa && Math.hypot(event.clientX - clicDa.x, event.clientY - clicDa.y) < 5 && host.current) {
+            const r = host.current.getBoundingClientRect();
+            mouse.set(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1);
+            raggio.setFromCamera(mouse, camera);
+            const colpo = raggio.intersectObjects(orbite3d.cliccabili(), false)[0];
+            if (colpo) { colpo.object.getWorldPosition(fuoco); zoom = 4.6; if (!animando) ridisegna.current(); }
+          }
+          clicDa = null;
+        };
         const wheel = (event: WheelEvent) => {
           if (!free(event.target)) return;
           zoom = Math.max(4.8, Math.min(10, zoom * Math.exp(event.deltaY * 0.001)));
           if (!animando) ridisegna.current();
         };
         const key = (event: KeyboardEvent) => {
-          if (event.key === 'Escape') { yaw = 0; pitch = 0; zoom = 7.2; if (!animando) ridisegna.current(); }
+          if (event.key === 'Escape') { yaw = 0; pitch = 0; zoom = 7.2; fuoco.set(0, 0, 0); if (!animando) ridisegna.current(); }
         };
         window.addEventListener('pointerdown', down); window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -544,8 +556,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           }
           const shiftX = pannelloRef.current ? 0.52 : 0;
           const shiftY = pannelloRef.current && innerWidth < 600 ? -0.82 : 0;
-          camera.position.x += (shiftX + pointerX * 0.036 - camera.position.x) * (ridotto ? 1 : 0.025);
-          camera.position.y += (shiftY - pointerY * 0.036 - camera.position.y) * (ridotto ? 1 : 0.025);
+          camera.position.x += (shiftX + fuoco.x * 0.85 + pointerX * 0.036 - camera.position.x) * (ridotto ? 1 : 0.025);
+          camera.position.y += (shiftY + fuoco.y * 0.85 - pointerY * 0.036 - camera.position.y) * (ridotto ? 1 : 0.025);
           camera.position.z += (zoom - camera.position.z) * (ridotto ? 1 : 0.08);
           camera.updateMatrixWorld();
           neural.updateWorldMatrix(true, false);
@@ -576,6 +588,10 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             mesh.position.set(punto.x, punto.y, punto.z);
             mesh.material.opacity = Math.min(1, u * 10, (1 - u) * 7);
           }
+          if (now - orbiteCalcolate > 1000) { // la scena delle orbite si ricalcola una volta al secondo, non a ogni frame
+            const d = datiRef.current; orbite = scenaOrbite({ agents: d.agenti, logs: d.logs, events: d.eventi }); orbiteCalcolate = now;
+          }
+          orbite3d.anima(now, t, ridotto, orbite.pianeti, orbite.navicelle);
           renderer?.render(scene, camera);
         };
         const draw = (now: number) => {
@@ -626,7 +642,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         document.addEventListener('visibilitychange', visibility);
         visibility();
         stop = () => {
-          cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility);
+          cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); orbite3d.chiudi();
           renderer?.domElement.removeEventListener('webglcontextlost', contextLost); window.removeEventListener('pointerdown', down);
           window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', up); window.removeEventListener('wheel', wheel); window.removeEventListener('keydown', key);

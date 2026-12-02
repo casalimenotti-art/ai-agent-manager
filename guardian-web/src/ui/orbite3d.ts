@@ -1,0 +1,96 @@
+// Pianeti degli strumenti e navicelle degli agenti dentro la scena 3D di ThreeBrain. Pool fissi (8 + 12): nessuna allocazione per frame.
+import type * as THREE_NS from 'three';
+import type { Navicella, Pianeta, PianetaVivo } from '../logic/orbite';
+import { PIANETI } from '../logic/orbite';
+
+type T = typeof THREE_NS;
+const SIMBOLO: Record<Pianeta, string> = { web: 'www', codice: '</>', terminale: '>_', github: 'git', database: 'DB', whatsapp: 'WA', gmail: '@', calendar: '31' };
+const ORDINE: Pianeta[] = ['web', 'codice', 'terminale', 'github', 'database', 'whatsapp', 'gmail', 'calendar'];
+const R_PIANETI = 2.55, R_ORBITA = 1.45, SCIA = 14;
+
+/** Texture del pianeta: sfera scura col colore dell'app e il simbolo a linee neon. */
+function texture(THREE: T, id: Pianeta) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d')!; const col = PIANETI[id].colore;
+  const grad = g.createRadialGradient(48, 44, 8, 64, 64, 64); grad.addColorStop(0, col); grad.addColorStop(0.55, '#0b1020'); grad.addColorStop(1, '#05070d');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = col; g.globalAlpha = 0.5; g.lineWidth = 1.5;
+  for (let y = 22; y < 128; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); } // "paralleli" del pianeta
+  g.globalAlpha = 1; g.font = 'bold 30px ui-monospace, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = col; g.shadowBlur = 12; g.fillStyle = '#ffffff'; g.fillText(SIMBOLO[id], 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
+  const gruppo = new THREE.Group(); padre.add(gruppo);
+  const geoPianeta = new THREE.SphereGeometry(0.2, 24, 16); const geoAlone = new THREE.SphereGeometry(0.29, 20, 14);
+  const pianeti = new Map<Pianeta, { mesh: THREE_NS.Mesh; alone: THREE_NS.Mesh; mat: THREE_NS.MeshBasicMaterial; aloneMat: THREE_NS.MeshBasicMaterial;
+    nato: number; morto: number; pos: THREE_NS.Vector3 }>();
+  ORDINE.forEach((id, i) => {
+    const a = (i / ORDINE.length) * Math.PI * 2 + 0.4; // posto fisso per ogni pianeta: lo ritrovi sempre nello stesso punto
+    const pos = new THREE.Vector3(Math.cos(a) * R_PIANETI, Math.sin(a) * R_PIANETI * 0.55, Math.sin(a * 2) * 0.6);
+    const mat = new THREE.MeshBasicMaterial({ map: texture(THREE, id), transparent: true, opacity: 0 });
+    const aloneMat = new THREE.MeshBasicMaterial({ color: PIANETI[id].colore, transparent: true, opacity: 0, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const mesh = new THREE.Mesh(geoPianeta, mat); const alone = new THREE.Mesh(geoAlone, aloneMat);
+    mesh.position.copy(pos); alone.position.copy(pos); mesh.visible = alone.visible = false;
+    mesh.userData = { tipo: 'pianeta', id, nome: PIANETI[id].nome };
+    gruppo.add(mesh, alone); pianeti.set(id, { mesh, alone, mat, aloneMat, nato: -1, morto: -1, pos });
+  });
+
+  const geoNave = new THREE.ConeGeometry(0.045, 0.15, 8); geoNave.rotateX(Math.PI / 2); // punta in avanti (asse z)
+  const navi = Array.from({ length: 12 }, (_, i) => {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+    const mesh = new THREE.Mesh(geoNave, mat); mesh.visible = false;
+    const scia = new THREE.BufferGeometry(); scia.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SCIA * 3), 3));
+    const sciaMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
+    const linea = new THREE.Line(scia, sciaMat); linea.frustumCulled = false;
+    gruppo.add(mesh, linea);
+    return { mesh, mat, linea, sciaMat, fase: i * 0.83, pos: new THREE.Vector3(), prima: true, agentId: '' };
+  });
+  const meta = new THREE.Vector3(); const avanti = new THREE.Vector3();
+
+  /** Un frame: `now` in ms (performance), `t` in secondi. */
+  function anima(now: number, t: number, ridotto: boolean, vivi: PianetaVivo[], navicelle: Navicella[]) {
+    const presenti = new Map(vivi.map((p) => [p.id, p]));
+    for (const [id, p] of pianeti) {
+      const v = presenti.get(id);
+      if (v && !v.morente) { if (p.nato < 0) { p.nato = now; p.morto = -1; } }
+      else if (p.nato >= 0 && p.morto < 0) p.morto = now; // nasce, si usa, esplode
+      let scala = 0, opac = 0, alone = 0;
+      if (p.nato >= 0 && p.morto < 0) {
+        const u = Math.min(1, (now - p.nato) / 600); scala = ridotto ? 1 : 1 - (1 - u) ** 3; opac = 1;
+        alone = (v?.inUso ? 0.35 + 0.2 * Math.sin(t * 4) : 0.15);
+      } else if (p.morto >= 0) {
+        const u = (now - p.morto) / 650;
+        if (u >= 1 || ridotto) { p.nato = -1; p.morto = -1; } else { scala = 1 + u * 0.9; opac = 1 - u; alone = 0.8 * (1 - u); } // lampo di uscita
+      }
+      p.mesh.visible = p.alone.visible = opac > 0;
+      p.mesh.scale.setScalar(scala); p.alone.scale.setScalar(scala * (1 + 0.08 * Math.sin(t * 2)));
+      p.mat.opacity = opac; p.aloneMat.opacity = alone; p.mesh.rotation.y = t * 0.4;
+    }
+    navi.forEach((n, i) => {
+      const dati = navicelle[i];
+      n.mesh.visible = n.linea.visible = !!dati;
+      if (!dati) { n.prima = true; return; }
+      if (n.agentId !== dati.agentId) { n.agentId = dati.agentId; n.prima = true; }
+      n.mat.color.set(dati.colore); n.sciaMat.color.set(dati.colore);
+      const p = dati.verso ? pianeti.get(dati.verso) : undefined;
+      const a = t * (p ? 1.6 : 0.35) + n.fase;
+      if (p && p.nato >= 0) meta.set(p.pos.x + Math.cos(a) * 0.36, p.pos.y + Math.sin(a) * 0.36 * 0.6, p.pos.z + Math.sin(a) * 0.2); // atterrato: gira attorno al pianeta
+      else meta.set(Math.cos(a) * R_ORBITA, Math.sin(a * 1.3) * 0.35, Math.sin(a) * R_ORBITA * 0.6); // libera: in orbita attorno al nucleo
+      if (n.prima || ridotto) { n.pos.copy(meta); n.prima = false; } else n.pos.lerp(meta, 0.045);
+      avanti.copy(meta).sub(n.pos);
+      n.mesh.position.copy(n.pos); if (avanti.lengthSq() > 1e-6) n.mesh.lookAt(avanti.add(n.pos));
+      n.mat.opacity = 1;
+      const attr = n.linea.geometry.attributes.position as THREE_NS.BufferAttribute; const arr = attr.array as Float32Array;
+      arr.copyWithin(3, 0, (SCIA - 1) * 3); arr[0] = n.pos.x; arr[1] = n.pos.y; arr[2] = n.pos.z; attr.needsUpdate = true;
+      n.sciaMat.opacity = ridotto ? 0 : 0.55;
+    });
+  }
+
+  /** Oggetti cliccabili (pianeti visibili e navicelle) per il raycast dello zoom. */
+  const cliccabili = () => [...[...pianeti.values()].filter((p) => p.mesh.visible).map((p) => p.mesh), ...navi.filter((n) => n.mesh.visible).map((n) => n.mesh)];
+  const chiudi = () => { geoPianeta.dispose(); geoAlone.dispose(); geoNave.dispose(); pianeti.forEach((p) => { p.mat.map?.dispose(); p.mat.dispose(); p.aloneMat.dispose(); });
+    navi.forEach((n) => { n.mat.dispose(); n.sciaMat.dispose(); n.linea.geometry.dispose(); }); padre.remove(gruppo); };
+  return { anima, cliccabili, chiudi };
+}
