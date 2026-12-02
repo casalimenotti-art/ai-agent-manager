@@ -94,11 +94,12 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
     }, setDiretta);
     return () => { clearTimeout(timer); stop(); };
   }, [source, ricarica, user.id]);
-  useEffect(() => { // polling solo se la diretta non è attiva (e non in demo)
-    if (diretta === 'live' || source.modo === 'demo') return;
+  useEffect(() => { // polling sempre (non in demo): `devices` non è in diretta (token_hash, migrazione 007), e senza
+    // rilettura i PC accesi sembrerebbero spenti dopo 2 minuti nel pannello "Squadra adesso"
+    if (source.modo === 'demo') return;
     const t = setInterval(() => void ricarica(), POLLING_MS);
     return () => clearInterval(t);
-  }, [diretta, source.modo, ricarica]);
+  }, [source.modo, ricarica]);
   useEffect(() => {
     const misura = async () => {
       try { const ms = await source.ping(); setPing({ ms, ok: true, al: Date.now() }); }
