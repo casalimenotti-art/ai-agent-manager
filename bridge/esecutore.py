@@ -2,6 +2,8 @@
 
 Attivo solo con GUARDIAN_ESEGUI=1 nel .env del PC (il proprietario sceglie). Un task alla volta per agente.
 - Cartella di lavoro dedicata: ~/guardian-lavori/task-<id>/ (git init, così ogni modifica si può annullare).
+  Con GUARDIAN_REPO=<clone del repo> è invece una copia del progetto sul branch guardian/task-<id>;
+  a lavoro completato il bridge fa commit e push di quel branch (mai su main, il merge lo decide una persona).
 - Claude Code: `claude -p --permission-mode acceptEdits`: modifica file nella cartella; i comandi di shell, che
   in modalità -p non possono chiedere il permesso, vengono negati.
 - Codex: `codex exec -s workspace-write`: comandi solo nella sandbox, scrittura solo nella cartella.
@@ -83,10 +85,35 @@ def classifica(testo: str) -> str:
 
 def cartella_lavoro(task_id: int) -> Path:
     c = Path(os.environ.get("GUARDIAN_LAVORI", Path.home() / "guardian-lavori")) / f"task-{int(task_id)}"
+    repo = os.environ.get("GUARDIAN_REPO")
+    if repo and not c.exists():  # copia del progetto su un branch del task (git worktree), non una cartella vuota
+        subprocess.run(["git", "-C", repo, "worktree", "prune"], capture_output=True)  # cartelle di task cancellate a mano
+        subprocess.run(["git", "-C", repo, "fetch", "-q", "origin"], capture_output=True, timeout=120)
+        base = os.environ.get("GUARDIAN_REPO_BASE", "origin/claude/gallant-sagan-fwncjr")
+        r = subprocess.run(["git", "-C", repo, "worktree", "add", "-q", "-B", f"guardian/task-{int(task_id)}", str(c), base],
+                           capture_output=True, text=True)
+        if r.returncode:
+            raise OSError(f"git worktree: {r.stderr.strip()[:300]}")
+        return c
     c.mkdir(parents=True, exist_ok=True)
     if not (c / ".git").exists():
         subprocess.run(["git", "init", "-q"], cwd=c, capture_output=True)
     return c
+
+
+def consegna(cartella: Path, t: dict) -> str:
+    """Modalità repo: il bridge (fuori dalla sandbox dell'agente) fa commit e push del branch del task."""
+    git = lambda *a: subprocess.run(["git", *a], cwd=cartella, capture_output=True, text=True, timeout=120)
+    try:
+        git("add", "-A")
+        c = git("commit", "-q", "-m", f"Task #{t['id']}: {t['titolo'][:70]}")
+        if c.returncode:
+            return f"Commit non riuscito: {(c.stderr or c.stdout).strip()[:200]}"
+        p = git("push", "-q", "-u", "origin", "HEAD")
+    except subprocess.TimeoutExpired:
+        return "Consegna interrotta: git non ha risposto in 2 minuti (rete?). Le modifiche restano nella cartella del task."
+    ramo = git("branch", "--show-current").stdout.strip()
+    return f"Consegnato sul branch {ramo}" if p.returncode == 0 else f"Commit fatto su {ramo}, push non riuscito: {p.stderr.strip()[:200]}"
 
 
 SBLOCCA = re.compile(r"Sblocca:\s*((?:#\d+[,\s]*)+)")
@@ -211,7 +238,10 @@ def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) ->
     """Esegue il lavoro e restituisce esito, rapporto, file, richieste e cartella."""
     titolo = t["titolo"] + "\n" + (t.get("descrizione") or "")
     tipo = classifica(titolo)
-    cartella = cartella_lavoro(t["id"])
+    try:
+        cartella = cartella_lavoro(t["id"])
+    except (OSError, subprocess.SubprocessError) as e:  # senza questo il task resterebbe "in corso" per sempre
+        return "blocked", f"Cartella di lavoro non pronta: {e}", [], [], Path()
     skill = scegli_skill(titolo, tipo, catalogo_skill(motore))
     testo = compito(t, tipo, skill)
     if comandi:
@@ -254,6 +284,8 @@ def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) ->
     files = [r[3:] for r in st.stdout.splitlines() if r.strip()][:50]
     uscita = redigi(uscita, len(uscita))[-700:]
     rapporto = f"[{motore} {modello_per(motore, tipo)[0]}] {uscita}"
+    if ok and files and not negati and os.environ.get("GUARDIAN_REPO"):
+        rapporto += "\n" + consegna(cartella, t)
     if negati:
         richieste = [c for c in dict.fromkeys(negati) if ammissibile(c)][:10]
         if richieste:

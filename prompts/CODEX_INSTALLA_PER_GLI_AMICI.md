@@ -1,47 +1,52 @@
-# Prompt per Codex: collega il PC di Niko o di Francesco a Guardian HQ
+Sei il Codex di un socio di NEXO SRL. Obiettivo: collegare QUESTO PC a Guardian HQ (dashboard del team), così Menotti può assegnare lavori al mio Codex dalla dashboard e io posso assegnarli ai suoi agenti.
 
-**Per l'amico (Niko = `amico1`, vendite; Francesco = `amico2`, amministrazione):** apri Codex nella cartella del repo `casalimenotti-art/ai-agent-manager` (se non ce l'hai, Codex te la scarica al passo 2) e incolla tutto questo file. Codex fa il lavoro e ti chiede solo le cose che puoi fare tu: login, password, codici.
+<contesto>
+- NON serve creare un progetto Supabase: si usa quello di Menotti, già esistente.
+  - Dashboard: https://guardian-nexo.pages.dev
+  - Supabase URL: https://tmnycienwjhgcmmkglgc.supabase.co
+- Repo pubblico: https://github.com/casalimenotti-art/ai-agent-manager, branch `claude/gallant-sagan-fwncjr` (cartelle `bridge/`, `guardian-web/`). Leggi prima `AGENTS.md`.
+- Chi sono: Niko = `amico1` (Vendite, branch `codex/vendite`); Francesco = `amico2` (Amministrazione, branch `codex/amministrazione`). Chiedimelo al primo passo.
+- Da Menotti ricevo IN PRIVATO due valori: la chiave anon di Supabase e il codice del PC. Li incollo IO in `bridge/.env`.
+</contesto>
 
----
+<passi>
+1. Chiedimi chi sono (amico1 o amico2) e la mia email per la dashboard. Usa quell'id per tutto il resto.
+2. Controlla Git e Python >= 3.11 (`git --version`, `python --version`). Se mancano, chiedi prima di installare (`winget install Git.Git`, `winget install Python.Python.3.12`).
+3. `git clone https://github.com/casalimenotti-art/ai-agent-manager.git` (se la cartella esiste già: `git fetch`), poi `git checkout claude/gallant-sagan-fwncjr` e `git pull`. Il bridge usa solo la libreria standard di Python: NON installare `requirements.txt`.
+4. Copia `bridge/.env.example` in `bridge/.env` e imposta tu:
+   GUARDIAN_SUPABASE_URL=https://tmnycienwjhgcmmkglgc.supabase.co
+   GUARDIAN_AGENT=Codex
+   GUARDIAN_CODEX_AGENT_ID=<id>-codex
+   GUARDIAN_CLAUDE_AGENT_ID=   (vuoto)
+   GUARDIAN_CAPABILITIES=vendite   (amico1)  oppure  amministrazione   (amico2)
+   GUARDIAN_ESEGUI=1
+   GUARDIAN_REPO=<percorso assoluto di questo clone>
+   GUARDIAN_REPO_BASE=origin/claude/gallant-sagan-fwncjr
+   (con GUARDIAN_REPO ogni lavoro assegnato dalla dashboard parte da una copia del progetto sul branch `guardian/task-N`; a fine lavoro il bridge fa commit e push di quel branch, mai su main)
+   Lascia VUOTI `GUARDIAN_SUPABASE_ANON_KEY` e `GUARDIAN_DEVICE_TOKEN`: aprimi il file e aspetta che li incolli io. Non leggerli, non stamparli, non copiarli altrove.
+5. Verifica che `git check-ignore bridge/.env` stampi il percorso. Se non lo stampa, FERMATI: il file non deve mai finire su GitHub.
+5b. Permesso di push: controlla `git config user.name` e `git config user.email` (se mancano, chiedimi i valori). Poi `git push --dry-run origin HEAD:refs/heads/guardian/prova`: se chiede il login GitHub lo faccio io; se dà 403, FERMATI: Menotti deve aggiungermi come collaboratore del repo (Settings → Collaborators).
+6. Collega Codex al bridge: `python bridge/install_hooks.py codex` (argomento SENZA trattini). Stampa una riga `notify = [...]`: aggiungila tu in cima a `~/.codex/config.toml`, fuori da ogni sezione [..], dopo avermela mostrata.
+7. Avvia: `python bridge/guardian_bridge.py` (Windows: doppio clic su `bridge\avvia-bridge.bat`). Leggi l'output per 60 secondi.
+8. Chiedimi di aprire la dashboard, fare login con la MIA password (la scrivo io) e confermare che il PC risulta "online" nel pannello Dispositivi o nella mia stanza.
+9. Solo se ti dico sì: collegamento di `bridge\avvia-bridge.bat` in `shell:startup`, così il bridge parte a ogni accensione.
+10. Riga di registro: `python registro/scrivi.py --chi <id> --agente codex "PC collegato a Guardian HQ" --esito fatto`; commit e push SOLO di `registro/` sul mio branch personale.
+</passi>
 
-Sei il Codex di un socio di NEXO SRL. Il tuo compito è **collegare questo PC a Guardian HQ**, la dashboard condivisa del team, passo per passo, spiegando in parole semplici. Fai tu tutto quello che puoi fare da terminale. Fermati e chiedi alla persona **solo** quando servono login, password, codici o un clic suo.
+<regole>
+- MAI scrivere, stampare o fare commit di password, chiave anon, codice del PC o file `.env`.
+- MAI disattivare sandbox, RLS o controlli: il bridge esegue i lavori con `codex exec -s workspace-write` in `~/guardian-lavori/task-N`, e deve restare così.
+- MAI inviare messaggi, email o post a nome mio.
+- Chiedimi prima di installare pacchetti o modificare file fuori dalla cartella del repo e da `~/.codex/config.toml`.
+</regole>
 
-## Cosa esiste già (non ricrearlo)
-- **Dashboard online**: https://guardian-nexo.pages.dev, con database Supabase "guardian-nexo" e login obbligatorio.
-- **Repo**: `casalimenotti-art/ai-agent-manager`. Il codice della dashboard e del bridge sta sul branch `claude/gallant-sagan-fwncjr`, cartelle `guardian-web/` e `bridge/`.
-- **Regole comuni**: `AGENTS.md`, cioè registro condiviso, branch personale e niente invii senza ok umano. Leggile per prime.
-- **Guida tecnica del collegamento**: `guardian-web/docs/collega-pc.md`.
+<stop>
+Fermati e dimmi esattamente cosa chiedere a Menotti se:
+- il login dà "credenziali non valide" o "non hai i permessi" → Menotti non ha ancora creato il mio account;
+- il bridge dà errore sul codice del PC (token non valido o revocato) → serve un nuovo codice da Menotti;
+- lo stesso errore si ripete 3 volte.
+</stop>
 
-## Passi
-1. **Chi sei**: chiedi alla persona se è Niko (`amico1`, stanza Vendite, branch `codex/vendite`) o Francesco (`amico2`, stanza Amministrazione, branch `codex/amministrazione`). Da qui in poi usa quell'id.
-2. **Prerequisiti** (controlla, e installa solo con il suo ok):
-   - Git e Python 3.11 o più recente. Su Windows: `winget install Git.Git` e `winget install Python.Python.3.12`.
-   - Accesso al repo su GitHub. Se `git clone` fallisce con un 404, il titolare (Menotti) deve invitarlo come collaboratore: diglielo e fermati.
-   - Poi `git clone https://github.com/casalimenotti-art/ai-agent-manager.git` e `git checkout claude/gallant-sagan-fwncjr`.
-3. **Account della dashboard** (lo crea Menotti, non tu):
-   - La persona chiede a Menotti di aggiungerla. Menotti la crea in Supabase → Authentication → Users → Add user, con la sua email, e la aggiunge a `public.users` con il suo id.
-   - La persona apre https://guardian-nexo.pages.dev ed entra con email e password. **La password la scrive lei**, mai tu.
-4. **Codice del PC** (lo crea Menotti dal pannello Dispositivi → Registra PC, scegliendo come persona l'amico):
-   - Menotti manda il codice alla persona **in privato**, non in chat di gruppo e non nel repo.
-   - Chiedi alla persona di incollarlo lei nel file `.env` (passo 5). Tu non devi leggerlo, stamparlo, salvarlo altrove o farne il commit.
-5. **Configurazione del bridge**:
-   - Copia `bridge/.env.example` in `bridge/.env`.
-   - Inserisci tu i valori non segreti: l'URL della dashboard e l'URL del progetto Supabase (stanno in `guardian-web/docs/collega-pc.md`), il nome dell'agente (`amico1-codex` o `amico2-codex`) e la persona.
-   - Per la chiave anon pubblica e il codice del PC, apri il file e lascia che li incolli la persona.
-   - Controlla che `bridge/.env` sia in `.gitignore`: **non deve mai finire su GitHub**.
-   - Imposta anche `GUARDIAN_ESEGUI=1` e `GUARDIAN_CODEX_AGENT_ID=<id>-codex`: così i lavori che Guardian assegna a questo PC partono da soli (cartella `~/guardian-lavori/task-N`, Codex in sandbox `workspace-write`, mai permessi totali).
-6. **Collegare Codex al bridge**: esegui `python bridge/install_hooks.py --codex`, oppure il comando indicato in `collega-pc.md`. Stampa una riga da incollare nelle impostazioni di Codex: falla incollare alla persona.
-7. **Avvio**:
-   - Doppio clic su `bridge/avvia-bridge.bat`, oppure `python bridge/guardian_bridge.py` da terminale.
-   - Nella dashboard, stanza Vendite o Amministrazione, il PC deve risultare **online** entro 1 minuto, e l'agente deve mostrare cosa sta facendo.
-   - Se non succede, leggi l'errore del bridge e risolvilo (URL sbagliato, codice revocato, rete). Non disattivare mai controlli di sicurezza.
-8. **Avvio automatico** (facoltativo, solo con l'ok della persona): un collegamento a `avvia-bridge.bat` nella cartella Esecuzione automatica di Windows (`shell:startup`). Così, ogni volta che il PC è acceso, la dashboard lo vede, e Claude di Menotti può passargli il lavoro quando supera il 60% di utilizzo (regola in `CLAUDE.md`).
-9. **Fine**:
-   - Scrivi la riga di registro `python registro/scrivi.py --chi <id> --agente codex "PC collegato a Guardian HQ" --esito fatto`.
-   - Fai commit e push **solo** del registro sul tuo branch personale, mai di `.env`.
-   - Riassumi alla persona in 5 righe cosa è stato fatto.
-
-## Dopo il collegamento: come lavorare con il team
-- All'inizio di ogni sessione: `git fetch` e `python registro/passa.py aperti` (lo script sta sul branch `claude/dashboard-pc`). Se c'è un passaggio `--per <tuo id>` o `--per chiunque` e la persona vuole continuare, prendilo e segui i "prossimi passi".
-- Lavora solo nella tua stanza: Vendite per Niko, Amministrazione per Francesco. Dopo ogni passo che funziona fai commit e push sul tuo branch.
-- **Mai**: inviare messaggi, email o post da solo; scrivere password, token o dati personali dei clienti nel repo o nel registro; disattivare l'RLS o le protezioni del database.
+<fine>
+Fatto quando il bridge gira senza errori, il push di prova è autorizzato e io confermo "online" nella dashboard. Riassumimi in 5 righe: cosa hai fatto, l'output del bridge che prova la connessione e cosa resta da fare.
+</fine>
