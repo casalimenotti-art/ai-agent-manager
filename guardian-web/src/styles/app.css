@@ -422,3 +422,7 @@ section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
 .squadra-card.attiva { border-color: var(--pink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pink) 35%, transparent); }
 .squadra-chi-copre { color: var(--text-2); overflow-wrap: anywhere; }
 .squadra-guarda { color: var(--accent); }
+.squadra-risorse { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.squadra-risorse > span { display: inline-flex; align-items: center; gap: 6px; }
+.squadra-risorse .meter { width: 64px; }
+.squadra-ollama { color: var(--violet); }

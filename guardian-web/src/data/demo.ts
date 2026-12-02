@@ -50,8 +50,10 @@ function seme(): Snapshot & { logs: AgentLog[]; memory: Memory[] } {
   return {
     users, agents, tasks,
     devices: [
-      { id: 1, user_id: 'menotti', nome: 'JARVIS-7472', agent_name: 'Claude Code', stato: 'online', limit_reached: false, last_seen: min(0.5), last_checkpoint: min(40) },
-      { id: 2, user_id: 'amico1', nome: 'PC-Niko', agent_name: 'Codex', stato: 'online', limit_reached: false, last_seen: min(1) },
+      { id: 1, user_id: 'menotti', nome: 'JARVIS-7472', agent_name: 'Claude Code', stato: 'online', limit_reached: false, last_seen: min(0.5), last_checkpoint: min(40),
+        telemetria: { ram_tot_mb: 12049, ram_usata_mb: 9100, cpu_pct: 38, ollama_mb: 3000 } },
+      { id: 2, user_id: 'amico1', nome: 'PC-Niko', agent_name: 'Codex', stato: 'online', limit_reached: false, last_seen: min(1),
+        telemetria: { ram_tot_mb: 16000, ram_usata_mb: 6200, cpu_pct: 12 } },
     ],
     projects: [
       { id: 1, nome: 'Siti web', descrizione: 'Siti demo e siti dei clienti', stato: 'attivo', created_at: min(5000), stanza_id: 'sviluppo' },

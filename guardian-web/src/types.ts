@@ -19,6 +19,7 @@ export interface Device {
   id: number; user_id: string; nome: string; agent_name?: string | null; model?: string | null; stato: string;
   current_task_id?: number | null; error?: string | null; limit_reached: boolean; last_seen?: string | null;
   last_checkpoint?: string | null; created_at?: string;
+  telemetria?: { ram_tot_mb?: number; ram_usata_mb?: number; cpu_pct?: number; ollama_mb?: number; al?: string } | null;
 }
 export interface FinestraUtilizzo { pct: number; resets_at?: unknown; window_minutes?: number }
 export interface Usage { five_hour?: FinestraUtilizzo; seven_day?: FinestraUtilizzo; plan_type?: string }

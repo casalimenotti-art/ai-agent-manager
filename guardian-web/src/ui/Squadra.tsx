@@ -36,6 +36,11 @@ export function SquadraAdesso() {
                 <span className="squadra-cosa">{r.task ?? (r.stato === 'offline' ? `ultimo segnale ${r.ultimo}` : 'pronto a ricevere lavoro')}</span>
                 <span className={`pill ${c}`}>{testo}</span>
                 <span className="dim squadra-quando">{r.ultimo}</span>
+                {(r.risorse.ram || r.risorse.cpuPct !== undefined) && <span className="squadra-risorse">
+                  {r.risorse.ram && <span><span className="meter" aria-hidden><span className={r.risorse.ramPct! >= 90 ? 'hi' : ''} style={{ width: `${Math.min(100, r.risorse.ramPct!)}%` }} /></span>RAM {r.risorse.ram} ({r.risorse.ramPct}%)</span>}
+                  {r.risorse.cpuPct !== undefined && <span><span className="meter" aria-hidden><span className={r.risorse.cpuPct >= 90 ? 'hi' : ''} style={{ width: `${Math.min(100, r.risorse.cpuPct)}%` }} /></span>CPU {r.risorse.cpuPct}%</span>}
+                  {r.risorse.ollama && <span className="squadra-ollama">{r.risorse.ollama}</span>}
+                </span>}
               </li>);
           })}
         </ul>

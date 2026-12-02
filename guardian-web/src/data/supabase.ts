@@ -7,7 +7,7 @@ import { eventiModificaTask } from './eventi';
 import type { Cambio } from '../logic/live';
 import { controllaFonte, controllaTesto, senzaDatiPersonali, STATO, type DataSource, type Diretta, type Presente, type Presenza, ErroreDati, messaggioVincolo, type ModificaTask, type NuovoTask } from './source';
 
-const COLONNE_DEVICES = 'id,user_id,nome,agent_name,model,stato,current_task_id,error,limit_reached,last_seen,last_checkpoint,created_at';
+const COLONNE_DEVICES = 'id,user_id,nome,agent_name,model,stato,current_task_id,error,limit_reached,last_seen,last_checkpoint,created_at,telemetria';
 const TABELLE_LIVE = ['agents', 'tasks', 'approvals', 'notifications', 'activity_events', 'handoffs', 'stanze', 'projects', 'guardian_cervello', 'vendite_pipeline', 'scadenze', 'costi'];
 
 export class SupabaseSource implements DataSource {

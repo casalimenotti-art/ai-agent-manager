@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Agent, Device, Task, User } from '../types';
-import { appenaSpenti, segnale, sintesi, squadra } from './squadra';
+import { appenaSpenti, risorse, segnale, sintesi, squadra } from './squadra';
 
 const ORA = Date.parse('2026-12-02T12:00:00Z');
 const fa = (s: number) => new Date(ORA - s * 1000).toISOString();
@@ -32,4 +32,11 @@ describe('squadra', () => {
   });
 
   it('segnale senza dati', () => expect(segnale(null, ORA)).toBe('mai'));
+
+  it('RAM e CPU leggibili, solo se ci sono', () => {
+    expect(risorse({ ram_tot_mb: 12288, ram_usata_mb: 9216, cpu_pct: 61.8, ollama_mb: 3072 }))
+      .toEqual({ ramPct: 75, ram: '9 / 12 GB', cpuPct: 62, ollama: 'IA locale 3 GB' });
+    expect(risorse(null)).toEqual({});
+    expect(risorse({ cpu_pct: 5 })).toEqual({ cpuPct: 5 });
+  });
 });

@@ -3,7 +3,22 @@ import type { Agent, Device, Task, User } from '../types';
 import { AGENTI_AL_LAVORO, etaSecondi, fa, statoAgente, statoDispositivo } from './status';
 
 export type StatoPc = 'al_lavoro' | 'libero' | 'limite' | 'errore' | 'offline';
-export interface RigaPc { id: number; nome: string; persona: string; utente: string; stato: StatoPc; task?: string; ultimo: string }
+export interface Risorse { ramPct?: number; ram?: string; cpuPct?: number; ollama?: string }
+export interface RigaPc { id: number; nome: string; persona: string; utente: string; stato: StatoPc; task?: string; ultimo: string; risorse: Risorse }
+
+const gb = (mb: number) => (mb / 1024).toLocaleString('it-IT', { maximumFractionDigits: 1 });
+/** RAM/CPU leggibili dalla telemetria del bridge (migrazione 013). Solo i valori presenti: niente numeri inventati. */
+export function risorse(t: Device['telemetria']): Risorse {
+  if (!t) return {};
+  const r: Risorse = {};
+  if (t.ram_tot_mb && t.ram_usata_mb !== undefined) {
+    r.ramPct = Math.round((100 * t.ram_usata_mb) / t.ram_tot_mb);
+    r.ram = `${gb(t.ram_usata_mb)} / ${gb(t.ram_tot_mb)} GB`;
+  }
+  if (t.cpu_pct !== undefined) r.cpuPct = Math.round(t.cpu_pct);
+  if (t.ollama_mb) r.ollama = `IA locale ${gb(t.ollama_mb)} GB`;
+  return r;
+}
 
 export function squadra(d: { devices: Device[]; agents: Agent[]; tasks: Task[]; users: User[] }, ora: number = Date.now()): RigaPc[] {
   return d.devices.map((pc) => {
@@ -14,7 +29,8 @@ export function squadra(d: { devices: Device[]; agents: Agent[]; tasks: Task[]; 
     const stato: StatoPc = s === 'offline' ? 'offline' : s === 'limite' ? 'limite' : s === 'errore' ? 'errore'
       : lavora.length || s === 'occupato' ? 'al_lavoro' : 'libero';
     return { id: pc.id, nome: pc.nome, utente: pc.user_id, persona: d.users.find((u) => u.id === pc.user_id)?.nome ?? pc.user_id, stato,
-      task: stato === 'al_lavoro' && task ? `#${task.id} ${task.titolo}` : undefined, ultimo: segnale(pc.last_seen, ora) };
+      task: stato === 'al_lavoro' && task ? `#${task.id} ${task.titolo}` : undefined, ultimo: segnale(pc.last_seen, ora),
+      risorse: stato === 'offline' ? {} : risorse(pc.telemetria) };
   });
 }
 

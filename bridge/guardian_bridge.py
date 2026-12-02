@@ -333,6 +333,19 @@ def cmd_agent_register(client, args):
     return 0
 
 
+def manda_telemetria(client) -> None:
+    """RAM/CPU del PC alla dashboard. Database senza migrazione 013: si salta in silenzio, il giro continua."""
+    from bridge.telemetria import leggi
+    dati = leggi()
+    if not dati:
+        return
+    try:
+        client.call("bridge_telemetria", dati=dati)
+    except RuntimeError as e:
+        if "PGRST202" not in str(e) and "bridge_telemetria" not in str(e):
+            raise
+
+
 def cmd_run(client, args):
     """Ciclo continuo: heartbeat del PC + stato/log degli agenti dai collector. Ctrl+C -> tutto offline."""
     agenti = agenti_configurati()
@@ -352,6 +365,7 @@ def cmd_run(client, args):
         while True:
             try:
                 heartbeat_once(client, args)
+                manda_telemetria(client)
                 giro_agenti(client, agenti, stati)
                 if esecutore:
                     esecutore.giro()
