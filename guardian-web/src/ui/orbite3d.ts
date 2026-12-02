@@ -4,37 +4,58 @@ import type { Navicella, Pianeta, PianetaVivo } from '../logic/orbite';
 import { PIANETI } from '../logic/orbite';
 
 type T = typeof THREE_NS;
-const SIMBOLO: Record<Pianeta, string> = { web: 'www', codice: '</>', terminale: '>_', github: 'git', database: 'DB', whatsapp: 'WA', gmail: '@', calendar: '31' };
+const SIMBOLO: Record<Pianeta, string> = { web: 'W', codice: '</>', terminale: '>_', github: 'G', database: 'DB', whatsapp: 'WA', gmail: 'M', calendar: '31' };
 const ORDINE: Pianeta[] = ['web', 'codice', 'terminale', 'github', 'database', 'whatsapp', 'gmail', 'calendar'];
 const R_PIANETI = 2.55, R_ORBITA = 1.45, SCIA = 14;
 
-/** Texture del pianeta: sfera scura col colore dell'app e il simbolo a linee neon. */
-function texture(THREE: T, id: Pianeta) {
+/** Lettera neon su sfondo trasparente: va su uno sprite, quindi guarda sempre la telecamera e non si deforma. */
+function lettera(THREE: T, id: Pianeta) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d')!; const col = PIANETI[id].colore;
-  const grad = g.createRadialGradient(48, 44, 8, 64, 64, 64); grad.addColorStop(0, col); grad.addColorStop(0.55, '#0b1020'); grad.addColorStop(1, '#05070d');
-  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = col; g.globalAlpha = 0.5; g.lineWidth = 1.5;
-  for (let y = 22; y < 128; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); } // "paralleli" del pianeta
-  g.globalAlpha = 1; g.font = 'bold 30px ui-monospace, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.shadowColor = col; g.shadowBlur = 12; g.fillStyle = '#ffffff'; g.fillText(SIMBOLO[id], 64, 64);
+  g.font = `bold ${SIMBOLO[id].length > 2 ? 46 : 64}px ui-monospace, Consolas, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = col; g.shadowBlur = 18; g.fillStyle = col; g.fillText(SIMBOLO[id], 64, 66); // alone colorato
+  g.shadowBlur = 4; g.fillStyle = '#ffffff'; g.fillText(SIMBOLO[id], 64, 66); // cuore bianco della lettera
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** Luna irregolare: icosaedro con bozzi e crateri, luce e ombra "cotte" nei colori dei vertici (niente luci in scena). */
+function luna(THREE: T, id: Pianeta, seme: number) {
+  const geo = new THREE.IcosahedronGeometry(0.2, 3); const pos = geo.attributes.position as THREE_NS.BufferAttribute;
+  const v = new THREE.Vector3(); const luce = new THREE.Vector3(-0.5, 0.6, 0.65).normalize();
+  const crateri = Array.from({ length: 6 }, (_, k) => new THREE.Vector3(Math.sin(seme * 7 + k * 3.1), Math.cos(seme * 3 + k * 1.7), Math.sin(seme + k * 5.3)).normalize());
+  const scuro = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    let r = 1 + 0.07 * Math.sin(v.x * 5 + seme) * Math.cos(v.y * 4 - seme) + 0.04 * Math.sin((v.z + v.x) * 9 + seme * 2); // forma storta
+    let buco = 0;
+    for (const c of crateri) { const d = v.distanceTo(c); if (d < 0.38) { r -= 0.06 * (1 - d / 0.38) ** 2; buco = Math.max(buco, 1 - d / 0.38); } }
+    scuro[i] = buco; pos.setXYZ(i, v.x * 0.2 * r, v.y * 0.2 * r, v.z * 0.2 * r);
+  }
+  geo.computeVertexNormals();
+  const n = geo.attributes.normal as THREE_NS.BufferAttribute; const col = new THREE.Color(PIANETI[id].colore); const colori = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(n, i); const l = (0.16 + 0.84 * Math.max(0, v.dot(luce))) * (1 - 0.45 * scuro[i]);
+    colori.set([col.r * l, col.g * l, col.b * l], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colori, 3));
+  return geo;
 }
 
 export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
   const gruppo = new THREE.Group(); padre.add(gruppo);
-  const geoPianeta = new THREE.SphereGeometry(0.2, 24, 16); const geoAlone = new THREE.SphereGeometry(0.29, 20, 14);
+  const geoAlone = new THREE.SphereGeometry(0.29, 20, 14);
   const pianeti = new Map<Pianeta, { mesh: THREE_NS.Mesh; alone: THREE_NS.Mesh; mat: THREE_NS.MeshBasicMaterial; aloneMat: THREE_NS.MeshBasicMaterial;
-    nato: number; morto: number; pos: THREE_NS.Vector3 }>();
+    segno: THREE_NS.Sprite; segnoMat: THREE_NS.SpriteMaterial; nato: number; morto: number; pos: THREE_NS.Vector3 }>();
   ORDINE.forEach((id, i) => {
     const a = (i / ORDINE.length) * Math.PI * 2 + 0.4; // posto fisso per ogni pianeta: lo ritrovi sempre nello stesso punto
     const pos = new THREE.Vector3(Math.cos(a) * R_PIANETI, Math.sin(a) * R_PIANETI * 0.55, Math.sin(a * 2) * 0.6);
-    const mat = new THREE.MeshBasicMaterial({ map: texture(THREE, id), transparent: true, opacity: 0 });
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0 });
     const aloneMat = new THREE.MeshBasicMaterial({ color: PIANETI[id].colore, transparent: true, opacity: 0, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
-    const mesh = new THREE.Mesh(geoPianeta, mat); const alone = new THREE.Mesh(geoAlone, aloneMat);
-    mesh.position.copy(pos); alone.position.copy(pos); mesh.visible = alone.visible = false;
+    const segnoMat = new THREE.SpriteMaterial({ map: lettera(THREE, id), transparent: true, opacity: 0, depthWrite: false });
+    const mesh = new THREE.Mesh(luna(THREE, id, i + 1), mat); const alone = new THREE.Mesh(geoAlone, aloneMat); const segno = new THREE.Sprite(segnoMat);
+    mesh.position.copy(pos); alone.position.copy(pos); mesh.visible = alone.visible = segno.visible = false;
     mesh.userData = { tipo: 'pianeta', id, nome: PIANETI[id].nome };
-    gruppo.add(mesh, alone); pianeti.set(id, { mesh, alone, mat, aloneMat, nato: -1, morto: -1, pos });
+    gruppo.add(mesh, alone, segno); pianeti.set(id, { mesh, alone, mat, aloneMat, segno, segnoMat, nato: -1, morto: -1, pos });
   });
 
   const geoNave = new THREE.ConeGeometry(0.045, 0.15, 8); geoNave.rotateX(Math.PI / 2); // punta in avanti (asse z)
@@ -66,7 +87,10 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
       }
       p.mesh.visible = p.alone.visible = opac > 0;
       p.mesh.scale.setScalar(scala); p.alone.scale.setScalar(scala * (1 + 0.08 * Math.sin(t * 2)));
-      p.mat.opacity = opac; p.aloneMat.opacity = alone; p.mesh.rotation.y = t * 0.4;
+      p.mat.opacity = opac; p.aloneMat.opacity = alone; p.mesh.rotation.y = t * 0.4; p.mesh.rotation.x = t * 0.13;
+      const o = t * 0.9 + p.pos.x; // la lettera è in orbita attorno alla sua luna
+      p.segno.visible = opac > 0; p.segno.position.set(p.pos.x + Math.cos(o) * 0.3 * scala, p.pos.y + 0.06 + Math.sin(o * 0.5) * 0.04, p.pos.z + Math.sin(o) * 0.3 * scala);
+      p.segno.scale.setScalar(0.34 * Math.max(0.01, scala)); p.segnoMat.opacity = opac;
     }
     navi.forEach((n, i) => {
       const dati = navicelle[i];
@@ -90,7 +114,7 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
 
   /** Oggetti cliccabili (pianeti visibili e navicelle) per il raycast dello zoom. */
   const cliccabili = () => [...[...pianeti.values()].filter((p) => p.mesh.visible).map((p) => p.mesh), ...navi.filter((n) => n.mesh.visible).map((n) => n.mesh)];
-  const chiudi = () => { geoPianeta.dispose(); geoAlone.dispose(); geoNave.dispose(); pianeti.forEach((p) => { p.mat.map?.dispose(); p.mat.dispose(); p.aloneMat.dispose(); });
+  const chiudi = () => { geoAlone.dispose(); geoNave.dispose(); pianeti.forEach((p) => { p.mesh.geometry.dispose(); p.mat.dispose(); p.aloneMat.dispose(); p.segnoMat.map?.dispose(); p.segnoMat.dispose(); });
     navi.forEach((n) => { n.mat.dispose(); n.sciaMat.dispose(); n.linea.geometry.dispose(); }); padre.remove(gruppo); };
   return { anima, cliccabili, chiudi };
 }
