@@ -22,12 +22,14 @@ Sei il Codex di un socio di NEXO SRL. Obiettivo: collegare QUESTO PC a Guardian 
    GUARDIAN_ESEGUI=1
    GUARDIAN_REPO=<percorso assoluto di questo clone>
    GUARDIAN_REPO_BASE=origin/claude/gallant-sagan-fwncjr
+   GUARDIAN_CODEX_PER=menotti,amico1,amico2
+   (il cervello del mio PC risponde anche alle domande della squadra quando è libero; Codex in sola lettura può LEGGERE i miei file, quindi spiegamelo e mettilo solo se dico sì)
    (con GUARDIAN_REPO ogni lavoro assegnato dalla dashboard parte da una copia del progetto sul branch `guardian/task-N`; a fine lavoro il bridge fa commit e push di quel branch, mai su main)
    Lascia VUOTI `GUARDIAN_SUPABASE_ANON_KEY` e `GUARDIAN_DEVICE_TOKEN`: aprimi il file e aspetta che li incolli io. Non leggerli, non stamparli, non copiarli altrove.
 5. Verifica che `git check-ignore bridge/.env` stampi il percorso. Se non lo stampa, FERMATI: il file non deve mai finire su GitHub.
 5b. Permesso di push: controlla `git config user.name` e `git config user.email` (se mancano, chiedimi i valori). Poi `git push --dry-run origin HEAD:refs/heads/guardian/prova`: se chiede il login GitHub lo faccio io; se dà 403, FERMATI: Menotti deve aggiungermi come collaboratore del repo (Settings → Collaborators).
 6. Collega Codex al bridge: `python bridge/install_hooks.py codex` (argomento SENZA trattini). Stampa una riga `notify = [...]`: aggiungila tu in cima a `~/.codex/config.toml`, fuori da ogni sezione [..], dopo avermela mostrata.
-7. Avvia: `python bridge/guardian_bridge.py` (Windows: doppio clic su `bridge\avvia-bridge.bat`). Leggi l'output per 60 secondi.
+7. Avvia: doppio clic su `bridge\avvia-bridge.bat` (Linux/Mac: `bridge/avvia-bridge.sh`). Parte il bridge e, in una seconda finestra, il cervello. Leggi l'output per 60 secondi: il cervello deve dire "Cervello di Guardian attivo (codex…)".
 8. Chiedimi di aprire la dashboard, fare login con la MIA password (la scrivo io) e confermare che il PC risulta "online" nel pannello Dispositivi o nella mia stanza.
 9. Solo se ti dico sì: collegamento di `bridge\avvia-bridge.bat` in `shell:startup`, così il bridge parte a ogni accensione.
 10. Riga di registro: `python registro/scrivi.py --chi <id> --agente codex "PC collegato a Guardian HQ" --esito fatto`; commit e push SOLO di `registro/` sul mio branch personale.

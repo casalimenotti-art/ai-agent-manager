@@ -1,6 +1,6 @@
-"""Cervello di Guardian sul PC del titolare: risponde alle domande dell'HQ con Claude Code in SOLA RISPOSTA.
+"""Cervello di Guardian su ogni PC della squadra (migrazione 012): risponde alle domande dell'HQ con Claude Code in SOLA RISPOSTA.
 
-- Prende le richieste dal database (RPC bridge_prendi_richiesta, solo il PC di un admin).
+- Prende le richieste dal database (RPC bridge_prendi_richiesta: la prende il primo cervello libero).
 - Chiama `claude -p` in modalità plan, senza strumenti di scrittura, in una cartella vuota (~/.guardian/cervello).
 - Rimanda la risposta a frasi (bridge_rispondi): l'HQ la legge a voce mentre arriva.
 Usa l'abbonamento Claude Code del titolare sul suo PC: funziona solo quando il PC è acceso e il comando è in esecuzione.
