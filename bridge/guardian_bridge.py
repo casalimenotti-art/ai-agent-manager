@@ -341,6 +341,8 @@ def manda_telemetria(client) -> None:
         return
     try:
         client.call("bridge_telemetria", dati=dati)
+    except AttributeError:  # archivio locale (--local) senza telemetria
+        pass
     except RuntimeError as e:
         if "PGRST202" not in str(e) and "bridge_telemetria" not in str(e):
             raise
