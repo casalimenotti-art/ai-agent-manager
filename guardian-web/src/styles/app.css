@@ -435,3 +435,12 @@ section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
 .presenti .avatar.liv2 { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: anello-socio 2.4s ease-out infinite; }
 @keyframes anello-socio { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
 @media (prefers-reduced-motion: reduce) { .presenti .avatar.liv2 { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); } }
+
+/* Scheda dopo lo zoom su un pianeta o un agente */
+.scheda-orbita { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: var(--z-toast); width: min(92vw, 420px);
+  background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--r-3); padding: var(--s-3); display: grid; gap: var(--s-2);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 45%); overscroll-behavior: contain; }
+.scheda-agente { display: flex; gap: var(--s-3); align-items: flex-start; font-size: 13px; }
+.scheda-agente .btn { margin-top: 6px; display: inline-flex; }
+.scheda-pallino { width: 14px; height: 14px; border-radius: 50%; flex: none; margin-top: 3px; }
+.scheda-guarda { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

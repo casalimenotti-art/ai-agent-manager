@@ -137,7 +137,7 @@ export class DemoSource implements DataSource {
     for (const a of this.d.agents) if (a.device_id) a.last_heartbeat = ora;
     const { logs: _l, memory: _m, ...s } = this.d;
     // demo: Claude cambia strumento ogni 12 s, così nello spazio nascono e muoiono i pianeti come con un agente vero
-    const giro = Math.floor(Date.now() / 12_000), strumenti = ['WebSearch', 'Edit', 'Bash', 'mcp__claude_ai_Gmail__search_threads'];
+    const giro = Math.floor(Date.now() / 12_000), strumenti = ['WebFetch · https://www.google.com/maps/search/pizzeria+cagliari', 'Edit', 'Bash', 'mcp__claude_ai_Gmail__search_threads'];
     const logs = [{ id: giro, agent_id: 'menotti-claude', level: 'info', source: 'demo', message: `Strumento: ${strumenti[giro % strumenti.length]}`, ts: ora }];
     return structuredClone({ ...s, logs, notifications: s.notifications.filter((n) => n.user_id === userId) });
   }

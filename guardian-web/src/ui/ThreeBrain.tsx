@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { Points } from 'three';
 import type { StatoNucleo } from '../logic/guardian';
 import { macchinePerScena, puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
 import type { ActivityEvent, Agent, Device, Project, Stanza, Task } from '../types';
 import { COLORI_ATLAS } from '../logic/atlas';
-import { scenaOrbite } from '../logic/orbite';
-import type { AgentLog } from '../types';
+import { PIANETI, scenaOrbite, type Navicella, type Pianeta } from '../logic/orbite';
+import type { AgentLog, User } from '../types';
 import { creaOrbite } from './orbite3d';
 
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
@@ -32,9 +32,9 @@ const PALETTE: Record<StatoNucleo, number> = {
 };
 
 /** Cervello Three.js caricato solo quando Atlas è già visibile; il Canvas 2D resta il fallback. */
-export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = [], eventi = [], stanze = [], progetti = [], task = [], logs = [], pannelloAperto = false,
+export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = [], eventi = [], stanze = [], progetti = [], task = [], logs = [], utenti = [], pannelloAperto = false,
   onReady, onFallback, onApriDispositivi, onApriAgente, onApriStanza }: {
-  stato: StatoNucleo; ridotto?: boolean; dispositivi?: Device[]; agenti?: Agent[]; eventi?: ActivityEvent[]; stanze?: Stanza[]; progetti?: Project[]; task?: Task[]; logs?: AgentLog[]; pannelloAperto?: boolean;
+  stato: StatoNucleo; ridotto?: boolean; dispositivi?: Device[]; agenti?: Agent[]; eventi?: ActivityEvent[]; stanze?: Stanza[]; progetti?: Project[]; task?: Task[]; logs?: AgentLog[]; utenti?: User[]; pannelloAperto?: boolean;
   onReady?: () => void; onFallback?: () => void; onApriDispositivi?: (id: number | null) => void; onApriAgente?: (id: string) => void;
   onApriStanza?: (id: string) => void;
 }) {
@@ -46,8 +46,11 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
   const ridisegna = useRef<() => void>(() => {});
   const bottoniZone = useRef<(HTMLButtonElement | null)[]>([]);
   const machineData = useMemo(() => macchinePerScena(dispositivi, agenti), [dispositivi, agenti]);
-  const datiRef = useRef({ machineData, eventi, stanze, progetti, task, agenti, logs });
-  datiRef.current = { machineData, eventi, stanze, progetti, task, agenti, logs };
+  const datiRef = useRef({ machineData, eventi, stanze, progetti, task, agenti, logs, utenti });
+  datiRef.current = { machineData, eventi, stanze, progetti, task, agenti, logs, utenti };
+  // scheda di cosa fa l'agente (o chi lavora su un pianeta) dopo il clic e lo zoom
+  const [scheda, setScheda] = useState<{ navi: Navicella[]; pianeta?: Pianeta } | null>(null);
+  const setSchedaRef = useRef(setScheda); setSchedaRef.current = setScheda;
   const ultimoEventoRef = useRef(0);
   ultimoEventoRef.current = eventi.reduce((m, e) => Math.max(m, Date.parse(e.timestamp) || 0), 0);
   const zone = ZONE.map((id) => stanze.find((st) => st.id === id && st.attiva));
@@ -469,7 +472,12 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             mouse.set(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1);
             raggio.setFromCamera(mouse, camera);
             const colpo = raggio.intersectObjects(orbite3d.cliccabili(), false)[0];
-            if (colpo) { colpo.object.getWorldPosition(fuoco); zoom = 4.6; if (!animando) ridisegna.current(); }
+            if (colpo) {
+              colpo.object.getWorldPosition(fuoco); zoom = 4.6; if (!animando) ridisegna.current();
+              const u = colpo.object.userData as { tipo?: string; id?: Pianeta; agentId?: string };
+              setSchedaRef.current(u.tipo === 'pianeta' ? { pianeta: u.id, navi: orbite.navicelle.filter((n) => n.verso === u.id) }
+                : { navi: orbite.navicelle.filter((n) => n.agentId === u.agentId) });
+            }
           }
           clicDa = null;
         };
@@ -479,7 +487,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           if (!animando) ridisegna.current();
         };
         const key = (event: KeyboardEvent) => {
-          if (event.key === 'Escape') { yaw = 0; pitch = 0; zoom = 7.2; fuoco.set(0, 0, 0); if (!animando) ridisegna.current(); }
+          if (event.key === 'Escape') { yaw = 0; pitch = 0; zoom = 7.2; fuoco.set(0, 0, 0); setSchedaRef.current(null); if (!animando) ridisegna.current(); }
         };
         window.addEventListener('pointerdown', down); window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -604,7 +612,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             mesh.material.opacity = Math.min(1, u * 10, (1 - u) * 7);
           }
           if (now - orbiteCalcolate > 1000) { // la scena delle orbite si ricalcola una volta al secondo, non a ogni frame
-            const d = datiRef.current; orbite = scenaOrbite({ agents: d.agenti, logs: d.logs, events: d.eventi }); orbiteCalcolate = now;
+            const d = datiRef.current; orbite = scenaOrbite({ agents: d.agenti, logs: d.logs, events: d.eventi, users: d.utenti, tasks: d.task }); orbiteCalcolate = now;
           }
           orbite3d.anima(now, t, ridotto, orbite.pianeti, orbite.navicelle);
           renderer?.render(scene, camera);
@@ -695,6 +703,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           <span className="brain-zone-nome" aria-hidden="true">{st.nome}</span>
         </button>)}
       </div>, document.body)}
+      {scheda && createPortal(<SchedaOrbita scheda={scheda} chiudi={() => setScheda(null)} />, document.body)}
       <div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {
           const label = machine.id === null ? 'PC non collegato — Registra un PC' : `${machine.nome}, ${statoMacchinaVisuale(machine)}, ${machine.agenti.length} agenti`;
@@ -718,5 +727,28 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           }))}
       </div>
     </div>
+  );
+}
+
+const MOTORE_NOME = { 'claude-code': 'Claude', codex: 'Codex', ollama: 'IA locale' } as const;
+const apribile = (s?: string) => !!s && /^https?:\/\//i.test(s); // solo indirizzi web veri, niente javascript: o file:
+
+/** Dopo lo zoom: chi è l'agente (colore del PC), su quale pianeta, cosa guarda, e "Apri pagina" per vederla anche tu. */
+function SchedaOrbita({ scheda, chiudi }: { scheda: { navi: Navicella[]; pianeta?: Pianeta }; chiudi: () => void }) {
+  return (
+    <section className="scheda-orbita" role="dialog" aria-label="Cosa sta facendo l'agente">
+      <div className="row between"><b>{scheda.pianeta ? `Pianeta ${PIANETI[scheda.pianeta].nome}` : 'Agente'}</b>
+        <button type="button" className="btn ghost sm" onClick={chiudi} aria-label="Chiudi (Esc)">Chiudi</button></div>
+      {scheda.navi.length === 0 ? <p className="dim">Nessun agente qui in questo momento.</p> : scheda.navi.map((n) => (
+        <div key={n.agentId} className="scheda-agente">
+          <span className="scheda-pallino" style={{ background: n.colore, boxShadow: `0 0 0 3px ${n.colorePC}` }} aria-hidden />
+          <div style={{ minWidth: 0 }}>
+            <div><b>{MOTORE_NOME[n.motore]} di {n.persona}</b>{n.verso && <span className="dim"> · sul pianeta {PIANETI[n.verso].nome}</span>}</div>
+            {n.task && <div className="dim">Lavoro: {n.task}</div>}
+            {n.dettaglio && <div className="scheda-guarda" title={n.dettaglio}>Sta guardando: {n.dettaglio}</div>}
+            {apribile(n.dettaglio) && <a className="btn sm" href={n.dettaglio} target="_blank" rel="noopener noreferrer">Apri pagina</a>}
+          </div>
+        </div>))}
+    </section>
   );
 }

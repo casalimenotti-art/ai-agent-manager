@@ -50,3 +50,10 @@ def test_rapporto_ollama_tiene_l_inizio_per_il_revisore(tmp_path, monkeypatch):
     monkeypatch.setattr(ia_locale, "chiedi", lambda testo, parole=300: "INIZIO " + "x" * 2000)
     _stato, rapporto, *_ = esecutore.esegui({"id": 7, "titolo": "Riassumi"}, "ollama", "http://x")
     assert "INIZIO" in rapporto and len(rapporto) < 1000
+
+
+def test_log_web_solo_se_condiviso():
+    from bridge.collectors.claude_code import log_da_evento
+    e = {"event": "PreToolUse", "tool": "WebFetch", "web": "https://pizzeria-esempio.it/menu", "ts": 1}
+    assert log_da_evento(e, True)["message"] == "Strumento: WebFetch · https://pizzeria-esempio.it/menu"
+    assert log_da_evento(e, False)["message"] == "Strumento: WebFetch"

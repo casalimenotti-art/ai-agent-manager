@@ -43,6 +43,8 @@ def log_da_evento(e: dict, condividi_prompt: bool) -> dict | None:
         if ev == "PostToolUse":
             return None  # basta un log per strumento (PreToolUse): meno rumore
         msg = f"Strumento: {redigi(e.get('tool', '?'), 60)}"
+        if condividi_prompt and isinstance(e.get("web"), str) and e["web"].strip():
+            msg += f" · {redigi(e['web'], 160)}"  # cosa sta guardando sul web (pianeta Web della dashboard)
     elif ev == "Notification":
         msg = f"In attesa: {redigi(e.get('message', ''), 120)}"
     elif ev in ("Stop", "SubagentStop"):

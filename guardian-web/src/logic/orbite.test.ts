@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEvent, Agent, AgentLog, Device, User } from '../types';
-import { pianetaDi, presenzaSquadra, scenaOrbite } from './orbite';
+import { pianetaDi, presenzaSquadra, scenaOrbite, toolDalLog } from './orbite';
 
 const ORA = Date.parse('2026-12-03T12:00:00Z');
 const fa = (s: number) => new Date(ORA - s * 1000).toISOString();
@@ -43,5 +43,16 @@ describe('presenzaSquadra', () => {
     const r = presenzaSquadra(users, [{ id: 'amico1' }], devices, [ag('menotti-claude', 'claude-code', 'working')], ORA);
     expect(r.map((s) => [s.iniziale, s.livello])).toEqual([['M', 2], ['N', 1], ['F', 0]]);
     expect(r[0].testo).toBe('Menotti: dashboard chiusa, PC e cervello collegati, menotti-claude al lavoro');
+  });
+});
+
+describe('cosa sta guardando', () => {
+  it('separa strumento e indirizzo, e la navicella porta persona, colore del PC e pagina', () => {
+    expect(toolDalLog('Strumento: WebFetch · https://x.it/a')).toEqual({ tool: 'WebFetch', dettaglio: 'https://x.it/a' });
+    expect(toolDalLog('Strumento: Bash')).toEqual({ tool: 'Bash', dettaglio: undefined });
+    const a = ag('amico1-codex', 'codex', 'working', 'amico1');
+    const s = scenaOrbite({ agents: [a], logs: [log('amico1-codex', 'WebFetch · https://x.it/a', 2)], events: [],
+      users: [{ id: 'amico1', nome: 'Niko', stato: 'attivo' }] as User[] }, ORA);
+    expect(s.navicelle[0]).toMatchObject({ verso: 'web', persona: 'Niko', colorePC: '#fb923c', colore: '#22c55e', dettaglio: 'https://x.it/a' });
   });
 });

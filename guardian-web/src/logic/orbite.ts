@@ -10,6 +10,10 @@ export const PIANETI: Record<Pianeta, { nome: string; colore: string }> = {
   gmail: { nome: 'Gmail', colore: '#f87171' }, calendar: { nome: 'Calendar', colore: '#60a5fa' },
 };
 export const COLORE_MOTORE: Record<Motore, string> = { 'claude-code': '#ff3b3b', codex: '#22c55e', ollama: '#a855f7' };
+/** Colore del PC (della persona): l'anello attorno alla sfera dell'agente dice di chi è. */
+const COLORE_PERSONA: Record<string, string> = { menotti: '#38bdf8', amico1: '#fb923c', amico2: '#facc15', amico3: '#f472b6' };
+const RISERVA = ['#2dd4bf', '#e879f9', '#a3e635', '#f97316'];
+export const colorePersona = (id: string) => COLORE_PERSONA[id] ?? RISERVA[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % RISERVA.length];
 
 const VITA_PIANETA_S = 30; // senza uso da 30 s il pianeta fa il lampo e sparisce
 const MAX_PIANETI = 8, MAX_NAVICELLE = 12;
@@ -28,20 +32,26 @@ export function pianetaDi(tool: string): Pianeta | null {
   return null;
 }
 
-export const toolDalLog = (msg: string) => (msg.startsWith('Strumento: ') ? msg.slice('Strumento: '.length).trim() : null);
+/** "Strumento: WebFetch · https://..." → { tool: 'WebFetch', dettaglio: 'https://...' }. */
+export function toolDalLog(msg: string): { tool: string; dettaglio?: string } | null {
+  if (!msg.startsWith('Strumento: ')) return null;
+  const [tool, ...resto] = msg.slice('Strumento: '.length).split(' · ');
+  return { tool: tool.trim(), dettaglio: resto.join(' · ').trim() || undefined };
+}
 
 export interface PianetaVivo { id: Pianeta; nome: string; colore: string; ultimo: number; inUso: boolean; morente: boolean }
-export interface Navicella { agentId: string; nome: string; motore: Motore; colore: string; verso: Pianeta | null }
+export interface Navicella { agentId: string; nome: string; motore: Motore; colore: string; verso: Pianeta | null;
+  persona: string; colorePC: string; dettaglio?: string; task?: string }
 
-export function scenaOrbite(d: { agents: Agent[]; logs: AgentLog[]; events: ActivityEvent[] }, ora: number = Date.now()) {
+export function scenaOrbite(d: { agents: Agent[]; logs: AgentLog[]; events: ActivityEvent[]; users?: User[]; tasks?: { id: number; titolo: string }[] }, ora: number = Date.now()) {
   const ultimoUso = new Map<Pianeta, number>();
-  const versoAgente = new Map<string, { p: Pianeta; t: number }>();
-  const segna = (p: Pianeta | null, t: number, agentId?: string | null) => {
+  const versoAgente = new Map<string, { p: Pianeta; t: number; dettaglio?: string }>();
+  const segna = (p: Pianeta | null, t: number, agentId?: string | null, dettaglio?: string) => {
     if (!p || Number.isNaN(t) || ora - t > VITA_PIANETA_S * 1000 + 1500) return; // +1,5 s per il lampo di uscita
     ultimoUso.set(p, Math.max(ultimoUso.get(p) ?? 0, t));
-    if (agentId && (versoAgente.get(agentId)?.t ?? 0) < t) versoAgente.set(agentId, { p, t });
+    if (agentId && (versoAgente.get(agentId)?.t ?? 0) < t) versoAgente.set(agentId, { p, t, dettaglio });
   };
-  for (const l of d.logs) { const tool = toolDalLog(l.message); if (tool) segna(pianetaDi(tool), Date.parse(l.ts), l.agent_id); }
+  for (const l of d.logs) { const x = toolDalLog(l.message); if (x) segna(pianetaDi(x.tool), Date.parse(l.ts), l.agent_id, x.dettaglio); }
   for (const e of d.events) if (e.event_type === 'repo_push') segna('github', Date.parse(e.timestamp), e.agent_id);
 
   const pianeti: PianetaVivo[] = [...ultimoUso.entries()].sort((a, b) => b[1] - a[1]).slice(0, MAX_PIANETI)
@@ -51,7 +61,9 @@ export function scenaOrbite(d: { agents: Agent[]; logs: AgentLog[]; events: Acti
   const navicelle: Navicella[] = d.agents.filter((a) => motoreDi(a) && statoAgente(a, ora) !== 'offline').slice(0, MAX_NAVICELLE).map((a) => {
     const m = motoreDi(a)!; const v = versoAgente.get(a.id);
     const lavora = AGENTI_AL_LAVORO.includes(statoAgente(a, ora));
-    return { agentId: a.id, nome: a.nome, motore: m, colore: COLORE_MOTORE[m], verso: lavora && v && vivi.has(v.p) ? v.p : null };
+    const verso = lavora && v && vivi.has(v.p) ? v.p : null;
+    return { agentId: a.id, nome: a.nome, motore: m, colore: COLORE_MOTORE[m], verso, persona: d.users?.find((u) => u.id === a.user_id)?.nome ?? a.user_id,
+      colorePC: colorePersona(a.user_id), dettaglio: verso ? v?.dettaglio : undefined, task: d.tasks?.find((x) => x.id === a.current_task_id)?.titolo };
   });
   return { pianeti, navicelle };
 }

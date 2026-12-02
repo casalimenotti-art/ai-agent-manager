@@ -11,7 +11,7 @@ const R_PIANETI = 2.55, R_ORBITA = 1.45, SCIA = 14;
 /** Lettera neon su sfondo trasparente: va su uno sprite, quindi guarda sempre la telecamera e non si deforma. */
 function lettera(THREE: T, id: Pianeta) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d')!; const col = PIANETI[id].colore;
+  const g = c.getContext('2d')!; const col = '#cfd6e4';
   g.font = `bold ${SIMBOLO[id].length > 2 ? 46 : 64}px ui-monospace, Consolas, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = col; g.shadowBlur = 18; g.fillStyle = col; g.fillText(SIMBOLO[id], 64, 66); // alone colorato
   g.shadowBlur = 4; g.fillStyle = '#ffffff'; g.fillText(SIMBOLO[id], 64, 66); // cuore bianco della lettera
@@ -19,7 +19,7 @@ function lettera(THREE: T, id: Pianeta) {
 }
 
 /** Luna irregolare: icosaedro con bozzi e crateri, luce e ombra "cotte" nei colori dei vertici (niente luci in scena). */
-function luna(THREE: T, id: Pianeta, seme: number) {
+function luna(THREE: T, seme: number) {
   const geo = new THREE.IcosahedronGeometry(0.2, 3); const pos = geo.attributes.position as THREE_NS.BufferAttribute;
   const v = new THREE.Vector3(); const luce = new THREE.Vector3(-0.5, 0.6, 0.65).normalize();
   const crateri = Array.from({ length: 6 }, (_, k) => new THREE.Vector3(Math.sin(seme * 7 + k * 3.1), Math.cos(seme * 3 + k * 1.7), Math.sin(seme + k * 5.3)).normalize());
@@ -32,7 +32,8 @@ function luna(THREE: T, id: Pianeta, seme: number) {
     scuro[i] = buco; pos.setXYZ(i, v.x * 0.2 * r, v.y * 0.2 * r, v.z * 0.2 * r);
   }
   geo.computeVertexNormals();
-  const n = geo.attributes.normal as THREE_NS.BufferAttribute; const col = new THREE.Color(PIANETI[id].colore); const colori = new Float32Array(pos.count * 3);
+  const n = geo.attributes.normal as THREE_NS.BufferAttribute; const col = new THREE.Color(0xaab2c0); // tutte grigie: lune vere
+  const colori = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(n, i); const l = (0.16 + 0.84 * Math.max(0, v.dot(luce))) * (1 - 0.45 * scuro[i]);
     colori.set([col.r * l, col.g * l, col.b * l], i * 3);
@@ -50,9 +51,9 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
     const a = (i / ORDINE.length) * Math.PI * 2 + 0.4; // posto fisso per ogni pianeta: lo ritrovi sempre nello stesso punto
     const pos = new THREE.Vector3(Math.cos(a) * R_PIANETI, Math.sin(a) * R_PIANETI * 0.55, Math.sin(a * 2) * 0.6);
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0 });
-    const aloneMat = new THREE.MeshBasicMaterial({ color: PIANETI[id].colore, transparent: true, opacity: 0, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const aloneMat = new THREE.MeshBasicMaterial({ color: 0xcfd6e4, transparent: true, opacity: 0, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
     const segnoMat = new THREE.SpriteMaterial({ map: lettera(THREE, id), transparent: true, opacity: 0, depthWrite: false });
-    const mesh = new THREE.Mesh(luna(THREE, id, i + 1), mat); const alone = new THREE.Mesh(geoAlone, aloneMat); const segno = new THREE.Sprite(segnoMat);
+    const mesh = new THREE.Mesh(luna(THREE, i + 1), mat); const alone = new THREE.Mesh(geoAlone, aloneMat); const segno = new THREE.Sprite(segnoMat);
     mesh.position.copy(pos); alone.position.copy(pos); mesh.visible = alone.visible = segno.visible = false;
     mesh.userData = { tipo: 'pianeta', id, nome: PIANETI[id].nome };
     gruppo.add(mesh, alone, segno); pianeti.set(id, { mesh, alone, mat, aloneMat, segno, segnoMat, nato: -1, morto: -1, pos });
@@ -63,16 +64,20 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
   const tela = document.createElement('canvas'); tela.width = tela.height = 64; const tg = tela.getContext('2d')!;
   const sfum = tg.createRadialGradient(32, 32, 0, 32, 32, 32); sfum.addColorStop(0, 'rgba(255,255,255,1)'); sfum.addColorStop(0.25, 'rgba(255,255,255,0.55)'); sfum.addColorStop(1, 'rgba(255,255,255,0)');
   tg.fillStyle = sfum; tg.fillRect(0, 0, 64, 64); const bagliore = new THREE.CanvasTexture(tela);
+  const telaAnello = document.createElement('canvas'); telaAnello.width = telaAnello.height = 64; const ta = telaAnello.getContext('2d')!;
+  ta.strokeStyle = '#fff'; ta.lineWidth = 6; ta.beginPath(); ta.arc(32, 32, 26, 0, Math.PI * 2); ta.stroke(); const cerchio = new THREE.CanvasTexture(telaAnello);
   const navi = Array.from({ length: 12 }, (_, i) => {
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
     const mesh = new THREE.Mesh(geoNave, mat); mesh.visible = false;
     const aloneMat = new THREE.SpriteMaterial({ map: bagliore, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     const alone = new THREE.Sprite(aloneMat); mesh.add(alone);
+    const anelloMat = new THREE.SpriteMaterial({ map: cerchio, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
+    const anello = new THREE.Sprite(anelloMat); anello.scale.setScalar(0.12); mesh.add(anello); // colore del PC: di chi è l'agente
     const scia = new THREE.BufferGeometry(); scia.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SCIA * 3), 3));
     const sciaMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
     const linea = new THREE.Line(scia, sciaMat); linea.frustumCulled = false;
     gruppo.add(mesh, linea);
-    return { mesh, mat, alone, aloneMat, linea, sciaMat, fase: i * 0.83, pos: new THREE.Vector3(), prima: true, agentId: '' };
+    return { mesh, mat, alone, aloneMat, anelloMat, linea, sciaMat, fase: i * 0.83, pos: new THREE.Vector3(), prima: true, agentId: '' };
   });
   const meta = new THREE.Vector3(); const BIANCO = new THREE.Color(0xffffff);
 
@@ -104,6 +109,7 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
       if (!dati) { n.prima = true; return; }
       if (n.agentId !== dati.agentId) { n.agentId = dati.agentId; n.prima = true; }
       n.mat.color.set(dati.colore).lerp(BIANCO, 0.55); n.aloneMat.color.set(dati.colore); n.sciaMat.color.set(dati.colore);
+      n.anelloMat.color.set(dati.colorePC); n.anelloMat.opacity = 0.95; n.mesh.userData = { tipo: 'agente', agentId: dati.agentId };
       const p = dati.verso ? pianeti.get(dati.verso) : undefined;
       const a = t * (p ? 1.6 : 0.35) + n.fase;
       if (p && p.nato >= 0) meta.set(p.pos.x + Math.cos(a) * 0.36, p.pos.y + Math.sin(a) * 0.36 * 0.6, p.pos.z + Math.sin(a) * 0.2); // atterrato: gira attorno al pianeta
@@ -121,6 +127,6 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
   /** Oggetti cliccabili (pianeti visibili e navicelle) per il raycast dello zoom. */
   const cliccabili = () => [...[...pianeti.values()].filter((p) => p.mesh.visible).map((p) => p.mesh), ...navi.filter((n) => n.mesh.visible).map((n) => n.mesh)];
   const chiudi = () => { geoAlone.dispose(); geoNave.dispose(); pianeti.forEach((p) => { p.mesh.geometry.dispose(); p.mat.dispose(); p.aloneMat.dispose(); p.segnoMat.map?.dispose(); p.segnoMat.dispose(); });
-    navi.forEach((n) => { n.mat.dispose(); n.aloneMat.dispose(); n.sciaMat.dispose(); n.linea.geometry.dispose(); }); bagliore.dispose(); padre.remove(gruppo); };
+    navi.forEach((n) => { n.mat.dispose(); n.aloneMat.dispose(); n.anelloMat.dispose(); n.sciaMat.dispose(); n.linea.geometry.dispose(); }); bagliore.dispose(); cerchio.dispose(); padre.remove(gruppo); };
   return { anima, cliccabili, chiudi };
 }

@@ -386,7 +386,7 @@ export default function Atlas() {
     <div ref={radice} className="atlas-sfondo" data-atlas={grafo ? 'pronto' : 'attesa'} data-atlas-nodi={grafo?.nodi.length ?? 0} data-three-ready={threeReady}>
       <canvas ref={canvas} aria-hidden="true" />
       <ThreeBrain stato={stato} ridotto={ridotto} dispositivi={snap?.devices ?? []} agenti={snap?.agents ?? []}
-        eventi={snap?.events} stanze={snap?.stanze} progetti={snap?.projects} task={snap?.tasks} logs={snap?.logs} pannelloAperto={!!pannello || dettagliAperti} onReady={trePronto} onFallback={treFallback}
+        eventi={snap?.events} stanze={snap?.stanze} progetti={snap?.projects} task={snap?.tasks} logs={snap?.logs} utenti={snap?.users} pannelloAperto={!!pannello || dettagliAperti} onReady={trePronto} onFallback={treFallback}
         onApriDispositivi={apriDispositivi} onApriAgente={apriAgente} onApriStanza={threeReady && !nascondi && !stanza ? apriStanza : undefined} />
       <p className="sr-only" role="status">{`Atlas di Guardian, in 3D. ${testo} I puntini tenui sullo sfondo sono solo decorativi.`}</p>
       {!nascondi && stanzaZoom && createPortal( // vista principale minimal: i filtri compaiono solo dentro una stanza
