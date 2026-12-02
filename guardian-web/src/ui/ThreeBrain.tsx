@@ -92,6 +92,13 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending,
         }));
         neural.add(inner);
+        // bordo di energia (effetto Fresnel): il nucleo si illumina ai margini, più forte quando pensa
+        const fresnelMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          uniforms: { uColore: { value: new THREE.Color(0x22f0ff) }, uForza: { value: 0.3 }, uTime: { value: 0 } },
+          vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix*mv; }',
+          fragmentShader: 'uniform vec3 uColore; uniform float uForza; uniform float uTime; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 2.6); float vena = 0.75 + 0.25*sin(vP.y*14.0 + vP.x*9.0 - uTime*2.4); gl_FragColor = vec4(uColore * f * vena * uForza, f * uForza); }' });
+        const bordo = new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 32), fresnelMat); neural.add(bordo);
+        let apertura = 0; let giro = 0; let tPrima = 0;
         const orbite3d = creaOrbite(THREE, root); // pianeti degli strumenti e navicelle degli agenti
         let orbite = scenaOrbite({ agents: [], logs: [], events: [] }); let orbiteCalcolate = -1e9;
         const fuoco = new THREE.Vector3(); const raggio = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let clicDa: { x: number; y: number } | null = null;
@@ -490,8 +497,16 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           halo.scale.setScalar(1 + (statoAttuale === 'approval' ? Math.sin(t * 0.8) * 0.018 : 0));
           const busy = statoAttuale === 'thinking' || statoAttuale === 'working' || statoAttuale === 'listening' || statoAttuale === 'speaking';
           const pulse = !ridotto && statoAttuale === 'completed' ? 0.055 * Math.max(0, 1 - (now - cambiatoStato) / 950) : 0;
-          const breath = 1 + Math.sin(t * (busy ? 1.8 : 0.55)) * (busy ? 0.045 : 0.03) + pulse;
+          // apertura/chiusura: quando pensa il nucleo si apre e gira più veloce, quando finisce si richiude con un lampo
+          const dt = Math.min(0.1, Math.max(0, t - tPrima)); tPrima = t;
+          apertura += ((busy ? 1 : 0) - apertura) * (ridotto ? 1 : 0.05);
+          giro += dt * (0.05 + apertura * 0.55);
+          const chiusura = !ridotto && statoAttuale === 'completed' ? Math.max(0, 1 - (now - cambiatoStato) / 900) : 0;
+          const breath = 1 + Math.sin(t * (busy ? 1.8 : 0.55)) * (busy ? 0.045 : 0.03) + pulse + apertura * 0.09 - chiusura * 0.06;
           neural.scale.setScalar(breath);
+          fresnelMat.uniforms.uTime.value = ridotto ? 0 : t;
+          fresnelMat.uniforms.uForza.value = statoAttuale === 'offline' ? 0.1 : 0.28 + apertura * 0.55 + chiusura * 0.9;
+          fresnelMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xff2bd6 : busy ? 0xff5fc8 : 0x22f0ff);
           // onde di attività che attraversano la corteccia (direzione che ruota) + lampo dopo un evento degli agenti
           const lampo = ridotto ? 0 : Math.max(0, 1 - (Date.now() - ultimoEventoRef.current) / 4000);
           zoneRef.current.forEach((attiva, k) => {
@@ -513,7 +528,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           shell.attributes.color.needsUpdate = true;
           impulsi.uniforms.uTime.value = t; impulsi.uniforms.uColore.value.setHex(color);
           impulsi.uniforms.uAttivita.value += ((statoAttuale === 'offline' ? 0 : busy ? 1 : 0.3) - impulsi.uniforms.uAttivita.value) * 0.05;
-          neural.rotation.y = Math.sin(t / 13) * 0.32;
+          neural.rotation.y = Math.sin(t / 13) * 0.32 + giro;
           neural.rotation.x = pitch + Math.sin(t / 13) * 0.06;
           neural.rotation.z = yaw + Math.sin(t / 17) * 0.025;
           rings.forEach((ring, i) => {
