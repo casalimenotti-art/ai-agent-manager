@@ -88,6 +88,8 @@ export interface Snapshot {
   users: User[]; devices: Device[]; agents: Agent[]; projects: Project[]; tasks: Task[]; events: ActivityEvent[];
   approvals: Approval[]; notifications: Notification[]; handoffs: Handoff[]; stanze: Stanza[];
   vendite: Vendita[]; scadenze: Scadenza[]; costi: Costo[];
+  /** Log "Strumento: X" degli ultimi 3 minuti (pianeti dello spazio). Assente nei dati vecchi. */
+  logs?: AgentLog[];
   /** Stato del cervello sul PC del titolare (migrazione 006); null se non configurato. */
   cervello: { modello?: string | null; ultimo_battito?: string | null } | null;
 }

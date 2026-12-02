@@ -1,3 +1,4 @@
+import { presenzaSquadra } from '../logic/orbite';
 import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Mic,
   MicOff, Search, Send, ShieldCheck, Square, X, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
@@ -54,13 +55,13 @@ function Header() {
 
 function Presenti() {
   const { presenti, snap, user } = useG();
-  if (!presenti.length) return null;
-  const nomeStanza = (id: string | null) => (id ? snap?.stanze.find((s) => s.id === id)?.nome ?? id : 'Centro');
-  const testo = presenti.map((p) => `${p.id === user.id ? 'Tu' : p.nome} (${nomeStanza(p.stanza)})`).join(', ');
+  if (!snap) return null;
+  // Tutti i soci sempre visibili: grigio = offline, bordo ciano = dashboard aperta, anello che pulsa = PC e cervello collegati
+  const soci = presenzaSquadra(snap.users, presenti, snap.devices, snap.agents);
+  const testo = soci.map((s) => (s.id === user.id ? s.testo.replace(s.nome, 'Tu') : s.testo)).join('. ');
   return (
-    <span className="presenti hide-sm" role="status" aria-label={`Nell'HQ ora: ${testo}`} title={`Nell'HQ ora: ${testo}`}>
-      {presenti.slice(0, 4).map((p) => <span key={p.id} className={`avatar${p.id === user.id ? ' io' : ''}`} aria-hidden>{p.nome.slice(0, 1).toUpperCase()}</span>)}
-      {presenti.length > 4 && <span className="avatar" aria-hidden>+{presenti.length - 4}</span>}
+    <span className="presenti" role="status" aria-label={`Squadra: ${testo}`} title={testo.split('. ').join('\n')}>
+      {soci.slice(0, 6).map((s) => <span key={s.id} className={`avatar liv${s.livello}${s.id === user.id ? ' io' : ''}`} aria-hidden>{s.iniziale}</span>)}
     </span>
   );
 }

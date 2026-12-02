@@ -427,3 +427,11 @@ section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
 .squadra-risorse .meter { width: 64px; }
 .squadra-ollama { color: var(--violet); }
 .pill.ia-locale { margin-left: 6px; color: var(--violet); border-color: var(--violet); }
+
+/* Squadra in alto a destra: 0 offline, 1 dashboard aperta, 2 PC + cervello collegati */
+.presenti .avatar { margin-left: 4px; transition: color 200ms var(--ease), background-color 200ms var(--ease), border-color 200ms var(--ease); }
+.presenti .avatar.liv0 { background: var(--surface-2); color: var(--text-3); border: 1px solid var(--border); }
+.presenti .avatar.liv1 { background: var(--surface-2); color: var(--accent); border: 1px solid var(--accent); }
+.presenti .avatar.liv2 { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: anello-socio 2.4s ease-out infinite; }
+@keyframes anello-socio { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .presenti .avatar.liv2 { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); } }

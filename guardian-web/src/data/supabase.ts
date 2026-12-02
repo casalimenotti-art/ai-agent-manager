@@ -57,7 +57,7 @@ export class SupabaseSource implements DataSource {
 
   async carica(userId: string): Promise<Snapshot> {
     const tollera = <T,>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => this.q(p.then((r) => ({ data: r.error ? [] : r.data ?? [], error: null })));
-    const [users, devices, agents, projects, tasks, events, approvals, notifications, handoffs, stanze, cervello, vendite, scadenze, costi] = await Promise.all([
+    const [users, devices, agents, projects, tasks, events, approvals, notifications, handoffs, stanze, cervello, vendite, scadenze, costi, logs] = await Promise.all([
       this.q(this.c.from('users').select('id,nome,ruolo,agente,stato,accesso').order('id')),
       this.q(this.c.from('devices').select(COLONNE_DEVICES).order('user_id')),
       this.q(this.c.from('agents').select('*').order('user_id')),
@@ -75,8 +75,11 @@ export class SupabaseSource implements DataSource {
       tollera(this.c.from('vendite_pipeline').select('*').order('updated_at', { ascending: false }).limit(300)),
       tollera(this.c.from('scadenze').select('*').order('data').limit(300)),
       tollera(this.c.from('costi').select('*').order('data', { ascending: false }).limit(500)),
+      // strumenti usati dagli agenti negli ultimi 3 minuti: fanno nascere i pianeti nello spazio
+      tollera(this.c.from('agent_logs').select('id,agent_id,message,ts,level,source').like('message', 'Strumento:%')
+        .gte('ts', new Date(Date.now() - 180_000).toISOString()).order('ts', { ascending: false }).limit(60)),
     ]);
-    return { users, devices: pcAttivi(devices), agents, projects, tasks, events, approvals, notifications, handoffs, stanze, vendite, scadenze, costi,
+    return { users, devices: pcAttivi(devices), agents, projects, tasks, events, approvals, notifications, handoffs, stanze, vendite, scadenze, costi, logs,
       cervello: (cervello as Snapshot['cervello'][])[0] ?? null } as Snapshot;
   }
 
