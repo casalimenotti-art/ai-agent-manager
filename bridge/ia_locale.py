@@ -1,7 +1,7 @@
 """Chiede all'IA locale (Ollama) senza spendere token dei modelli a pagamento.
 
-Uso:  python bridge/locale.py "Riassumi in 5 righe gli errori" percorso/del/file.log
-      echo testo | python bridge/locale.py "Riassumi"
+Uso:  python bridge/ia_locale.py "Riassumi in 5 righe gli errori" percorso/del/file.log
+      echo testo | python bridge/ia_locale.py "Riassumi"
 Variabili: GUARDIAN_OLLAMA_MODELLO (default qwen3.5:4b), GUARDIAN_OLLAMA_URL (default http://127.0.0.1:11434).
 """
 from __future__ import annotations
