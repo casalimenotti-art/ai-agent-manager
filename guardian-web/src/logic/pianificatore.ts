@@ -69,6 +69,17 @@ export async function creaTaskDaPiano(piano: Piano, agenti: Agent[], dispositivi
     if (dipende.length) (figli[dipende[0]] ??= []).push(t.id);
     if (s && a) carico[a.id] = (carico[a.id] ?? 0) + 1;
     righe.push(`${i + 1}. #${t.id} ${p.titolo} → ${s && a ? `${a.nome} di ${a.user_id} (${s.modello}, ${s.utilizzo}%)${dipende.length ? `, dopo #${dipende.join(', #')}` : ''}` : 'nessun agente libero: in coda'}`);
+    if (s?.motore === 'ollama' && p.categoria !== 'revisione') { // ogni lavoro dell'IA locale lo ricontrolla un motore forte
+      const r = scegliAgente('revisione', agenti.filter((x) => x.id !== s.agent_id), dispositivi, ora, carico);
+      const ra = r ? agenti.find((x) => x.id === r.agent_id) : undefined;
+      const rev = await crea({ titolo: `Revisione di #${t.id}`, descrizione: `Categoria: revisione
+Ricontrolla il RISULTATO.md del task #${t.id}, fatto dall'IA locale: errori, sicurezza, fatti inventati. Correggi o segnala.`,
+        priorita: 'media', stato: ra ? 'planned' : 'backlog', responsabile: ra?.user_id ?? null, assigned_agent_id: ra?.id ?? null,
+        depends_on: [t.id], project_id: progetto });
+      (figli[t.id] ??= []).push(rev.id);
+      if (ra) carico[ra.id] = (carico[ra.id] ?? 0) + 1;
+      righe.push(`   ↳ #${rev.id} revisione → ${ra ? ra.nome : 'nessun agente libero: in coda'}`);
+    }
   }
   for (const [padre, lista] of Object.entries(figli)) await segna(Number(padre), `Sblocca: ${lista.map((x) => `#${x}`).join(', ')}`);
   return righe;

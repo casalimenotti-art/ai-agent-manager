@@ -6,13 +6,14 @@ export const CATEGORIE = ['codice', 'sicurezza', 'revisione', 'design', 'ricerca
 export type Categoria = (typeof CATEGORIE)[number];
 /** @deprecated nome storico: oggi è una Categoria. */
 export type TipoParte = Categoria;
-export type Motore = 'claude-code' | 'codex';
+export type Motore = 'claude-code' | 'codex' | 'ollama';
 export interface Scelta { agent_id: string; motore: Motore; modello: string; effort: string; utilizzo: number; specialista: boolean; motivo: string }
 
 /** Specializzazioni decise dal titolare (01/12/2026): Claude codice/sicurezza/revisione/design, Codex ricerca/idee/clienti/vendite. */
 export const AFFINITA: Record<Motore, Categoria[]> = {
   'claude-code': ['codice', 'sicurezza', 'revisione', 'design'],
   codex: ['ricerca', 'idee', 'clienti', 'vendite'],
+  ollama: ['semplice'], // IA locale (gratis, lenta): lavori leggeri, sempre rivisti da Claude o Codex
 };
 
 const PAROLE: [Categoria, RegExp][] = [
@@ -40,6 +41,7 @@ const POTENZA: Record<Categoria, 'leggero' | 'medio' | 'forte'> = {
 const MODELLI: Record<Motore, Record<'leggero' | 'medio' | 'forte', [string, string]>> = {
   'claude-code': { leggero: ['sonnet', 'low'], medio: ['sonnet', 'medium'], forte: ['opus', 'high'] },
   codex: { leggero: ['gpt-5.6-luna', 'low'], medio: ['gpt-5.6-terra', 'medium'], forte: ['gpt-5.6-sol', 'high'] },
+  ollama: { leggero: ['IA locale', 'locale'], medio: ['IA locale', 'locale'], forte: ['IA locale', 'locale'] },
 };
 export const modelloPer = (motore: Motore, categoria: Categoria) => MODELLI[motore][POTENZA[categoria]];
 
@@ -61,7 +63,8 @@ export function utilizzo(a: Agent, ora = Date.now()): number {
 }
 
 export function motoreDi(a: Agent): Motore | null {
-  return a.tipo === 'claude-code' ? 'claude-code' : a.tipo === 'codex' ? 'codex' : null;
+  // 'api' = IA locale Ollama del PC (il database ammette claude-code, codex, api, manuale)
+  return a.tipo === 'claude-code' ? 'claude-code' : a.tipo === 'codex' ? 'codex' : a.tipo === 'api' ? 'ollama' : null;
 }
 
 /** Agenti che possono lavorare adesso: disponibili, PC online, sotto i limiti (5 ore < 95%, settimana < 98%). */
@@ -82,7 +85,10 @@ export function scegliAgente(categoria: Categoria, agenti: Agent[], dispositivi:
   const pronti = agentiPronti(agenti, dispositivi, ora);
   const gratuito = (a: Agent) => motoreDi(a) === 'codex' && a.usage?.plan_type === 'free';
   const regolari = pronti.filter((a) => !gratuito(a));
-  const candidati = regolari.length || categoria !== 'semplice' ? regolari : pronti;
+  const forti = regolari.filter((a) => motoreDi(a) !== 'ollama');
+  // l'IA locale fa i lavori leggeri; gli altri solo se nessun motore forte è pronto
+  const base = categoria === 'semplice' || !forti.length ? regolari : forti;
+  const candidati = base.length || categoria !== 'semplice' ? base : pronti;
   const peso = (a: Agent) => utilizzo(a, ora) + (carico[a.id] ?? 0) * 10; // ogni parte già data nello stesso ordine pesa 10 punti
   const ordina = (l: Agent[]) => [...l].sort((x, y) => peso(x) - peso(y));
   const specialisti = candidati.filter((a) => AFFINITA[motoreDi(a)!].includes(categoria));
@@ -92,7 +98,8 @@ export function scegliAgente(categoria: Categoria, agenti: Agent[], dispositivi:
   const specialista = specialisti.includes(migliore);
   const [modello, effort] = modelloPer(motore, categoria);
   const pct = utilizzo(migliore, ora);
-  const motivo = gratuito(migliore) ? 'è la riserva gratuita per lavori semplici'
+  const motivo = motore === 'ollama' ? (categoria === 'semplice' ? "è l'IA locale gratuita per i lavori leggeri" : 'IA locale: nessun motore forte disponibile')
+    : gratuito(migliore) ? 'è la riserva gratuita per lavori semplici'
     : specialista ? 'è lo specialista più scarico per ' + categoria
     : 'sostituisce gli specialisti di ' + categoria + ', nessuno disponibile';
   return { agent_id: migliore.id, motore, modello, effort, utilizzo: pct, specialista,

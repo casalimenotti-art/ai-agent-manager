@@ -307,6 +307,9 @@ def agenti_configurati(casa: Path = None) -> list[tuple[str, str, object]]:
         out.append((os.environ["GUARDIAN_CODEX_AGENT_ID"], os.environ.get("GUARDIAN_CODEX_AGENT_NAME", "Codex"),
                     CodexCollector(casa, os.environ.get("GUARDIAN_CODEX_EVENTS_FILE", "~/.guardian/codex-events.jsonl"),
                                    condividi)))
+    if os.environ.get("GUARDIAN_OLLAMA_AGENT_ID"):  # IA locale: lavori leggeri gratis, rivisti da Claude o Codex
+        from bridge.collectors.ollama import OllamaCollector
+        out.append((os.environ["GUARDIAN_OLLAMA_AGENT_ID"], os.environ.get("GUARDIAN_OLLAMA_AGENT_NAME", "IA locale"), OllamaCollector()))
     return out
 
 

@@ -426,3 +426,4 @@ section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
 .squadra-risorse > span { display: inline-flex; align-items: center; gap: 6px; }
 .squadra-risorse .meter { width: 64px; }
 .squadra-ollama { color: var(--violet); }
+.pill.ia-locale { margin-left: 6px; color: var(--violet); border-color: var(--violet); }

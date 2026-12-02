@@ -38,7 +38,9 @@ CATEGORIE = {c for c, _ in PAROLE} | {"semplice"}
 POTENZA = {"codice": "forte", "sicurezza": "forte", "revisione": "forte", "design": "forte",
            "ricerca": "medio", "idee": "medio", "clienti": "medio", "vendite": "medio", "semplice": "leggero"}
 MODELLI = {"claude-code": {"leggero": ("sonnet", "low"), "medio": ("sonnet", "medium"), "forte": ("opus", "high")},
-           "codex": {"leggero": ("gpt-5.6-luna", "low"), "medio": ("gpt-5.6-terra", "medium"), "forte": ("gpt-5.6-sol", "high")}}
+           "codex": {"leggero": ("gpt-5.6-luna", "low"), "medio": ("gpt-5.6-terra", "medium"), "forte": ("gpt-5.6-sol", "high")},
+           # IA locale: un solo modello, scelto sul PC (GUARDIAN_OLLAMA_MODELLO); solo testo, nessun comando
+           "ollama": {p: (os.environ.get("GUARDIAN_OLLAMA_MODELLO", "qwen3.5:4b"), "locale") for p in ("leggero", "medio", "forte")}}
 ISTRUZIONI = {"design": "Niente fatti inventati sul cliente (orari, prezzi, foto: 'da inserire').",
          "codice": "Scrivi il codice più semplice che funziona, con un test per la logica nuova.",
          "sicurezza": "Controlla OWASP top 10, segreti nel codice, permessi e input non validati; elenca i problemi con gravità e correzione.",
@@ -242,14 +244,19 @@ def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) ->
         cartella = cartella_lavoro(t["id"])
     except (OSError, subprocess.SubprocessError) as e:  # senza questo il task resterebbe "in corso" per sempre
         return "blocked", f"Cartella di lavoro non pronta: {e}", [], [], Path()
-    skill = scegli_skill(titolo, tipo, catalogo_skill(motore))
+    skill = [] if motore == "ollama" else scegli_skill(titolo, tipo, catalogo_skill(motore))
     testo = compito(t, tipo, skill)
     if comandi:
         testo += "\n\nComandi approvati dal proprietario del PC: " + "; ".join(comandi)
     negati = []
     try:
         modello, effort = modello_per(motore, tipo)
-        if motore == "codex" and stato_remoto:
+        if motore == "ollama":  # solo testo: la risposta va in RISULTATO.md, poi la rivede Claude o Codex
+            from bridge.ia_locale import chiedi
+            uscita = chiedi(testo, parole=250)  # breve: il revisore la riceve intera nel contesto (max ~900 caratteri)
+            (cartella / "RISULTATO.md").write_text(uscita + "\n", encoding="utf-8")
+            ok = bool(uscita)
+        elif motore == "codex" and stato_remoto:
             esito, uscita, negati = esegui_codex(binario, modello, effort, cartella, testo, comandi,
                                                 ammissibile, stato_remoto, lambda p: termina_processo(p, False), TIMEOUT)
             if esito == "cancelled":
@@ -282,7 +289,8 @@ def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) ->
         ok, uscita = False, f"{type(e).__name__}: {e}"
     st = subprocess.run(["git", "status", "--porcelain"], cwd=cartella, capture_output=True, text=True)
     files = [r[3:] for r in st.stdout.splitlines() if r.strip()][:50]
-    uscita = redigi(uscita, len(uscita))[-700:]
+    uscita = redigi(uscita, len(uscita))
+    uscita = uscita[:900] if motore == "ollama" else uscita[-700:]  # Ollama: conta l'inizio, va intero al revisore
     rapporto = f"[{motore} {modello_per(motore, tipo)[0]}] {uscita}"
     if ok and files and not negati and os.environ.get("GUARDIAN_REPO"):
         rapporto += "\n" + consegna(cartella, t)
@@ -299,9 +307,14 @@ class Esecutore:
 
     def __init__(self, client, agenti: list[tuple[str, str, object]]):
         self.client, self.in_corso = client, {}
+        self.collector = {agent_id: coll for agent_id, _n, coll in agenti}
         self.motori = {}
         for agent_id, _nome, coll in agenti:
             motore = getattr(coll, "tipo", "")
+            if motore == "api":  # IA locale Ollama (tipo "api" nel database)
+                from bridge.collectors.ollama import url_ollama
+                self.motori[agent_id] = ("ollama", url_ollama())
+                continue
             binario = os.environ.get("GUARDIAN_CLAUDE_BIN" if motore == "claude-code" else "GUARDIAN_CODEX_BIN") or shutil.which("claude" if motore == "claude-code" else "codex")
             if motore in MODELLI and binario:
                 self.motori[agent_id] = (motore, binario)
@@ -333,6 +346,9 @@ class Esecutore:
 
     def _lavora(self, t: dict, agent_id: str) -> None:
         motore, binario = self.motori[agent_id]
+        coll = self.collector.get(agent_id)
+        if coll is not None and hasattr(coll, "occupato"):
+            coll.occupato = True  # Ollama non ha hook: il suo stato "al lavoro" lo dice l'esecutore
         controllo = {"agent_id": agent_id, "task_id": t["id"]}
 
         def aggiorna():
@@ -377,7 +393,10 @@ class Esecutore:
                 for figlio in sblocca(t.get("next_step")):  # la parte successiva parte, con questo rapporto come contesto
                     prima = self.client.call("bridge_task_update", task_id=figlio) or {}  # sola lettura: tiene il suo Sblocca
                     sb = SBLOCCA.search(prima.get("next_step") or "")
-                    nota = f"Rapporto di #{t['id']}: {rapporto[:600]}" + (f"\n{sb.group(0).strip()}" if sb else "")
+                    nota = f"Rapporto di #{t['id']}: {rapporto[:900]}" + (f"\n{sb.group(0).strip()}" if sb else "")
                     self.client.call("bridge_task_update", task_id=figlio, stato="ready", next_step=nota[:1000])
         except Exception as e:  # il risultato resta comunque nella cartella del task
             print(f"[guardian] aggiornamento task #{t['id']} non riuscito: {e}")
+        finally:
+            if coll is not None and hasattr(coll, "occupato"):
+                coll.occupato = False

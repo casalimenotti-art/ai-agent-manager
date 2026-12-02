@@ -159,6 +159,12 @@ def chiedi_codex(prompt: str, bin_codex: str, timeout: float = 120, leggero: boo
     return _esegui(cmd + ["-"], prompt, iter, timeout)
 
 
+def chiedi_ollama(prompt: str, url: str, timeout: float = 300, leggero: bool = False) -> Iterator[str]:
+    """Ultima riserva: IA locale (Ollama), gratis e lenta; risposta in un pezzo solo. Non legge file e non esegue nulla."""
+    from bridge.ia_locale import chiedi
+    yield chiedi(prompt, parole=500 if leggero else 900)
+
+
 def e_piano(r: dict) -> bool:
     return (r.get("contesto") or {}).get("tipo") == "piano"
 
@@ -192,6 +198,10 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
     bin_claude = bin_claude or os.environ.get("GUARDIAN_CLAUDE_BIN") or shutil.which("claude")
     bin_codex = bin_codex or os.environ.get("GUARDIAN_CODEX_BIN") or shutil.which("codex")
     motori = [m for m in (("claude-code", chiedi_claude, bin_claude), ("codex", chiedi_codex, bin_codex)) if m[2]]
+    if os.environ.get("GUARDIAN_OLLAMA_CERVELLO", "1") != "0":
+        from bridge.collectors.ollama import ollama_acceso, url_ollama
+        if ollama_acceso():
+            motori.append(("ollama", chiedi_ollama, url_ollama()))
     if not motori:
         print("Né 'claude' né 'codex' trovati: installane uno o imposta GUARDIAN_CLAUDE_BIN / GUARDIAN_CODEX_BIN.", file=sys.stderr)
         return 2
@@ -221,7 +231,7 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                             break
                         if nome != attuale:  # prima della risposta: l'HQ etichetta la risposta col motore giusto
                             client.call("bridge_cervello_battito", modello=nome)
-                        etichetta = "Claude Code" if nome == "claude-code" else "Codex"
+                        etichetta = {"claude-code": "Claude Code", "codex": "Codex"}.get(nome, "l'IA locale")
                         client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f"{STATO}Ho preso la domanda, la passo a {etichetta}…", fine=False, errore=False)
                         seq += 1
                         try:
