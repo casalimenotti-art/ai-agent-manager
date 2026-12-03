@@ -1,5 +1,5 @@
 // Vista centrale permanente: non viene mai sostituita dai pannelli.
-import { Activity, BarChart3, Bot, Building2, ListTodo, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { Activity, BarChart3, Bot, Building2, ListTodo, Orbit, Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { statoNucleo, testoStato } from '../logic/guardian';
 import { agentiAlLavoro, completatiOggi, errori24h } from '../logic/metrics';
@@ -15,6 +15,7 @@ import { Glitch, Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } fr
 import { OrbitaStanze, VistaStanza } from './Stanze';
 import { useVoce } from './voce';
 import { useConversazione } from './Conversazione';
+import { PianetiNexo } from './PianetiNexo';
 
 const ORDINE: Task['stato'][] = ['running', 'needs_approval', 'blocked', 'failed', 'waiting', 'ready'];
 const PESO_PRIO = { urgente: 0, alta: 1, media: 2, bassa: 3 };
@@ -74,6 +75,7 @@ export function CommandCenter() {
               <BarChart3 size={14} aria-hidden /> {dettagli ? 'Chiudi dettagli' : 'Dettagli'}</button>
             <button type="button" className="btn ghost sm" onClick={() => apri({ p: 'lavoro' })}>
               <Plus size={14} aria-hidden /> Nuovo lavoro</button>
+            <a className="btn ghost sm" href="#titolo-pianeti-nexo"><Orbit size={14} aria-hidden /> Pianeti NEXO</a>
           </div>
           <div className="stellar-status" aria-label="Stato dei collegamenti">
             <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${Math.max(4, snap.devices.length)}` : '—'}</button>
@@ -100,6 +102,7 @@ export function CommandCenter() {
       </section>
 
       <SquadraAdesso />
+      <PianetiNexo />
 
       {dettagli && <aside className="dettagli-centro" id="dettagli-centro" aria-labelledby="titolo-dettagli">
       <h2 id="titolo-dettagli" className="details-heading">Dettagli del Centro</h2>

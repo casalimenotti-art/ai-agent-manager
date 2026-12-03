@@ -1,5 +1,5 @@
 // Motore della modalità conversazione: ascolta, capisce, risponde a voce frase per frase, si zittisce se lo interrompi.
-import { FintoMicrofono, FintoParlatore, FintoTrascrittore, Microfono, ParlatoreLocale, ParlatoreWeb, type Parlatore, type Trascrittore,
+import { erroreMicrofono, FintoMicrofono, FintoParlatore, FintoTrascrittore, LocaleTrascrittore, Microfono, ParlatoreLocale, ParlatoreWeb, type Parlatore, type Trascrittore,
   vocaFintaAttiva, WebSpeechTrascrittore } from './adattatori';
 import { BargeIn, comandoConversazione, dividiFrasi } from './vad';
 
@@ -22,6 +22,7 @@ class Motore {
   private subs = new Set<() => void>();
   private tr: Trascrittore | null = null; private voce: Parlatore | null = null; private mic: Microfono | FintoMicrofono | null = null;
   private rispondi: Risponditore | null = null; private raf = 0; private turno = 0; private ultimaAttivita = 0;
+  private sessione = 0;
   private barge = new BargeIn(); private tParziale = 0; private trascrittoreScelto: (() => Promise<Trascrittore | null>) | null = null;
 
   iscrivi = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
@@ -33,29 +34,38 @@ class Motore {
   preferisci(f: () => Promise<Trascrittore | null>) { this.trascrittoreScelto = f; }
 
   // con la voce locale serve solo la sintesi; senza, anche il riconoscimento del browser
-  static supportata() { return vocaFintaAttiva() || (ParlatoreWeb.disponibile() && (WebSpeechTrascrittore.disponibile() || localeVisto)); }
+  static supportata() { return vocaFintaAttiva() || (ParlatoreWeb.disponibile() &&
+    (WebSpeechTrascrittore.disponibile() || localeVisto || LocaleTrascrittore.supportato())); }
 
   async avvia(rispondi: Risponditore) {
     if (this.stato.fase !== 'spento') return;
+    const sessione = ++this.sessione;
     this.rispondi = rispondi; this.set({ ...VUOTO, misure: this.stato.misure, fase: 'avvio' });
     const finto = vocaFintaAttiva();
-    this.tr = (finto ? new FintoTrascrittore() : await this.trascrittoreScelto?.()) ?? new WebSpeechTrascrittore();
-    // voce di Guardian dal servizio vocale sul PC se il servizio locale ce l'ha, altrimenti quella del browser
-    this.voce = finto ? new FintoParlatore() : (await ParlatoreLocale.disponibile()) ? new ParlatoreLocale() : new ParlatoreWeb();
-    this.mic = finto ? new FintoMicrofono() : new Microfono();
     try {
-      await this.mic.apri();
-      await this.tr.avvia({
+      const tr = finto ? new FintoTrascrittore() : (await this.trascrittoreScelto?.()) ??
+        (WebSpeechTrascrittore.disponibile() ? new WebSpeechTrascrittore() : null);
+      if (sessione !== this.sessione) return;
+      if (!tr) throw new Error('Il servizio vocale locale non è raggiungibile. Verifica che sia avviato o usa la chat scritta.');
+      const voce = finto ? new FintoParlatore() : (await ParlatoreLocale.disponibile()) ? new ParlatoreLocale() : new ParlatoreWeb();
+      if (sessione !== this.sessione) return;
+      this.tr = tr; this.voce = voce;
+      const mic = finto ? new FintoMicrofono() : new Microfono();
+      this.mic = mic;
+      await mic.apri();
+      if (sessione !== this.sessione) return;
+      this.ultimaAttivita = Date.now();
+      await tr.avvia({
+        pronto: () => { if (this.stato.fase === 'avvio') this.set({ fase: 'ascolto', trascrittore: tr.nome, privato: tr.privato }); },
         parziale: (t) => { this.tParziale = performance.now(); this.ultimaAttivita = Date.now(); this.set({ parziale: t }); },
         finale: (t) => void this.frase(t),
-        errore: (m) => { this.set({ errore: m }); if (/permesso/i.test(m)) this.ferma(); },
-      });
+        errore: (m) => { this.set({ errore: m }); this.ferma(); },
+      }, mic.sorgente());
     } catch (e) {
-      this.set({ errore: e instanceof Error && /denied|not allowed|permission/i.test(e.message) ? 'Permesso del microfono negato.' : 'Microfono non disponibile.' });
-      this.ferma(); return;
+      if (sessione === this.sessione) { this.set({ errore: erroreMicrofono(e) }); this.ferma(); }
+      return;
     }
-    this.ultimaAttivita = Date.now();
-    this.set({ fase: 'ascolto', trascrittore: this.tr.nome, privato: this.tr.privato });
+    if (sessione !== this.sessione) return;
     const ciclo = () => {
       const liv = this.mic?.livello() ?? 0;
       if (Math.abs(liv - this.stato.livello) > 0.004) this.set({ livello: liv });
@@ -107,7 +117,7 @@ class Motore {
   }
 
   ferma() {
-    cancelAnimationFrame(this.raf); this.turno++;
+    cancelAnimationFrame(this.raf); this.turno++; this.sessione++;
     this.voce?.zitto(); this.tr?.ferma(); this.mic?.chiudi();
     this.tr = null; this.voce = null; this.mic = null;
     document.documentElement.style.setProperty('--livello', '0');

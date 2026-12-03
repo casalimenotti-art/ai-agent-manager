@@ -8,6 +8,8 @@ import { AgentePanel, AgentiPanel, AttivitaPanel, AziendaPanel, AziendePanel, Im
 import { MappaPanel } from './mappa';
 import { DispositiviAdminPanel, MacchinaPanel } from './dispositivi';
 import { EmailPanel } from './email';
+import { PianetaNexoPanel } from '../PianetiNexo';
+import { pianetaNexo } from '../../logic/pianetiNexo';
 
 /** Sezioni dell'HQ. `tab`: voce fissa della barra in basso sul telefono; le altre stanno nel foglio «Altro». */
 export const NAV: { p: string; nome: string; icona: LucideIcon; tab?: true }[] = [
@@ -45,9 +47,11 @@ export const PANNELLI: Record<string, { titolo: string; componente: ComponentTyp
   impostazioni: { titolo: 'Impostazioni', componente: ImpostazioniPanel },
   altro: { titolo: 'Altro', componente: AltroPanel },
   mappa: { titolo: 'Mappa operativa', componente: MappaPanel, largo: true },
+  pianeta: { titolo: 'Pianeta', componente: PianetaNexoPanel, largo: true },
 };
 
 export function titoloPannello(p: Pannello) {
+  if (p.p === 'pianeta') return pianetaNexo(p.id)?.nome ?? 'Pianeta';
   const base = PANNELLI[p.p]?.titolo ?? p.p;
   return p.id ? `${base} ${/^\d+$/.test(p.id) ? `#${p.id}` : p.id}` : base;
 }

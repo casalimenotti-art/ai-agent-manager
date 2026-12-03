@@ -1,5 +1,5 @@
 import { presenzaSquadra } from '../logic/orbite';
-import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
+import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic, Orbit,
   MicOff, Search, Send, ShieldCheck, Square, X, type LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
@@ -12,6 +12,7 @@ import { suona } from './suoni';
 import { Parete } from './Parete';
 import { Decodifica } from './kit';
 import { segnalaRichiesta } from '../volto/segnali';
+import { PIANETI_NEXO } from '../logic/pianetiNexo';
 
 const VoltoSfondo = lazy(() => import('../volto/VoltoSfondo'));
 const Atlas = lazy(() => import('./Atlas'));
@@ -224,6 +225,7 @@ function Dock() {
 
   const rispondi = useRispondi();
   const conv = useConversazione();
+  const micAttivo = voce.avvio || voce.ascolta;
   const chiedi = async (q: string) => {
     if (!q.trim()) return;
     cronologia.current = [...cronologia.current, q.trim()].slice(-40); posizioneCronologia.current = -1;
@@ -239,6 +241,7 @@ function Dock() {
   const ultimo = messaggi[messaggi.length - 1];
   const statoComando = ultimo?.inCorso ? (ultimo.stato ?? 'Guardian sta scrivendo…')
     : conv.fase === 'elaborazione' || pensa ? 'Guardian sta elaborando la richiesta'
+    : voce.avvio ? 'Accendo il microfono…'
     : voce.ascolta || conv.fase === 'ascolto' ? 'In ascolto'
       : voce.parla || conv.fase === 'parla' ? 'Guardian sta rispondendo'
         : taskInCorso ? `${agenteInCorso?.nome} lavora a «${taskInCorso.titolo}»${pcInCorso ? ` · ${pcInCorso.nome}` : ''}`
@@ -269,21 +272,21 @@ function Dock() {
               setTesto(posizioneCronologia.current < 0 ? '' : cronologia.current[cronologia.current.length - 1 - posizioneCronologia.current]);
             }
           }}
-          placeholder={pannello ? 'Chiedi a Guardian su questo pannello…' : stanza ? 'Chiedi a Guardian su questa stanza…' : 'Chiedi a Guardian: «apri vendite», «cosa è bloccato?»'}
+          placeholder={pannello?.p === 'pianeta' ? `Chiedi a Guardian su ${titoloPannello(pannello)}…` : pannello ? 'Chiedi a Guardian su questo pannello…' : stanza ? 'Chiedi a Guardian su questa stanza…' : 'Chiedi a Guardian: «apri vendite», «cosa è bloccato?»'}
           aria-label="Messaggio per Guardian" aria-keyshortcuts="ArrowUp ArrowDown" onFocus={() => setAperta(true)} />
         {messaggi.length > 0 && <button type="button" className="btn ghost sm" onClick={() => setAperta((a) => !a)} aria-expanded={aperta}>
           {aperta ? 'Nascondi' : `Conversazione (${messaggi.length})`}</button>}
         {voce.parla && <button type="button" className="btn ghost icon" onClick={zitto} aria-label="Interrompi la voce"><Square size={16} aria-hidden /></button>}
         <PulsanteConversazione compatto />
-        <button type="button" className={`btn icon ${voce.ascolta ? 'mic-on' : ''}`} disabled={!supportoAscolto}
-          title={supportoAscolto ? (voce.ascolta ? 'Smetti di ascoltare' : 'Parla con Guardian (il riconoscimento può passare dai server del browser)')
-            : 'Voce non disponibile: questo browser non supporta il riconoscimento vocale'}
-          aria-label={voce.ascolta ? 'Smetti di ascoltare' : 'Parla con Guardian'} aria-pressed={voce.ascolta}
-          onClick={() => (voce.ascolta ? smettiDiAscoltare() : ascolta(chiedi))}>
-          {voce.ascolta ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}</button>
+        <button type="button" className={`btn icon ${micAttivo ? 'mic-on' : ''}`} disabled={!supportoAscolto || conv.fase !== 'spento'}
+          title={supportoAscolto ? (micAttivo ? 'Smetti di ascoltare' : 'Parla con Guardian. Usa la trascrizione locale se disponibile.')
+            : 'Riconoscimento vocale non disponibile. Puoi usare la chat scritta.'}
+          aria-label={micAttivo ? 'Smetti di ascoltare' : 'Parla con Guardian'} aria-pressed={micAttivo} aria-busy={voce.avvio}
+          onClick={() => { if (micAttivo) smettiDiAscoltare(); else void ascolta(chiedi); }}>
+          {micAttivo ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}</button>
         <button type="submit" className="btn primary icon" aria-label="Invia" disabled={!testo.trim()}><Send size={17} aria-hidden /></button>
       </form>
-      {voce.errore && <div className="err" style={{ marginTop: 6 }}>{voce.errore}</div>}
+      {voce.errore && <div className="err" role="alert" style={{ marginTop: 6 }}>{voce.errore}</div>}
     </div>
   );
 }
@@ -309,6 +312,7 @@ function Palette() {
     ];
     if (snap) {
       v.push(...snap.stanze.map((st) => ({ gruppo: 'Stanze', nome: `Stanza ${st.nome}`, azione: () => { chiudi(); apriStanza(st.id); }, icona: LayoutDashboard })));
+      v.push(...PIANETI_NEXO.map((pianeta) => ({ gruppo: 'Pianeti NEXO', nome: pianeta.nome, azione: () => apri({ p: 'pianeta', id: pianeta.id }), icona: Orbit })));
       v.push(...snap.agents.map((a) => ({ gruppo: 'Agenti', nome: `${a.nome} · ${a.id}`, azione: () => apri({ p: 'agente', id: a.id }), icona: Bot })));
       v.push(...snap.projects.map((p) => ({ gruppo: 'Aziende', nome: p.nome, azione: () => apri({ p: 'azienda', id: String(p.id) }), icona: Building2 })));
       v.push(...snap.tasks.slice(0, 200).map((t) => ({ gruppo: 'Task', nome: `#${t.id} ${t.titolo}`, azione: () => apri({ p: 'task', id: String(t.id) }), icona: ListTodo })));

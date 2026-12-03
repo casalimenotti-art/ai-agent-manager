@@ -6,8 +6,10 @@ import { ricampiona, unisci, wav16 } from './wav';
 
 export interface Trascrittore {
   readonly nome: string; readonly privato: boolean;
-  avvia(cb: { parziale: (t: string) => void; finale: (t: string) => void; errore: (m: string) => void }): Promise<void>;
+  avvia(cb: { parziale: (t: string) => void; finale: (t: string) => void; errore: (m: string) => void;
+    pronto?: () => void; fine?: () => void }, sorgente?: MediaStream): Promise<void>;
   ferma(): void;
+  finisci?(): void;
   /** Smette di ascoltare mentre Guardian parla (non si sente da solo); il barge-in usa il livello del microfono. */
   pausa(): void; riprendi(): void;
 }
@@ -15,33 +17,76 @@ export interface Parlatore { parla(frase: string): Promise<void>; zitto(): void;
 
 type Rec = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; abort(): void;
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
-  onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
+  onstart: (() => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 const W = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : {};
 const RecCtor = (W.SpeechRecognition || W.webkitSpeechRecognition) as (new () => Rec) | undefined;
+
+function erroreRiconoscimento(codice: string): string {
+  if (codice === 'network' || codice === 'service-not-allowed') {
+    return 'La trascrizione del browser non risponde. Apri Guardian in Chrome o Safari sul Mac, oppure usa la dettatura di macOS nella chat.';
+  }
+  if (codice === 'not-allowed') return erroreMicrofono({ name: 'NotAllowedError' });
+  if (codice === 'audio-capture') return erroreMicrofono({ name: 'NotFoundError' });
+  if (codice === 'language-not-supported') return 'La trascrizione in italiano non è disponibile in questo browser.';
+  return 'Trascrizione interrotta. Riprova o usa la chat scritta.';
+}
+
+export function erroreMicrofono(errore: unknown): string {
+  const nome = errore && typeof errore === 'object' && 'name' in errore ? errore.name : '';
+  if (nome === 'NotAllowedError' || nome === 'PermissionDeniedError' || nome === 'SecurityError') {
+    return 'Permesso microfono negato. Consenti il microfono per Guardian nelle impostazioni del sito e riprova.';
+  }
+  if (nome === 'NotFoundError' || nome === 'DevicesNotFoundError') {
+    return 'Microfono assente. Seleziona un ingresso audio nelle impostazioni del dispositivo e riprova.';
+  }
+  if (nome === 'NotReadableError') return 'Microfono occupato o non leggibile. Chiudi le app che lo usano e riprova.';
+  return errore instanceof Error && errore.message ? errore.message : 'Microfono non disponibile. Riprova o usa la chat scritta.';
+}
 
 export class WebSpeechTrascrittore implements Trascrittore {
   readonly nome = 'Ascolto del browser'; readonly privato = false; // Chrome invia l'audio ai server di Google
   private rec: Rec | null = null; private attivo = false; private inPausa = false;
+  constructor(private readonly continuo = true) {}
   static disponibile() { return !!RecCtor; }
   async avvia(cb: Parameters<Trascrittore['avvia']>[0]) {
     if (!RecCtor) throw new Error('Riconoscimento vocale non supportato da questo browser.');
     this.attivo = true;
     const r = new RecCtor(); this.rec = r;
-    r.lang = 'it-IT'; r.interimResults = true; r.continuous = true;
+    r.lang = 'it-IT'; r.interimResults = this.continuo; r.continuous = this.continuo;
+    r.onstart = () => cb.pronto?.();
     r.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const x = e.results[i]; const t = x[0].transcript.trim();
         if (t) (x.isFinal ? cb.finale : cb.parziale)(t);
       }
     };
-    r.onerror = (e) => { if (e.error === 'not-allowed') { this.attivo = false; cb.errore('Permesso del microfono negato.'); }
-      else if (e.error !== 'no-speech' && e.error !== 'aborted') cb.errore(`Errore di ascolto: ${e.error}`); };
-    r.onend = () => { if (this.attivo && !this.inPausa) { try { r.start(); } catch { /* già avviato */ } } }; // Chrome si ferma da solo: riparte
+    r.onerror = ({ error }) => {
+      if (!this.attivo || error === 'no-speech' || error === 'aborted') return;
+      this.attivo = false;
+      cb.errore(erroreRiconoscimento(error));
+    };
+    r.onend = () => {
+      if (!this.attivo || this.inPausa) return;
+      if (this.continuo) {
+        try { r.start(); } catch { this.attivo = false; cb.errore(erroreRiconoscimento('')); }
+      } else {
+        this.attivo = false;
+        cb.fine?.();
+      }
+    };
     r.start();
   }
   pausa() { this.inPausa = true; try { this.rec?.abort(); } catch { /* */ } }
   riprendi() { this.inPausa = false; if (this.attivo) { try { this.rec?.start(); } catch { /* */ } } }
-  ferma() { this.attivo = false; try { this.rec?.abort(); } catch { /* */ } this.rec = null; }
+  finisci() { this.rec?.stop(); }
+  ferma() {
+    this.attivo = false;
+    const r = this.rec;
+    this.rec = null;
+    if (!r) return;
+    r.onstart = r.onend = r.onerror = r.onresult = null;
+    try { r.abort(); } catch { /* */ }
+  }
 }
 
 /** Livello A: trascrizione sul PC con il servizio del bridge (sherpa-onnx + Parakeet). L'audio non lascia il computer. */
@@ -50,39 +95,96 @@ export class LocaleTrascrittore implements Trascrittore {
   static url = (import.meta.env.VITE_GUARDIAN_VOCE_URL as string | undefined) || 'http://127.0.0.1:8765';
   private ctx: AudioContext | null = null; private stream: MediaStream | null = null; private nodo: ScriptProcessorNode | null = null;
   private inPausa = false; private vad = new Vad(); private preRoll: Float32Array[] = []; private frase: Float32Array[] = [];
-  static async disponibile(): Promise<boolean> {
-    try {
-      const c = new AbortController(); const t = setTimeout(() => c.abort(), 600);
-      const r = await fetch(`${LocaleTrascrittore.url}/stato`, { signal: c.signal }); clearTimeout(t);
-      return !!(await r.json()).pronto;
-    } catch { return false; }
+  private numeroAvvio = 0; private possiedeStream = false; private inVolo = 0;
+  private chiusura = false; private conclusione: (() => void) | null = null;
+  static supportato() {
+    return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioContext !== 'undefined';
   }
-  async avvia(cb: Parameters<Trascrittore['avvia']>[0]) {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    this.ctx = new AudioContext(); const sr = this.ctx.sampleRate;
+  static richiesta(percorso: string, opzioni: RequestInit = {}) {
+    const url = new URL(LocaleTrascrittore.url + percorso);
+    const localhost = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+    const richiesta: RequestInit & { targetAddressSpace?: 'loopback' } = {
+      ...opzioni, ...(localhost ? { targetAddressSpace: 'loopback' } as const : {}),
+    };
+    return fetch(url, richiesta);
+  }
+  static async disponibile(timeout = 800): Promise<boolean> {
+    if (!this.supportato()) return false;
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), timeout);
+    try {
+      const r = await LocaleTrascrittore.richiesta('/stato', { signal: c.signal });
+      return r.ok && !!(await r.json()).pronto;
+    } catch { return false; }
+    finally { clearTimeout(t); }
+  }
+  async avvia(cb: Parameters<Trascrittore['avvia']>[0], sorgente?: MediaStream) {
+    const avvio = ++this.numeroAvvio;
+    const stream = sorgente ?? await navigator.mediaDevices.getUserMedia({ audio: {
+      echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+    } });
+    if (avvio !== this.numeroAvvio) {
+      if (!sorgente) stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    this.stream = stream; this.possiedeStream = !sorgente;
+    this.ctx = new AudioContext();
+    const sr = this.ctx.sampleRate;
     this.nodo = this.ctx.createScriptProcessor(4096, 1, 1);
+    const invia = () => {
+      if (!this.frase.length) return;
+      const audio = unisci(this.frase); this.frase = [];
+      void this.invia(audio, sr, cb, avvio);
+    };
+    this.conclusione = () => {
+      this.chiusura = true; invia();
+      if (!this.inVolo) cb.fine?.();
+    };
     this.nodo.onaudioprocess = (e) => {
-      if (this.inPausa) return;
+      if (this.inPausa || this.chiusura || avvio !== this.numeroAvvio) return;
       const x = new Float32Array(e.inputBuffer.getChannelData(0));
       const ev = this.vad.passo(rms(x), performance.now());
-      if (ev === 'inizio') { this.frase = [...this.preRoll]; }
+      if (ev === 'inizio') this.frase = [...this.preRoll];
       if (this.vad.attivo || ev === 'fine') this.frase.push(x);
-      this.preRoll = [...this.preRoll.slice(-3), x]; // ~300 ms prima della voce
-      if (ev === 'fine') { const audio = unisci(this.frase); this.frase = []; void this.invia(audio, sr, cb); }
+      this.preRoll = [...this.preRoll.slice(-3), x];
+      if (ev === 'fine') invia();
     };
-    this.ctx.createMediaStreamSource(this.stream).connect(this.nodo); this.nodo.connect(this.ctx.destination);
+    this.ctx.createMediaStreamSource(stream).connect(this.nodo); this.nodo.connect(this.ctx.destination);
+    if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => undefined);
+    if (avvio !== this.numeroAvvio) return;
+    cb.pronto?.();
   }
-  private async invia(audio: Float32Array, sr: number, cb: Parameters<Trascrittore['avvia']>[0]) {
+  private async invia(audio: Float32Array, sr: number, cb: Parameters<Trascrittore['avvia']>[0], avvio: number) {
+    this.inVolo++;
     cb.parziale('…');
     try {
-      const r = await fetch(`${LocaleTrascrittore.url}/trascrivi`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav16(ricampiona(audio, sr)) });
+      const r = await LocaleTrascrittore.richiesta('/trascrivi', { method: 'POST',
+        signal: AbortSignal.timeout(15_000),
+        headers: { 'Content-Type': 'audio/wav' }, body: wav16(ricampiona(audio, sr)) });
       const d = await r.json();
-      if (!r.ok) { cb.errore(d.errore || 'Errore della voce locale'); return; }
+      if (avvio !== this.numeroAvvio) return;
+      if (!r.ok) { cb.errore('Il servizio vocale locale non riesce a trascrivere. Riprova.'); return; }
       if (d.testo) cb.finale(d.testo); else cb.parziale('');
-    } catch { cb.errore('Servizio vocale locale non raggiungibile.'); }
+    } catch {
+      if (avvio === this.numeroAvvio) cb.errore('Servizio vocale locale non raggiungibile. Verifica che sia avviato sul Mac.');
+    } finally {
+      if (avvio === this.numeroAvvio) {
+        this.inVolo--;
+        if (this.chiusura && !this.inVolo) cb.fine?.();
+      }
+    }
   }
-  pausa() { this.inPausa = true; this.frase = []; } riprendi() { this.inPausa = false; }
-  ferma() { this.nodo?.disconnect(); this.stream?.getTracks().forEach((t) => t.stop()); void this.ctx?.close(); this.ctx = null; this.nodo = null; this.stream = null; }
+  pausa() { this.inPausa = true; this.frase = []; }
+  riprendi() { this.inPausa = false; }
+  finisci() { this.conclusione?.(); }
+  ferma() {
+    this.numeroAvvio++;
+    this.conclusione = null; this.inVolo = 0; this.chiusura = false;
+    this.inPausa = false; this.frase = []; this.preRoll = []; this.vad = new Vad();
+    this.nodo?.disconnect();
+    if (this.possiedeStream) this.stream?.getTracks().forEach((t) => t.stop());
+    void this.ctx?.close();
+    this.ctx = null; this.nodo = null; this.stream = null;
+  }
 }
 
 /** Voce di Guardian sul PC (Piper italiano maschile via servizio vocale locale /parla): risponde in ~0,2 s, niente cloud. */
@@ -92,13 +194,13 @@ export class ParlatoreLocale implements Parlatore {
   static async disponibile(): Promise<boolean> {
     try {
       const c = new AbortController(); const t = setTimeout(() => c.abort(), 800);
-      const r = await fetch(`${LocaleTrascrittore.url}/stato`, { signal: c.signal }); clearTimeout(t);
+      const r = await LocaleTrascrittore.richiesta('/stato', { signal: c.signal }); clearTimeout(t);
       return !!(await r.json()).parla;
     } catch { return false; }
   }
   async parla(frase: string): Promise<void> {
     this.zitto();
-    const r = await fetch(`${LocaleTrascrittore.url}/parla`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: frase }) });
+    const r = await LocaleTrascrittore.richiesta('/parla', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: frase }) });
     if (!r.ok) throw new Error('voce locale non disponibile');
     this.url = URL.createObjectURL(await r.blob()); const au = new Audio(this.url); this.audio = au;
     await new Promise<void>((ok) => { au.onended = () => ok(); au.onerror = () => ok(); void au.play().catch(() => ok()); });
@@ -130,13 +232,18 @@ export class ParlatoreWeb implements Parlatore {
 export class Microfono {
   private ctx: AudioContext | null = null; private stream: MediaStream | null = null; private an: AnalyserNode | null = null;
   private buf = new Float32Array(1024);
+  private avvio = 0;
   async apri() {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const avvio = ++this.avvio;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (avvio !== this.avvio) { stream.getTracks().forEach((t) => t.stop()); return; }
+    this.stream = stream;
     this.ctx = new AudioContext(); this.an = this.ctx.createAnalyser(); this.an.fftSize = 1024;
-    this.ctx.createMediaStreamSource(this.stream).connect(this.an);
+    this.ctx.createMediaStreamSource(stream).connect(this.an);
   }
+  sorgente() { return this.stream ?? undefined; }
   livello() { if (!this.an) return 0; this.an.getFloatTimeDomainData(this.buf); return rms(this.buf); }
-  chiudi() { this.stream?.getTracks().forEach((t) => t.stop()); void this.ctx?.close(); this.ctx = null; this.an = null; this.stream = null; }
+  chiudi() { this.avvio++; this.stream?.getTracks().forEach((t) => t.stop()); void this.ctx?.close(); this.ctx = null; this.an = null; this.stream = null; }
 }
 
 // ---------- solo test (VITE_DEMO=1 e ?voce=finta): il "microfono" è simulato dal test, mai nell'app reale ----------
@@ -151,6 +258,7 @@ export class FintoTrascrittore implements Trascrittore {
   async avvia(cb: Parameters<Trascrittore['avvia']>[0]) {
     F.__guardianDici = (t) => { if (!this.inPausa) cb.finale(t); };
     F.__guardianParziale = (t) => cb.parziale(t);
+    cb.pronto?.();
   }
   pausa() { this.inPausa = true; } riprendi() { this.inPausa = false; }
   ferma() { F.__guardianDici = undefined; }
@@ -165,4 +273,4 @@ export class FintoParlatore implements Parlatore {
     }); }
   zitto() { this.stop?.(); }
 }
-export class FintoMicrofono { async apri() {} livello() { return F.__guardianLivello ?? 0; } chiudi() {} }
+export class FintoMicrofono { async apri() {} sorgente() { return undefined; } livello() { return F.__guardianLivello ?? 0; } chiudi() {} }

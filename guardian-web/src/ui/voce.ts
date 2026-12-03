@@ -1,31 +1,56 @@
-// Voce con la Web Speech API del browser, solo se supportata. "In ascolto" solo a microfono davvero aperto.
 import { useSyncExternalStore } from 'react';
+import { erroreMicrofono, LocaleTrascrittore, type Trascrittore, WebSpeechTrascrittore } from '../voce/adattatori';
 
-type Rec = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onstart: (() => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
-
-const W = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : {};
-const RecCtor = (W.SpeechRecognition || W.webkitSpeechRecognition) as (new () => Rec) | undefined;
-export const supportoAscolto = !!RecCtor;
+export const supportoAscolto = WebSpeechTrascrittore.disponibile() || LocaleTrascrittore.supportato();
 export const supportoParlato = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-let stato = { ascolta: false, parla: false, errore: '' as string };
+let stato = { avvio: false, ascolta: false, parla: false, errore: '' as string };
 const subs = new Set<() => void>();
 const set = (p: Partial<typeof stato>) => { stato = { ...stato, ...p }; subs.forEach((f) => f()); };
-let rec: Rec | null = null;
+let trascrittore: Trascrittore | null = null;
+let richiesta = 0;
 
-export function ascolta(onTesto: (t: string) => void) {
-  if (!RecCtor) return;
-  rec = new RecCtor();
-  rec.lang = 'it-IT'; rec.interimResults = false; rec.continuous = false;
-  rec.onstart = () => set({ ascolta: true, errore: '' });
-  rec.onend = () => set({ ascolta: false });
-  rec.onerror = (e) => set({ ascolta: false, errore: e.error === 'not-allowed' ? 'Permesso del microfono negato.' : `Errore microfono: ${e.error}` });
-  rec.onresult = (e) => { const t = e.results[0]?.[0]?.transcript; if (t) onTesto(t); };
-  rec.start();
+function chiudi(errore = '') {
+  richiesta++;
+  trascrittore?.ferma();
+  trascrittore = null;
+  set({ avvio: false, ascolta: false, errore });
 }
-export function smettiDiAscoltare() { rec?.stop(); }
+
+export async function ascolta(onTesto: (t: string) => void) {
+  if (!supportoAscolto || stato.avvio || stato.ascolta) return;
+  const corrente = ++richiesta;
+  set({ avvio: true, errore: '' });
+  try {
+    const locale = await LocaleTrascrittore.disponibile(8_000);
+    if (corrente !== richiesta) return;
+    if (!locale && !WebSpeechTrascrittore.disponibile()) {
+      chiudi('Il servizio vocale locale non è raggiungibile. Verifica che sia avviato o usa la chat scritta.');
+      return;
+    }
+    trascrittore = locale ? new LocaleTrascrittore() : new WebSpeechTrascrittore(false);
+    await trascrittore.avvia({
+      pronto: () => { if (corrente === richiesta) set({ avvio: false, ascolta: true }); },
+      parziale: () => {},
+      finale: (testo) => {
+        if (corrente !== richiesta) return;
+        chiudi();
+        onTesto(testo);
+      },
+      fine: () => { if (corrente === richiesta) chiudi(); },
+      errore: (messaggio) => { if (corrente === richiesta) chiudi(messaggio); },
+    });
+  } catch (e) {
+    if (corrente === richiesta) chiudi(erroreMicrofono(e));
+  }
+}
+
+export function smettiDiAscoltare() {
+  try {
+    if (stato.ascolta && trascrittore?.finisci) trascrittore.finisci();
+    else chiudi();
+  } catch (e) { chiudi(erroreMicrofono(e)); }
+}
 
 export function parla(testo: string) {
   if (!supportoParlato) return;

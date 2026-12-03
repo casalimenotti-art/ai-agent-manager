@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { suggerisci } from '../../logic/assign';
 import { classificaParte, scegliAgente } from '../../logic/smistatore';
 import { fa } from '../../logic/status';
+import { pianetaNexo } from '../../logic/pianetiNexo';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
 import { useRispondi } from '../useRispondi';
@@ -13,9 +14,10 @@ export const ETICHETTE_AZIONE: Record<ActionType, string> = { email: 'Invio emai
   spesa: 'Spesa', pagamento: 'Pagamento', irreversibile: 'Modifica irreversibile', account_esterno: 'Account esterno',
   comando_pericoloso: 'Comando pericoloso', altro: 'Altro' };
 
-export function NuovoLavoroPanel() {
+export function NuovoLavoroPanel({ filtro }: Pannello) {
   const { snap, apri } = useG();
   const invia = useRispondi();
+  const pianeta = pianetaNexo(filtro);
   const [testo, setTesto] = useState('');
   const [progetto, setProgetto] = useState('');
   const [esito, setEsito] = useState('');
@@ -27,25 +29,27 @@ export function NuovoLavoroPanel() {
     setInvio(true);
     setEsito('');
     try {
-      const risultato = await invia(testo, { progetto: progetto ? Number(progetto) : undefined });
+      const risultato = await invia(testo, { progetto: progetto ? Number(progetto) : undefined, pianeta: pianeta?.id });
       if (typeof risultato === 'string') setEsito(risultato);
     } finally { setInvio(false); }
   }}>
-    <label className="field">Cosa deve fare Guardian?
+    <label className="field">{pianeta ? `Cosa deve fare Guardian in ${pianeta.nome}?` : 'Cosa deve fare Guardian?'}
       <textarea className="input" name="lavoro" rows={4} maxLength={900} required value={testo}
-        onChange={(e) => setTesto(e.target.value)} />
+        placeholder={pianeta?.esempio} onChange={(e) => setTesto(e.target.value)} />
     </label>
-    <label className="field">Progetto
+    {!pianeta && <label className="field">Progetto
       <select className="input" name="progetto" value={progetto} onChange={(e) => setProgetto(e.target.value)}>
         <option value="">Nessun progetto</option>
         {snap?.projects.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
       </select>
-    </label>
+    </label>}
     <button className="btn primary" type="submit" disabled={!snap || invio || !testo.trim()}>
       {invio ? 'Assegnazione in corso…' : 'Crea e assegna'}
     </button>
     <div role="status" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{esito}</div>
-    {esito && <button className="btn" type="button" onClick={() => apri({ p: 'tasks', filtro: 'tutti' })}>Vedi i task</button>}
+    {esito && <button className="btn" type="button" onClick={() => apri(pianeta ? { p: 'pianeta', id: pianeta.id } : { p: 'tasks', filtro: 'tutti' })}>
+      {pianeta ? 'Torna ai lavori del pianeta' : 'Vedi i task'}
+    </button>}
   </form>;
 }
 

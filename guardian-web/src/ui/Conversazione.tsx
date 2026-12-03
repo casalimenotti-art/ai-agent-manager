@@ -7,12 +7,13 @@ import { conversazioneSupportata, motore, segnaLocaleDisponibile } from '../voce
 
 // Livello A prima del browser: se il servizio vocale del bridge risponde su questo PC, l'audio resta qui.
 motore.preferisci(async () => {
-  const ok = await LocaleTrascrittore.disponibile(); segnaLocaleDisponibile(ok);
+  const ok = await LocaleTrascrittore.disponibile(8_000); segnaLocaleDisponibile(ok);
   return ok ? new LocaleTrascrittore() : null;
 });
 import { perLaVoce } from '../voce/vad';
 import { useG } from '../state';
 import { useRispondi } from './useRispondi';
+import { useVoce } from './voce';
 
 export function useConversazione() {
   return useSyncExternalStore(motore.iscrivi, () => motore.stato, () => motore.stato);
@@ -32,14 +33,15 @@ export function StatoCervello() {
 
 export function PulsanteConversazione({ compatto = false }: { compatto?: boolean }) {
   const s = useConversazione();
+  const dettatura = useVoce();
   const rispondi = useRispondi();
   const ok = conversazioneSupportata();
   const attiva = s.fase !== 'spento';
-  const titolo = !ok ? 'Conversazione non disponibile: questo browser non supporta riconoscimento e sintesi vocale (prova Chrome o Edge)'
+  const titolo = !ok ? 'Conversazione non disponibile. Apri Guardian in Chrome o Safari sul Mac oppure usa la chat scritta.'
     : attiva ? 'Termina la conversazione' : 'Conversazione a voce: parli e Guardian ti risponde a voce (mani libere)';
   const avvia = () => void motore.avvia(async (t) => { const r = await rispondi(t); return typeof r === 'string' ? perLaVoce(r) : r; });
   return (
-    <button type="button" className={`btn ${compatto ? 'icon' : 'primary conv-btn'} ${attiva ? 'conv-on' : ''}`} disabled={!ok} title={titolo}
+    <button type="button" className={`btn ${compatto ? 'icon' : 'primary conv-btn'} ${attiva ? 'conv-on' : ''}`} disabled={!ok || dettatura.avvio || dettatura.ascolta} title={titolo}
       aria-label={attiva ? 'Termina la conversazione' : 'Avvia la conversazione a voce'} aria-pressed={attiva}
       onClick={() => (attiva ? motore.ferma() : avvia())}>
       {attiva ? <PhoneOff size={compatto ? 17 : 18} aria-hidden /> : <AudioLines size={compatto ? 17 : 18} aria-hidden />}
