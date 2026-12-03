@@ -59,9 +59,25 @@ export function Decodifica({ testo }: { testo: string }) {
   return <span className="decodifica" aria-label={testo}><span aria-hidden>{testo.slice(0, n)}<span className="nc">{coda}</span></span></span>;
 }
 
-/** Lampo RGB di 160 ms quando il valore cambia davvero (non al primo disegno). */
+/** Quando il valore cambia davvero (non al primo disegno): lampo RGB e per ~400 ms cifre che scorrono.
+ *  Il valore vero resta nel DOM (solo trasparente): lo screen reader non legge mai i caratteri intermedi. */
 export function Glitch({ valore, children }: { valore: unknown; children: ReactNode }) {
-  const prima = useRef(valore); const [lampo, setLampo] = useState(0);
-  useEffect(() => { if (prima.current !== valore) { prima.current = valore; if (!FERMO) setLampo((x) => x + 1); } }, [valore]);
-  return <span key={lampo} className={lampo ? 'glitch' : undefined} style={{ display: 'inline-block' }}>{children}</span>;
+  const prima = useRef(valore); const [lampo, setLampo] = useState(0); const [scorre, setScorre] = useState<string | null>(null);
+  useEffect(() => {
+    if (prima.current === valore) return;
+    prima.current = valore;
+    if (FERMO) return;
+    setLampo((x) => x + 1);
+    const lung = Math.max(1, String(valore).length); const fine = Date.now() + 400;
+    const giro = () => Date.now() >= fine ? setScorre(null)
+      : setScorre(Array.from({ length: lung }, () => SIMBOLI[Math.floor(Math.random() * SIMBOLI.length)]).join(''));
+    giro(); const id = setInterval(giro, 50); const stop = setTimeout(() => { clearInterval(id); setScorre(null); }, 420);
+    return () => { clearInterval(id); clearTimeout(stop); };
+  }, [valore]);
+  return (
+    <span key={lampo} className={lampo ? 'glitch' : undefined} style={{ display: 'inline-block', position: 'relative' }}>
+      <span style={scorre ? { opacity: 0 } : undefined}>{children}</span>
+      {scorre && <span aria-hidden style={{ position: 'absolute', inset: 0, textAlign: 'center', color: '#9fe8f5' }}>{scorre}</span>}
+    </span>
+  );
 }

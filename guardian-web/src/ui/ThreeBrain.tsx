@@ -720,6 +720,10 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
 
   return (
     <div className="three-brain" ref={host} data-stato={stato}>
+      <svg className="hud-anelli" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+        <circle className="hud-a" r="96" />
+        <circle className="hud-b" r="86" />
+      </svg>
       {!pannelloAperto && onApriStanza && createPortal(<div className="brain-zones" role="group" aria-label="Stanze sulla corteccia">
         {zone.map((st, i) => st && <button key={st.id} type="button" className="brain-zone"
           ref={(el) => { bottoniZone.current[i] = el; }}
