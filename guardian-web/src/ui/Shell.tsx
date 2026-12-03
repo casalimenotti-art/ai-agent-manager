@@ -1,6 +1,7 @@
 import { presenzaSquadra } from '../logic/orbite';
-import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Mic,
+import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
   MicOff, Search, Send, ShieldCheck, Square, X, type LucideIcon } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { fa, statoAgente } from '../logic/status';
 import { leggiPreferenze, useG, type Messaggio, type Pannello } from '../state';
@@ -26,6 +27,41 @@ import { NAV, PANNELLI, titoloPannello } from './panels';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
 
+/** Icona con aspetto 3D (luce, ombra, gradiente ciano) fatta solo di CSS: il disegno resta quello di lucide. */
+function Ico3D({ i: I }: { i: LucideIcon }) { return <i className="ico3d" aria-hidden><I size={18} strokeWidth={2.1} /></i>; }
+
+/** Telefono: pulsante menu che apre la tendina a tutto schermo (Esc o tocco fuori per chiudere, focus intrappolato). */
+function MenuTelefono() {
+  const { apri, chiudi, apriStanza, esci, snap } = useG();
+  const [aperto, setAperto] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const foglio = useRef<HTMLDivElement>(null);
+  const daApprovare = snap?.approvals.filter((a) => a.status === 'richiesta').length ?? 0;
+  const chiudiMenu = () => { setAperto(false); btn.current?.focus(); };
+  useEffect(() => { if (aperto) foglio.current?.querySelector<HTMLElement>('button')?.focus(); }, [aperto]);
+  const vai = (f: () => void) => { setAperto(false); f(); };
+  return (<>
+    <button ref={btn} type="button" className="btn ghost icon menu-tel" aria-label="Menu" aria-expanded={aperto} aria-controls="menu-tel" onClick={() => setAperto(true)}><Menu size={20} aria-hidden /></button>
+    {aperto && createPortal(<div id="menu-tel" className="menu-foglio" role="dialog" aria-modal="true" aria-label="Menu" ref={foglio}
+      onClick={(e) => { if (e.target === e.currentTarget) chiudiMenu(); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); chiudiMenu(); return; }
+        if (e.key !== 'Tab') return;
+        const el = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])')];
+        if (e.shiftKey && document.activeElement === el[0]) { e.preventDefault(); el[el.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === el[el.length - 1]) { e.preventDefault(); el[0].focus(); }
+      }}>
+      <div className="menu-testa"><b>Menu</b><button type="button" className="btn ghost icon" onClick={chiudiMenu} aria-label="Chiudi menu"><X size={20} aria-hidden /></button></div>
+      <ul>
+        <li><button type="button" onClick={() => vai(() => { chiudi(); apriStanza(null); })}><Ico3D i={LayoutDashboard} /><span>Centro</span></button></li>
+        {NAV.map((n) => <li key={n.p}><button type="button" onClick={() => vai(() => apri({ p: n.p }))}><Ico3D i={n.icona} /><span>{n.nome}</span>
+          {n.p === 'approvazioni' && daApprovare > 0 && <em className="menu-badge">{daApprovare} da approvare</em>}</button></li>)}
+        <li><button type="button" className="esci" onClick={() => vai(esci)}><Ico3D i={LogOut} /><span>Esci</span></button></li>
+      </ul>
+    </div>, document.body)}
+  </>);
+}
+
 function Header() {
   const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source, pensa } = useG();
   const nonLette = snap?.notifications.filter((n) => !n.read_at).length ?? 0;
@@ -33,6 +69,7 @@ function Header() {
   const aggiornamento = source.modo === 'demo' ? 'Dati locali' : diretta === 'live' ? 'Live' : `Polling 20 s${caricato ? ` · ${fa(new Date(caricato).toISOString())}` : ''}`;
   return (
     <header className="header">
+      <MenuTelefono />
       <div className={`brand${pensa ? ' pensa' : ''}`}><svg className="brand-logo" width="22" height="22" viewBox="0 0 32 32" aria-hidden>
         <circle className="onda" cx="16" cy="16" r="11" /><circle className="onda o2" cx="16" cy="16" r="11" />
         <circle cx="16" cy="16" r="11" fill="none" stroke="#F2F6FF" strokeWidth="2" />
@@ -75,12 +112,12 @@ function Rail() {
   }, [pannello, stanza, apriStanza]);
   return (
     <nav className="rail" aria-label="Navigazione">
-      <button title="Centro" aria-label="Centro" onClick={() => { chiudi(); apriStanza(null); }} aria-current={!pannello && !stanza}><LayoutDashboard size={20} aria-hidden /><span>Centro</span></button>
+      <button title="Centro" aria-label="Centro" onClick={() => { chiudi(); apriStanza(null); }} aria-current={!pannello && !stanza}><Ico3D i={LayoutDashboard} /><span>Centro</span></button>
       {NAV.map((n) => (
-        <button key={n.p} className={n.tab ? undefined : 'solo-pc'} title={n.nome} aria-label={n.p === 'approvazioni' && daApprovare ? `${n.nome}, ${daApprovare} da approvare` : n.nome} onClick={() => apri({ p: n.p })} aria-current={pannello?.p === n.p}><n.icona size={20} aria-hidden /><span>{n.nome}</span>
+        <button key={n.p} className={n.tab ? undefined : 'solo-pc'} title={n.nome} aria-label={n.p === 'approvazioni' && daApprovare ? `${n.nome}, ${daApprovare} da approvare` : n.nome} onClick={() => apri({ p: n.p })} aria-current={pannello?.p === n.p}><Ico3D i={n.icona} /><span>{n.nome}</span>
           {n.p === 'approvazioni' && daApprovare > 0 && <span className="tab-badge solo-tel" aria-hidden>{daApprovare}</span>}</button>
       ))}
-      <button className="solo-tel" title="Altro" aria-label="Altro" onClick={() => apri({ p: 'altro' })} aria-current={pannello?.p === 'altro'}><Ellipsis size={20} aria-hidden /><span>Altro</span></button>
+      <button className="solo-tel" title="Altro" aria-label="Altro" onClick={() => apri({ p: 'altro' })} aria-current={pannello?.p === 'altro'}><Ico3D i={Ellipsis} /><span>Altro</span></button>
     </nav>
   );
 }

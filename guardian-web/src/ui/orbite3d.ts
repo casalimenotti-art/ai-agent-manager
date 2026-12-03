@@ -49,7 +49,7 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
     segno: THREE_NS.Sprite; segnoMat: THREE_NS.SpriteMaterial; nato: number; morto: number; pos: THREE_NS.Vector3 }>();
   ORDINE.forEach((id, i) => {
     const a = (i / ORDINE.length) * Math.PI * 2 + 0.4; // posto fisso per ogni pianeta: lo ritrovi sempre nello stesso punto
-    const pos = new THREE.Vector3(Math.cos(a) * R_PIANETI, Math.sin(a) * R_PIANETI * 0.55, Math.sin(a * 2) * 0.6);
+    const pos = new THREE.Vector3(Math.cos(a) * R_PIANETI, Math.sin(a) * R_PIANETI * 0.38, Math.sin(a * 2) * 0.6);
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0 });
     const aloneMat = new THREE.MeshBasicMaterial({ color: 0xcfd6e4, transparent: true, opacity: 0, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
     const segnoMat = new THREE.SpriteMaterial({ map: lettera(THREE, id), transparent: true, opacity: 0, depthWrite: false });

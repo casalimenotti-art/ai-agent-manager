@@ -6,6 +6,7 @@ import { agentiAlLavoro, completatiOggi, errori24h } from '../logic/metrics';
 import { report } from '../logic/report';
 import { eventiImportanti } from '../logic/rumore';
 import { fa, statoAgente, statoDispositivo } from '../logic/status';
+import { quotaAttiva } from '../logic/smistatore';
 import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
 import { GuardianCore } from './GuardianCore';
@@ -22,6 +23,18 @@ export function taskImportanti(tasks: Task[], n = 7) {
   return tasks.filter((t) => ORDINE.includes(t.stato))
     .sort((a, b) => ORDINE.indexOf(a.stato) - ORDINE.indexOf(b.stato) || PESO_PRIO[a.priorita] - PESO_PRIO[b.priorita])
     .slice(0, n);
+}
+
+/** Utilizzo Claude/Codex per PC (finestra 5 ore e settimana): solo valori letti dal bridge, scritti piccoli. */
+function UsoPc() {
+  const { snap } = useG();
+  const righe = (snap?.agents ?? []).filter((a) => a.usage && (a.usage.five_hour || a.usage.seven_day)).map((a) => {
+    const pc = snap!.devices.find((d) => d.id === a.device_id)?.nome ?? a.id;
+    const f = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
+    return { id: a.id, testo: `${pc} · ${a.nome}: 5 h ${f(quotaAttiva(a.usage!.five_hour))}, settimana ${f(quotaAttiva(a.usage!.seven_day))}` };
+  });
+  if (!righe.length) return null;
+  return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC">{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
 }
 
 export function CommandCenter() {
@@ -63,18 +76,20 @@ export function CommandCenter() {
               <Plus size={14} aria-hidden /> Nuovo lavoro</button>
           </div>
           <div className="stellar-status" aria-label="Stato dei collegamenti">
-            <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${snap.devices.length}` : '—'}</button>
+            <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${Math.max(4, snap.devices.length)}` : '—'}</button>
           </div>
+          <UsoPc />
           {errore && <p className="err" role="alert">{errore}</p>}
           <div className="kpis tendina stellar-kpis" id="numeri-centro">
             {snap ? (<>
               <button className="kpi" onClick={() => apri({ p: 'agenti' })}>
-                <div className="v"><Glitch valore={agentiAlLavoro(snap)}>{agentiAlLavoro(snap)}</Glitch><span className="dim" style={{ fontSize: '1rem' }}>/{snap.agents.length}</span></div>
+                <div className="v"><Glitch valore={agentiAlLavoro(snap)}>{agentiAlLavoro(snap)}</Glitch><span className="dim di-tot"> di {snap.agents.length} {snap.agents.length === 1 ? 'agente' : 'agenti'}</span></div>
                 <div className="l">Al lavoro</div><div className="f">dal bridge, ultimi 180 s</div></button>
               <button className="kpi" onClick={() => apri({ p: 'tasks', filtro: 'attivi' })}>
                 <div className="v"><Glitch valore={r!.conteggi.running}>{r!.conteggi.running}</Glitch></div><div className="l">Lavori in corso</div><div className="f">eseguiti ora da un agente · {r!.aperti} aperti</div></button>
-              <button className="kpi" onClick={() => apri({ p: 'approvazioni' })}>
-                <div className="v" style={{ color: r!.approvazioni ? 'var(--warn)' : undefined }}><Glitch valore={r!.approvazioni}>{r!.approvazioni}</Glitch></div>
+              <button className={`kpi kpi-approva${r!.approvazioni ? ' attivo' : ''}`} onClick={() => apri({ p: 'approvazioni' })}
+                aria-label={r!.approvazioni ? `Da approvare: ${r!.approvazioni}. Apri la lista` : 'Da approvare: nessuno'}>
+                <div className="v"><Glitch valore={r!.approvazioni}>{r!.approvazioni}</Glitch></div>
                 <div className="l">Da approvare</div><div className="f">decide una persona</div></button>
               <button className="kpi" onClick={() => apri({ p: 'statistiche' })}>
                 <div className="v"><Glitch valore={completatiOggi(snap)}>{completatiOggi(snap)}</Glitch></div><div className="l">Fatti oggi</div>

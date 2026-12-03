@@ -386,3 +386,92 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .puntini i, .cursore, .msg.guardian { animation: none; }
   .puntini i { opacity: .7; }
 }
+
+/* ===== Impaginazione 03/12/2026: barra a tendina con icone 3D, fascia dei numeri in alto, Da approvare ambra, testi leggibili ===== */
+/* icone classiche lineari: nessun riquadro; bagliore ciano e piccolo spostamento al passaggio, barretta luminosa sulla voce attiva */
+.ico3d { display: grid; place-items: center; flex: none; width: 28px; height: 28px; color: rgba(242,246,255,.62);
+  transition: transform 160ms ease, color 160ms ease, filter 160ms ease; }
+.rail button { position: relative; }
+.rail button:hover .ico3d, .rail button:focus-visible .ico3d { color: #7be9fb; transform: translateX(2px) scale(1.12); filter: drop-shadow(0 0 6px rgba(34,211,238,.75)); }
+.rail button[aria-current='true'] .ico3d { color: #22d3ee; filter: drop-shadow(0 0 7px rgba(34,211,238,.8)); }
+.rail button[aria-current='true']::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
+  background: #22d3ee; box-shadow: 0 0 10px rgba(34,211,238,.9); }
+.rail button { padding: 6px 7px; }
+.rail button:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -2px; }
+.rail { padding-top: 10px; }
+.rail:hover, .rail:focus-within { width: 196px; }
+@media (prefers-reduced-motion: reduce) { .rail, .ico3d { transition: none; } .rail button:hover .ico3d, .rail button:focus-visible .ico3d { transform: none; } }
+
+/* menu del telefono: nascosto sul PC */
+.menu-tel { display: none; }
+.menu-foglio { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; flex-direction: column; background: rgba(0,0,0,.97); color: #f2f6ff;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); overflow-y: auto; animation: menu-apri 180ms ease-out; }
+@keyframes menu-apri { from { opacity: 0; transform: translateY(-8px); } }
+.menu-testa { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-size: 18px; }
+.menu-foglio ul { list-style: none; margin: 0; padding: 0 0 24px; }
+.menu-foglio li button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 6px 4px; background: none; border: 0;
+  border-bottom: 1px solid rgba(242,246,255,.12); color: #f2f6ff; font: 500 17px/1.2 var(--font-sans); text-align: left; cursor: pointer; }
+.menu-foglio li button:active { background: rgba(242,246,255,.06); }
+.menu-foglio li button:focus-visible, .menu-testa .btn:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -2px; }
+.menu-foglio .esci { color: #ffb4a8; }
+.menu-badge { margin-left: auto; font-style: normal; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: #ffd9a0; color: #05070d; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .menu-foglio { animation: none; } }
+@media (max-width: 720px) { .menu-tel { display: inline-flex; min-width: 44px; min-height: 44px; } }
+
+/* i 4 numeri: UNA fascia in alto, sopra la sfera */
+.stellar-kpis { inset: 6px 120px auto; display: flex; justify-content: center; gap: 10px; }
+.stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { position: static; flex: 1 1 0; max-width: 190px; width: auto; min-height: 62px; padding: 6px 10px; gap: 2px;
+  border: 1px solid rgba(242,246,255,.16); border-radius: 16px; background: rgba(0,0,0,.6); }
+.stellar-kpis .kpi .v { font: 300 28px/1.05 var(--font-sans); }
+.stellar-kpis .kpi .v .di-tot { font-size: 12px; font-weight: 400; color: rgba(242,246,255,.72); margin-left: 4px; white-space: nowrap; }
+.stellar-kpis .kpi .l { color: rgba(242,246,255,.82); }
+.cc .hero h1 { top: 78px; }
+.cc .hero .stato { top: 98px; }
+.hero-comandi { top: calc(var(--header-h) + 100px); }
+.uso-pc { position: absolute; top: 128px; left: 50%; transform: translateX(-50%); width: min(92%, 680px); margin: 0; padding: 0; list-style: none; text-align: center;
+  font-size: 12px; line-height: 1.5; color: rgba(242,246,255,.7); pointer-events: none; }
+@media (max-width: 1023px) {
+  .stellar-kpis { inset: 46px 8px auto; }
+  .cc .hero h1 { display: none; }
+  .cc .hero .stato { top: 118px; }
+  .uso-pc { top: 144px; }
+  .hero-comandi { top: calc(var(--header-h) + 150px); }
+}
+@media (max-width: 599px) {
+  .stellar-kpis { inset: 46px 6px auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { min-height: 62px; padding: 5px 2px; max-width: none; border-radius: 12px; }
+  .stellar-kpis .kpi .v { font: 600 22px/1.05 var(--font-sans); display: flex; flex-direction: column; align-items: center; }
+  .stellar-kpis .kpi .v .di-tot { font-size: 10px; margin: 0; color: rgba(242,246,255,.72); }
+  .stellar-kpis .kpi .l { font-size: 11px; line-height: 1.1; }
+  .cc .hero .stato { top: 120px; }
+  .uso-pc { top: 144px; font-size: 11px; }
+  .hero-comandi { top: calc(var(--header-h) + 150px); }
+}
+
+/* Da approvare: ambra, pulsa solo se c'è qualcosa da decidere */
+.stellar-kpis .kpi-approva.attivo { border-color: #ffd9a0; background: rgba(255,217,160,.14); }
+.stellar-kpis .kpi-approva.attivo .v, .stellar-kpis .kpi-approva.attivo .l { color: #ffd9a0; }
+.stellar-kpis .kpi-approva.attivo:hover { background: rgba(255,217,160,.24); }
+@keyframes ambra-pulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,217,160,.5); } 50% { box-shadow: 0 0 0 9px rgba(255,217,160,0); } }
+@media (prefers-reduced-motion: no-preference) { .stellar-kpis .kpi-approva.attivo { animation: ambra-pulsa 2s ease-in-out infinite; } }
+@media (prefers-reduced-motion: reduce) { .stellar-kpis .kpi-approva.attivo { box-shadow: 0 0 0 2px rgba(255,217,160,.55); } }
+
+/* contrasto AA sulle scritte piccole e fumetto sempre sopra la barra chat */
+.telemetria { font-size: 12px; color: rgba(242,246,255,.82); }
+.dock-state { right: 12px; bottom: calc(100% + 8px); max-width: calc(100% - 24px); background: rgba(0,0,0,.88); color: rgba(242,246,255,.92); font-size: 13px; }
+.dock-state:empty { display: none; }
+.dim, .kpi .f { color: #a3b0c2; }
+@media (max-width: 599px) {
+  .stellar-kpis .kpi .v .dim.di-tot { font: 400 10px/1.2 var(--font-sans) !important; margin: 0; color: rgba(242,246,255,.76); }
+  .stellar-kpis .kpi { overflow: hidden; }
+  .hero-comandi { top: calc(var(--header-h) + 176px); }
+}
+@media (max-width: 480px) { .header .presenti { display: none; } .header { gap: 4px; } } /* con il pulsante menu l'intestazione non deve superare lo schermo */
+/* Dettagli e Nuovo lavoro: in fila al centro, sotto stato e utilizzo, lontani dalle etichette dei pianeti */
+.hero-comandi { top: 162px; left: calc(50% + var(--rail-w) / 2); transform: translateX(-50%); gap: 8px; }
+@media (max-width: 1023px) { .hero-comandi { top: 180px; } }
+@media (max-width: 720px) { .hero-comandi { left: 50%; } .hero-comandi .btn { min-height: 44px; } }
+.hero-comandi { top: 214px; flex-wrap: nowrap; width: max-content; }
+@media (max-width: 1023px) { .hero-comandi { top: 204px; } }
+@media (max-width: 599px) { .hero-comandi { top: 212px; } }
+@media (max-width: 720px) { .rail button[aria-current='true']::before { display: none; } }

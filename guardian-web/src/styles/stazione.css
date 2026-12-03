@@ -1,0 +1,44 @@
+/* Stazione spaziale (clic su un pianeta) + posizioni dei 4 pianeti dei PC. Solo selettori nuovi o più specifici: non tocca gli altri CSS. */
+
+/* pianeti più lontani dalla sfera; quarto posto (Pessotto) */
+.machine-stars .machine-star[data-i='0'], .machine-stars .agent-star[data-i='0'] { --x: 17%; --y: 24%; }
+.machine-stars .machine-star[data-i='1'], .machine-stars .agent-star[data-i='1'] { --x: 83%; --y: 24%; }
+.machine-stars .machine-star[data-i='2'], .machine-stars .agent-star[data-i='2'] { --x: 21%; --y: 74%; }
+.machine-stars .machine-star[data-i='3'], .machine-stars .agent-star[data-i='3'] { --x: 79%; --y: 74%; }
+@media (max-width: 599px) {
+  .machine-stars .machine-star[data-i='0'], .machine-stars .agent-star[data-i='0'] { --x: 22%; --y: max(32%, 164px); }
+  .machine-stars .machine-star[data-i='1'], .machine-stars .agent-star[data-i='1'] { --x: 78%; --y: max(32%, 164px); }
+  .machine-stars .machine-star[data-i='2'], .machine-stars .agent-star[data-i='2'] { --x: 22%; --y: calc(100% - 270px - env(safe-area-inset-bottom)); }
+  .machine-stars .machine-star[data-i='3'], .machine-stars .agent-star[data-i='3'] { --x: 78%; --y: calc(100% - 270px - env(safe-area-inset-bottom)); }
+}
+
+/* nome vero con iniziale colorata */
+.pc-iniziale { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; vertical-align: middle;
+  border: 1.5px solid var(--c); color: var(--c); background: rgba(5,7,13,.7); font: 700 12px/1 var(--font-sans); }
+.machine-star-label { display: inline-flex; align-items: center; }
+
+.stazione { position: fixed; inset: 0; z-index: calc(var(--z-modal, 60) + 5); display: grid; grid-template-rows: auto 1fr auto; color: #f2f6ff;
+  background: radial-gradient(ellipse at 50% 40%, #0b1226 0%, #02030a 75%); overscroll-behavior: contain; animation: stazione-entra .5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes stazione-entra { from { opacity: 0; transform: scale(.15); } to { opacity: 1; transform: scale(1); } }
+.stazione-testa { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); }
+.stazione-testa h2 { margin: 0; flex: 1 1 auto; font: 600 18px/1.2 var(--font-sans); }
+.stazione-stato { font-size: 14px; color: rgba(242,246,255,.8); }
+.stazione-btn { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(242,246,255,.32); background: rgba(242,246,255,.06);
+  color: #f2f6ff; font: 600 14px/1 var(--font-sans); cursor: pointer; touch-action: manipulation; transition: background-color .15s, border-color .15s; }
+.stazione-btn:hover { background: rgba(242,246,255,.14); border-color: rgba(242,246,255,.6); }
+.stazione-btn:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
+.stazione-scena { position: relative; min-height: 0; }
+.stazione-scena canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stazione-errore { display: none; margin: 0; padding: 24px; text-align: center; color: rgba(242,246,255,.8); font-size: 14px; }
+.stazione-scena[data-errore='true'] .stazione-errore { display: block; }
+.stazione-piede { padding: 10px 16px; padding-bottom: max(14px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+.stazione-piede p { margin: 0; font-size: 14px; color: rgba(242,246,255,.88); }
+.stazione-settori { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.stazione-settori li { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(242,246,255,.26); font-size: 14px; color: rgba(242,246,255,.85); }
+.stazione-settori li[data-attivo='true'] { border-color: #67e8f9; color: #04121a; background: #67e8f9; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .stazione { animation: none; } .stazione-btn { transition: none; } }
+
+/* le stelle dei PC stanno sopra il contenuto (come le stanze sulla corteccia): così ricevono il clic */
+body > .machine-stars { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.machine-stars .machine-star-point { width: 26px; height: 26px; background: transparent; box-shadow: none; }
+.machine-stars .machine-star.is-empty .machine-star-point { border: 0; }

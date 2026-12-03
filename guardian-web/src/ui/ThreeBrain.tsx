@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom';
 import type { Points } from 'three';
 import type { StatoNucleo } from '../logic/guardian';
-import { macchinePerScena, puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
+import { puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
 import type { ActivityEvent, Agent, Device, Project, Stanza, Task } from '../types';
 import { COLORI_ATLAS } from '../logic/atlas';
 import { PIANETI, scenaOrbite, type Navicella, type Pianeta } from '../logic/orbite';
 import type { AgentLog, User } from '../types';
 import { creaOrbite } from './orbite3d';
+import { postiPC } from '../logic/stazione';
+import { StazioneSpaziale } from './StazioneSpaziale';
 
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
 
@@ -45,12 +47,26 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
   const pannelloRef = useRef(pannelloAperto); pannelloRef.current = pannelloAperto;
   const ridisegna = useRef<() => void>(() => {});
   const bottoniZone = useRef<(HTMLButtonElement | null)[]>([]);
-  const machineData = useMemo(() => macchinePerScena(dispositivi, agenti), [dispositivi, agenti]);
+  const machineData = useMemo(() => postiPC(dispositivi, agenti), [dispositivi, agenti]);
   const datiRef = useRef({ machineData, eventi, stanze, progetti, task, agenti, logs, utenti });
   datiRef.current = { machineData, eventi, stanze, progetti, task, agenti, logs, utenti };
   // scheda di cosa fa l'agente (o chi lavora su un pianeta) dopo il clic e lo zoom
   const [scheda, setScheda] = useState<{ navi: Navicella[]; pianeta?: Pianeta } | null>(null);
   const setSchedaRef = useRef(setScheda); setSchedaRef.current = setScheda;
+  // stazione spaziale del PC cliccato; la sfera si ferma quando la stazione la copre
+  const [stazione, setStazione] = useState<{ i: number; origine: { x: number; y: number } } | null>(null);
+  const stazioneRef = useRef(stazione); stazioneRef.current = stazione;
+  const ritornoFocus = useRef<HTMLElement | null>(null);
+  const zoomaPC = useRef<(i: number | null) => void>(() => {});
+  const apriStazione = (i: number, el: HTMLElement) => {
+    const r = el.querySelector('.machine-star-point')?.getBoundingClientRect() ?? el.getBoundingClientRect();
+    ritornoFocus.current = el; zoomaPC.current(i);
+    setStazione({ i, origine: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
+  };
+  const chiudiStazione = (focus = true) => {
+    zoomaPC.current(null); setStazione(null);
+    if (focus) requestAnimationFrame(() => ritornoFocus.current?.focus());
+  };
   const ultimoEventoRef = useRef(0);
   ultimoEventoRef.current = eventi.reduce((m, e) => Math.max(m, Date.parse(e.timestamp) || 0), 0);
   const zone = ZONE.map((id) => stanze.find((st) => st.id === id && st.attiva));
@@ -213,7 +229,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         neural.add(new THREE.LineSegments(filamentGeometry, impulsi));
         coloriZona.forEach((c, k) => (impulsi.uniforms[`uZona${k + 1}`].value as import('three').Color).copy(c));
 
-        const machinePositions = [new THREE.Vector3(-2.65, 1.45, -0.25), new THREE.Vector3(2.65, 1.45, -0.25), new THREE.Vector3(0, -1.55, 0.12)];
+        const machinePositions = [new THREE.Vector3(-2.65, 1.45, -0.25), new THREE.Vector3(2.65, 1.45, -0.25), new THREE.Vector3(-2.3, -1.45, 0.12), new THREE.Vector3(2.3, -1.45, 0.12)];
         const machineGroup = new THREE.Group(); scene.add(machineGroup);
         const nodiPC = machinePositions.map((point, index) => {
           const curve: PercorsoSpazio = { inizio: { x: 0, y: 0, z: 0 },
@@ -241,7 +257,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           const box = host.current?.getBoundingClientRect(); if (!box) return;
           const cam = camera.clone(); cam.position.set(0, 0, 7.2); cam.updateMatrixWorld();
           nodiPC.forEach(({ node, linea }, i) => {
-            const punto = host.current?.querySelector(`.machine-star[data-i='${i}'] .machine-star-point`)?.getBoundingClientRect();
+            const punto = document.querySelector(`.machine-stars .machine-star[data-i='${i}'] .machine-star-point`)?.getBoundingClientRect();
             const visibile = !!punto && punto.width > 0;
             node.visible = visibile; linea.visible = visibile;
             if (!visibile) return;
@@ -439,7 +455,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           const h = host.current.clientHeight || window.innerHeight;
           larghezza = w; altezza = h;
           renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-          root.scale.setScalar(w < 600 ? 0.6 : w < 1100 ? 0.82 : w < 1400 ? 1 : 1.22); // telefono: cervello più piccolo, i numeri restano leggibili
+          root.scale.setScalar(w < 600 ? 0.64 : w < 1100 ? 0.88 : w < 1400 ? 1.08 : 1.32); // telefono: cervello più piccolo, i numeri restano leggibili
           allineaPC(w, h);
         };
         size();
@@ -649,7 +665,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         };
         ridisegna.current = drawStill;
         const visibility = () => {
-          const vai = !contestoPerso && !document.hidden && !ridottoRef.current;
+          const vai = !contestoPerso && !document.hidden && !ridottoRef.current && !stazioneRef.current;
           if (vai && !animando) {
             animando = true; prossimoFrame = 0; fpsStart = 0; count = 0; msLenti = 0;
             frame = requestAnimationFrame(draw);
@@ -662,6 +678,10 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const contextLost = (event: Event) => { event.preventDefault(); contestoPerso = true; visibility(); fallback(); };
         renderer.domElement.addEventListener('webglcontextlost', contextLost);
         aggiornaMoto.current = visibility;
+        zoomaPC.current = (i) => { // zoom sul pianeta cliccato (o ritorno alla vista intera)
+          if (i === null) { fuoco.set(0, 0, 0); zoom = 7.2; } else { fuoco.copy(machinePositions[i]); zoom = 4.6; }
+          if (!animando) ridisegna.current();
+        };
         document.addEventListener('visibilitychange', visibility);
         visibility();
         stop = () => {
@@ -678,7 +698,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           });
           stella.dispose(); renderer?.dispose(); renderer?.domElement.remove();
           ridisegna.current = () => {};
-          aggiornaMoto.current = () => {};
+          aggiornaMoto.current = () => {}; zoomaPC.current = () => {};
           rootEl?.setAttribute('data-three-ready', 'false');
         };
       } catch {
@@ -690,6 +710,12 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
   }, [onReady, onFallback]);
 
   useEffect(() => { aggiornaMoto.current(); }, [ridotto]);
+  // il PC della stazione aperta è sparito (revocato): chiudi, sennò la sfera resta ferma
+  useEffect(() => { if (stazione && machineData[stazione.i]?.id == null) chiudiStazione(false); }, [stazione, machineData]);
+  useEffect(() => { // ferma la sfera solo a zoom finito, e la riavvia alla chiusura
+    const id = setTimeout(() => aggiornaMoto.current(), stazione ? 700 : 0);
+    return () => clearTimeout(id);
+  }, [stazione]);
   useEffect(() => { ridisegna.current(); }, [stato, pannelloAperto, machineData, eventi, stanze, onApriStanza]);
 
   return (
@@ -703,15 +729,19 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           <span className="brain-zone-nome" aria-hidden="true">{st.nome}</span>
         </button>)}
       </div>, document.body)}
+      {stazione && machineData[stazione.i]?.id != null && <StazioneSpaziale posto={machineData[stazione.i]} task={task} ridotto={ridotto} origine={stazione.origine}
+        chiudi={() => chiudiStazione()} apriDettagli={() => { const id = machineData[stazione.i].id; chiudiStazione(false); onApriDispositivi?.(id); }} />}
       {scheda && createPortal(<SchedaOrbita scheda={scheda} chiudi={() => setScheda(null)} />, document.body)}
-      <div className="machine-stars" role="group" aria-label="Dispositivi collegati">
+      {createPortal(<div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {
-          const label = machine.id === null ? 'PC non collegato — Registra un PC' : `${machine.nome}, ${statoMacchinaVisuale(machine)}, ${machine.agenti.length} agenti`;
+          const label = machine.id === null ? `${machine.nome}, da collegare. Registra un PC` : `${machine.nome}, ${statoMacchinaVisuale(machine)}, ${machine.agenti.length} ${machine.agenti.length === 1 ? "agente" : "agenti"}. Apri la stazione`;
           return <button key={machine.id ?? `slot-${i}`} className={`machine-star${machine.id === null ? ' is-empty' : ''}`}
-            data-i={i} aria-label={label} title={label} onClick={() => onApriDispositivi?.(machine.id)}>
+            data-i={i} aria-label={label} title={machine.nomeOriginale && machine.nomeOriginale !== machine.nome ? `${label} (${machine.nomeOriginale})` : label}
+            onClick={(e) => machine.id === null ? onApriDispositivi?.(null) : apriStazione(i, e.currentTarget)}>
             <span className="machine-star-point" aria-hidden="true" />
-            <span className="machine-star-label">{machine.id === null ? `PC ${i + 1} · non collegato` : machine.nome}</span>
-            <span className="machine-star-state">{statoMacchinaVisuale(machine)} · {machine.agenti.length} agenti</span>
+            <span className="machine-star-label"><span className="pc-iniziale" style={{ '--c': machine.colore } as CSSProperties} aria-hidden="true">{machine.iniziale}</span>
+              {machine.id === null ? `${machine.nome} · da collegare` : machine.nome}</span>
+            <span className="machine-star-state">{machine.id === null ? 'Nessun dispositivo' : `${statoMacchinaVisuale(machine)} · ${machine.agenti.length} ${machine.agenti.length === 1 ? "agente" : "agenti"}`}</span>
           </button>;
         })}
         {machineData.flatMap((machine, i) => machine.agenti
@@ -725,7 +755,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
               <span className="agent-star-point" aria-hidden="true" /><span className="agent-star-name">{agent.nome}</span>
             </button>;
           }))}
-      </div>
+      </div>, document.body)}
     </div>
   );
 }
