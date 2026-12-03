@@ -102,10 +102,10 @@ export function CommandCenter() {
           </div>
           <UsoPc />
           {errore && <p className="err" role="alert">{errore}</p>}
-          <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro">
+          <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro" aria-live="polite">
             {r ? rigaStato(snap!).map((x) => (
               <button key={x.chiave} type="button" className={`riga-parte${x.attenzione ? ' ambra' : ''}`}
-                onClick={() => apri({ p: x.chiave === 'agenti' ? 'agenti' : x.chiave === 'approvazioni' ? 'approvazioni' : 'attivita' }, true)}>{x.testo}</button>
+                onClick={() => apri({ p: x.chiave === 'agenti' ? (x.attenzione ? 'dispositivi' : 'agenti') : x.chiave === 'approvazioni' ? 'approvazioni' : 'attivita' }, true)}>{x.testo}</button>
             )) : <span className="riga-parte" aria-busy>Collegamento ai dati…</span>}
           </div>
         </div>

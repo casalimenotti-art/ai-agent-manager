@@ -570,7 +570,7 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 .riga-parte:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -4px; }
 .riga-parte.ambra { color: #ffd9a0; background: rgba(255,217,160,.16); font-weight: 600; }
 .riga-parte.ambra:hover { background: rgba(255,217,160,.26); }
-@media (prefers-reduced-motion: no-preference) { .riga-parte.ambra { animation: ambra-respira 2.4s ease-in-out infinite; } }
+@media (prefers-reduced-motion: no-preference) { .riga-parte.ambra { animation: ambra-respira 2.4s ease-in-out 3; } /* richiama l'occhio e si ferma: niente movimento continuo */ }
 @keyframes ambra-respira { 50% { background: rgba(255,217,160,.28); } }
 @media (max-width: 1023px) { .riga-stato { top: 52px; } }
 @media (max-width: 599px) {

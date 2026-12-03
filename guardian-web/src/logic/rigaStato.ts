@@ -10,7 +10,7 @@ export function rigaStato(s: Snapshot, ora?: number): PezzoRiga[] {
   const n = agentiAlLavoro(s, ora);
   const a = s.agents.find((x) => AGENTI_AL_LAVORO.includes(statoAgente(x, ora)));
   const pcAcceso = s.devices.some((d) => statoDispositivo(d, ora) !== 'offline');
-  const lavoro = !pcAcceso ? 'Nessun PC acceso: i lavori aspettano'
+  const lavoro = !pcAcceso ? 'Nessun PC acceso: lavori in coda'
     : n === 0 ? 'Nessun agente al lavoro'
     : n > 1 ? `${n} agenti al lavoro`
       : `${a!.nome} ${a!.current_task_id ? `lavora a #${a!.current_task_id}` : 'è al lavoro'}`;

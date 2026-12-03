@@ -14,7 +14,7 @@ describe('riga di stato', () => {
   });
   it('nessun PC acceso: lo dice, in evidenza', () => {
     const r = rigaStato(snap([], [], [], [{ ...PC, last_seen: new Date(ORA - 3_600_000).toISOString() }]), ORA);
-    expect(r[0]).toEqual({ chiave: 'agenti', testo: 'Nessun PC acceso: i lavori aspettano', attenzione: true });
+    expect(r[0]).toEqual({ chiave: 'agenti', testo: 'Nessun PC acceso: lavori in coda', attenzione: true });
   });
   it('un agente al lavoro con task, decisioni e fatti di oggi', () => {
     const a = { id: 'a', nome: 'Claude', stato: 'working', current_task_id: 12, last_heartbeat: new Date(ORA - 5000).toISOString() };
