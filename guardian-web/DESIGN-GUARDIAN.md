@@ -36,3 +36,4 @@ Usare un solo ciclo di rendering, sospenderlo a scheda nascosta, limitare DPR e 
 
 ## Funzionalità e linee guida
 Preservare autenticazione, dati Supabase, realtime, stanze, agenti, task, approvazioni, dispositivi, voce, navigazione e logica dei pannelli esistenti. Ogni modifica frontend deve applicare le Vercel Web Interface Guidelines e la skill `web-design-guidelines` quando disponibile.
+- **Più sessioni nello stesso worktree (errore vero, 03/12/2026):** `git add guardian-web/src` ha messo nel commit e nel deploy il lavoro a metà di un'altra sessione. Fai sempre `git add` con i nomi dei file che hai toccato tu e guarda `git diff --cached --stat` prima di fare commit.
