@@ -50,6 +50,13 @@ export function CommandCenter() {
   const opz = { pingOk, ascolta, pensa: pensa || conv.fase === 'elaborazione', parla: conv.fase === 'parla' };
   const stato = statoNucleo(snap, opz);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [stanza]);
+  // scorrendo sotto la scena, l'overlay fisso della scena (stelle, pulsanti, chip) sparisce: sotto restano solo i pannelli
+  useEffect(() => {
+    const r = document.documentElement;
+    const f = () => r.classList.toggle('scena-sotto', window.scrollY > 24);
+    f(); window.addEventListener('scroll', f, { passive: true });
+    return () => { window.removeEventListener('scroll', f); r.classList.remove('scena-sotto'); };
+  }, []);
   if (stanza) return (
     <div className="stack">
       <button className="nucleo-compatto" onClick={() => apriStanza(null)} aria-label="Guardian: torna al centro">
