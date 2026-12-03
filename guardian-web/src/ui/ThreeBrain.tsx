@@ -91,7 +91,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
         camera.position.z = 7.2;
         renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-        const rapportoPixel = Math.min(1.5, window.devicePixelRatio || 1);
+        const rapportoPixel = Math.min(innerWidth < 600 ? 1 : 1.5, window.devicePixelRatio || 1); // telefono: DPR 1
         renderer.setPixelRatio(rapportoPixel);
         renderer.setClearColor(0x000000, 0);
         renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -636,7 +636,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const draw = (now: number) => {
           frame = requestAnimationFrame(draw);
           if (now + 1 < prossimoFrame) return;
-          prossimoFrame = Math.max(prossimoFrame + INTERVALLO_FRAME, now + 1);
+          prossimoFrame = Math.max(prossimoFrame + (innerWidth < 600 ? 1000 / 30 : INTERVALLO_FRAME), now + 1);
           start ||= now; fpsStart ||= now;
           render(now, (now - start) / 1000, false);
           const durata = now - fpsStart;

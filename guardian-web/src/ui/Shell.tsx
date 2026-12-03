@@ -150,7 +150,8 @@ function DrawerHost() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (pannello && !ritorno.current) ritorno.current = document.activeElement as HTMLElement;
-    if (pannello) ref.current?.focus();
+    // chi sta scrivendo nella chat non perde il focus (e le prime parole) quando il pannello si apre da solo
+    if (pannello && !document.activeElement?.closest('.dock')) ref.current?.focus();
     if (!pannello && ritorno.current) { ritorno.current.focus?.(); ritorno.current = null; }
   }, [pannello]);
   useEffect(() => {
