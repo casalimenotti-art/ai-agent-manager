@@ -40,7 +40,7 @@ await titolo('Guardian · Nova HQ', 'Bozza della dashboard — dati di esempio, 
 await dici('Si entra con il proprio account', 'Solo i 3 collaboratori di Nova possono vedere i dati');
 await scrivi('input', 'menotti'); await clic('button[type=submit]', 1200);
 await dici('Il centro: Guardian e le tre stanze', 'Sviluppo & Siti (Menotti · Claude Code) · Vendite (Niko · Codex) · Amministrazione (Francesco · Codex)', 4200);
-await vai('.kpi >> nth=0'); await dici('Numeri dal vivo', 'Agenti al lavoro, task in corso, approvazioni, completati oggi', 3000);
+await vai('.riga-parte >> nth=0'); await dici('Numeri dal vivo', 'Agenti al lavoro, task in corso, approvazioni, completati oggi', 3000);
 await vai('text=Prossime azioni'); await dici('Prossime azioni', 'Guardian ti dice cosa fare adesso: approvazioni, task bloccati, scadenze', 3000);
 
 // --- il volto

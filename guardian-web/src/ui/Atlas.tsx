@@ -189,7 +189,7 @@ const CHIAVI: (keyof Rett)[] = ['x', 'y', 'w', 'h'];
 const rettUguali = (a: Rett | null, b: Rett | null) => a === b || (!!a && !!b && CHIAVI.every((k) => Math.abs(a[k] - b[k]) < 2));
 
 /** Il puntatore è su un punto "libero" della pagina (sfondo), non su pannelli, bottoni o schede. */
-const OCCUPATO = 'button, a, input, select, textarea, label, [role="dialog"], .card, .drawer, .header, .rail, .dock, .palette, .modal, .toasts, .kpi, .item, .hero > div:last-child, .atlas-controlli, .demo-banner';
+const OCCUPATO = 'button, a, input, select, textarea, label, [role="dialog"], .card, .drawer, .header, .rail, .dock, .palette, .modal, .toasts, .kpi, .riga-stato, .item, .hero > div:last-child, .atlas-controlli, .demo-banner';
 const libero = (t: EventTarget | null) => t instanceof Element && !t.closest(OCCUPATO);
 const dentro = (z: Rett, x: number, y: number) => x >= z.x - 20 && x <= z.x + z.w + 20 && y >= z.y - 20 && y <= z.y + z.h + 20;
 

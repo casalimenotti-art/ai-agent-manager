@@ -2,8 +2,8 @@
 import { Activity, BarChart3, Bot, Building2, ListTodo, Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { statoNucleo, testoStato } from '../logic/guardian';
-import { agentiAlLavoro, completatiOggi, errori24h } from '../logic/metrics';
 import { report } from '../logic/report';
+import { rigaStato } from '../logic/rigaStato';
 import { eventiImportanti } from '../logic/rumore';
 import { fa, statoAgente, statoDispositivo } from '../logic/status';
 import { quotaAttiva } from '../logic/smistatore';
@@ -11,7 +11,7 @@ import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
 import { GuardianCore } from './GuardianCore';
 import { SquadraAdesso } from './Squadra';
-import { Glitch, Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './kit';
+import { Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './kit';
 import { OrbitaStanze, VistaStanza } from './Stanze';
 import { useVoce } from './voce';
 import { useConversazione } from './Conversazione';
@@ -37,6 +37,19 @@ function UsoPc() {
   return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC: 5 ore / settimana"><li aria-hidden="true">uso 5 h / settimana</li>{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
 }
 
+/** Modalità Calma: di base solo sfera, stato e chat. Controlli e telemetria compaiono al movimento/tocco o con H e svaniscono dopo 4 s di quiete. */
+function useCalma(attiva: boolean) {
+  useEffect(() => {
+    const r = document.documentElement; if (!attiva) return;
+    let t = 0;
+    const mostra = () => { r.classList.add('calma-visibile'); clearTimeout(t); t = window.setTimeout(() => r.classList.remove('calma-visibile'), 4000); };
+    const tasto = (e: KeyboardEvent) => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]'))) mostra(); };
+    r.classList.add('calma');
+    window.addEventListener('pointermove', mostra, { passive: true }); window.addEventListener('pointerdown', mostra, { passive: true }); window.addEventListener('keydown', tasto);
+    return () => { clearTimeout(t); window.removeEventListener('pointermove', mostra); window.removeEventListener('pointerdown', mostra); window.removeEventListener('keydown', tasto); r.classList.remove('calma', 'calma-visibile'); };
+  }, [attiva]);
+}
+
 export function CommandCenter() {
   const { snap, pingOk, pensa, setVoce, apri, errore, stanza, apriStanza } = useG();
   const { ascolta: pushToTalk } = useVoce();
@@ -50,6 +63,7 @@ export function CommandCenter() {
   const opz = { pingOk, ascolta, pensa: pensa || conv.fase === 'elaborazione', parla: conv.fase === 'parla' };
   const stato = statoNucleo(snap, opz);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [stanza]);
+  useCalma(!stanza);
   // scorrendo sotto la scena, l'overlay fisso della scena (stelle, pulsanti, chip) sparisce: sotto restano solo i pannelli
   useEffect(() => {
     const r = document.documentElement;
@@ -76,7 +90,7 @@ export function CommandCenter() {
         <GuardianCore stato={stato} />
         <div>
           <h1>Guardian</h1>
-          <p className="stato" aria-live="polite">{testoStato(snap, opz)}</p>
+          <p className="stato" aria-live="polite">{opz.ascolta || opz.pensa || opz.parla || pingOk === false || !snap ? testoStato(snap, opz) : ''}</p>
           <div className="row hero-comandi">
             <button type="button" className="btn ghost sm tendina-btn" aria-expanded={dettagli} aria-controls="dettagli-centro" onClick={cambiaDettagli}>
               <BarChart3 size={14} aria-hidden /> {dettagli ? 'Chiudi dettagli' : 'Dettagli'}</button>
@@ -88,21 +102,11 @@ export function CommandCenter() {
           </div>
           <UsoPc />
           {errore && <p className="err" role="alert">{errore}</p>}
-          <div className="kpis tendina stellar-kpis" id="numeri-centro">
-            {snap ? (<>
-              <button className="kpi" onClick={() => apri({ p: 'agenti' }, true)}>
-                <div className="v"><Glitch valore={agentiAlLavoro(snap)}>{agentiAlLavoro(snap)}</Glitch><span className="dim di-tot"> di {snap.agents.length} {snap.agents.length === 1 ? 'agente' : 'agenti'}</span></div>
-                <div className="l">Al lavoro</div><div className="f">dal bridge, ultimi 180 s</div></button>
-              <button className="kpi" onClick={() => apri({ p: 'tasks', filtro: 'attivi' }, true)}>
-                <div className="v"><Glitch valore={r!.conteggi.running}>{r!.conteggi.running}</Glitch></div><div className="l">Lavori in corso</div><div className="f">eseguiti ora da un agente · {r!.aperti} aperti</div></button>
-              <button className={`kpi kpi-approva${r!.approvazioni ? ' attivo' : ''}`} onClick={() => apri({ p: 'approvazioni' }, true)}
-                aria-label={r!.approvazioni ? `Da approvare: ${r!.approvazioni}. Apri la lista` : 'Da approvare: nessuno'}>
-                <div className="v"><Glitch valore={r!.approvazioni}>{r!.approvazioni}</Glitch></div>
-                <div className="l">Da approvare</div><div className="f">decide una persona</div></button>
-              <button className="kpi" onClick={() => apri({ p: 'attivita' }, true)}>
-                <div className="v"><Glitch valore={completatiOggi(snap)}>{completatiOggi(snap)}</Glitch></div><div className="l">Fatti oggi</div>
-                <div className="f">{errori24h(snap)} errori nelle ultime 24 h</div></button>
-            </>) : Array.from({ length: 4 }, (_, i) => <div key={i} className="kpi"><Scheletro righe={2} /></div>)}
+          <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro">
+            {r ? rigaStato(snap!).map((x) => (
+              <button key={x.chiave} type="button" className={`riga-parte${x.attenzione ? ' ambra' : ''}`}
+                onClick={() => apri({ p: x.chiave === 'agenti' ? 'agenti' : x.chiave === 'approvazioni' ? 'approvazioni' : 'attivita' }, true)}>{x.testo}</button>
+            )) : <span className="riga-parte" aria-busy>Collegamento ai dati…</span>}
           </div>
         </div>
       </section>

@@ -8,6 +8,12 @@ Fondo `#000000` (massimo `#02030A`), luce stellare `#F2F6FF`; tinte stanza quasi
 
 I pulsanti secondari sono pillole chiare e discrete (`rgba(242,246,255,.04)`, bordo bianco al 22%, testo `#F2F6FF`, alone lieve); i primari hanno fondo `rgba(242,246,255,.92)` e testo scuro. Focus evidente, transizioni brevi e contrasto AA. Testo ordinario almeno 14 px (mai sotto 12 px).
 
+## Regola delle sovrapposizioni (titolare, 03/12, obbligatoria)
+Quando due oggetti si sovrappongono si vede SOLO quello in primo piano: quello che sta sotto non deve trasparire né spuntare sopra.
+- Pannelli, schede, drawer, fumetti e testi hanno fondo opaco e coprono la scena 3D, le etichette dei PC, i pianeti e i pulsanti del Centro.
+- Gli overlay della scena (stelle dei PC, pianeti, pulsanti del Centro, chip, HUD) si nascondono quando sopra c'è un pannello, oppure quando si scorre sotto la scena.
+- Controllo obbligatorio prima di ogni consegna: a 1512px e a 390px, scorrendo ogni pagina e aprendo ogni pannello fino in fondo, nessun testo deve avere qualcosa disegnato sopra.
+
 ## Cervello 3D
 Il nucleo Guardian è una geometria 3D reale con prospettiva, luce, guscio di punti, anelli, filamenti e particelle. Ruota e respira lentamente; trascinamento, zoom e reset da tastiera sono accessibili. I suoi stati derivano esclusivamente dallo stato reale di Guardian e della voce. Conservare l’Atlas Canvas 2D come fallback WebGL.
 

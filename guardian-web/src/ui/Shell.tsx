@@ -27,6 +27,7 @@ function useAspetto() {
   return p;
 }
 import { NAV, PANNELLI, titoloPannello } from './panels';
+import { useDettatura } from './useDettatura';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
 
@@ -262,11 +263,14 @@ function Dock() {
     if (typeof r === 'string') t = r; else { const parti: string[] = []; for await (const f of r) parti.push(f); t = parti.join(' '); }
     if (t && conv.fase === 'spento' && leggiPreferenze().voce) parla(t);
   };
+  const testoRef = useRef(''); testoRef.current = testo;
+  const dett = useDettatura((detto) => void chiedi(`${testoRef.current} ${detto}`.trim()), () => conv.fase !== 'spento' || voce.ascolta);
   const agenteInCorso = snap?.agents.find((a) => ['working', 'waiting', 'needs_approval'].includes(statoAgente(a)));
   const taskInCorso = agenteInCorso && snap?.tasks.find((t) => t.assigned_agent_id === agenteInCorso.id && !['completed', 'failed', 'cancelled'].includes(t.stato));
   const pcInCorso = agenteInCorso?.device_id ? snap?.devices.find((d) => d.id === agenteInCorso.device_id) : undefined;
   const ultimo = messaggi[messaggi.length - 1];
-  const statoComando = ultimo?.inCorso ? (ultimo.stato ?? 'Guardian sta scrivendo…')
+  const statoComando = dett.attiva ? 'Rilascia F2 (o premilo ancora) per inviare, Esc annulla'
+    : ultimo?.inCorso ? (ultimo.stato ?? 'Guardian sta scrivendo…')
     : conv.fase === 'elaborazione' || pensa ? 'Guardian sta elaborando la richiesta'
     : voce.ascolta || conv.fase === 'ascolto' ? 'In ascolto'
       : voce.parla || conv.fase === 'parla' ? 'Guardian sta rispondendo'
@@ -287,8 +291,9 @@ function Dock() {
           <div ref={fine} />
         </div>)}
       <div className="dock-state" role="status" aria-live="polite">{statoComando}</div>
-      <form className="bar" onSubmit={(e) => { e.preventDefault(); chiedi(testo); }}>
-        <input value={testo} onChange={(e) => { setTesto(e.target.value); posizioneCronologia.current = -1; }}
+      <form className={`bar${dett.attiva ? ' dettando' : ''}`} onSubmit={(e) => { e.preventDefault(); chiedi(testo); }}>
+        {dett.attiva && <span className="dett-label" role="status" aria-live="polite"><Mic size={15} aria-hidden />{dett.chiusura ? 'Trascrivo…' : 'Ti ascolto… (F2)'}</span>}
+        <input value={dett.attiva ? dett.testo : testo} readOnly={dett.attiva} onChange={(e) => { setTesto(e.target.value); posizioneCronologia.current = -1; }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowUp' && cronologia.current.length && (e.currentTarget.selectionStart ?? 0) === 0) {
               e.preventDefault(); posizioneCronologia.current = Math.min(cronologia.current.length - 1, posizioneCronologia.current + 1);
@@ -305,14 +310,14 @@ function Dock() {
         {voce.parla && <button type="button" className="btn ghost icon" onClick={zitto} aria-label="Interrompi la voce"><Square size={16} aria-hidden /></button>}
         <PulsanteConversazione compatto />
         <button type="button" className={`btn icon ${voce.ascolta ? 'mic-on' : ''}`} disabled={!supportoAscolto}
-          title={supportoAscolto ? (voce.ascolta ? 'Smetti di ascoltare' : 'Parla con Guardian (il riconoscimento può passare dai server del browser)')
+          title={supportoAscolto ? (voce.ascolta ? 'Smetti di ascoltare' : 'Parla con Guardian (F2: tieni premuto e parla; il riconoscimento può passare dai server del browser)')
             : 'Voce non disponibile: questo browser non supporta il riconoscimento vocale'}
-          aria-label={voce.ascolta ? 'Smetti di ascoltare' : 'Parla con Guardian'} aria-pressed={voce.ascolta}
+          aria-label={voce.ascolta ? 'Smetti di ascoltare' : 'Parla con Guardian'} aria-keyshortcuts="F2" aria-pressed={voce.ascolta}
           onClick={() => (voce.ascolta ? smettiDiAscoltare() : ascolta(chiedi))}>
           {voce.ascolta ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}</button>
         <button type="submit" className="btn primary icon" aria-label="Invia" disabled={!testo.trim()}><Send size={17} aria-hidden /></button>
       </form>
-      {voce.errore && <div className="err" style={{ marginTop: 6 }}>{voce.errore}</div>}
+      {(voce.errore || dett.errore) && <div className="err" role="alert" style={{ marginTop: 6 }}>{voce.errore || dett.errore}</div>}
     </div>
   );
 }

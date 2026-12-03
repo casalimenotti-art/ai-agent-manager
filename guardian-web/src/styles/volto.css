@@ -559,3 +559,34 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 .scena-sotto .machine-stars, .scena-sotto .brain-zones, .scena-sotto .hero-comandi, .scena-sotto .stellar-status, .scena-sotto .uso-pc,
 .scena-sotto .atlas-controlli { opacity: 0; visibility: hidden; pointer-events: none; }
 .cc .squadra.card { position: relative; z-index: 7; background: #05090f; }
+
+/* Riga di stato (sostituisce i 4 riquadri): UNA pillola sopra la sfera, ogni pezzo apre il pannello di prima */
+.cc .hero .stato:empty { display: none; }
+.riga-stato { position: absolute; z-index: 4; top: 14px; left: 50%; transform: translateX(-50%); display: flex; max-width: calc(100% - 16px); overflow: hidden;
+  border: 1px solid rgba(242,246,255,.22); border-radius: 999px; background: rgba(5,9,18,.92); }
+.riga-parte { min-height: 40px; padding: 6px 16px; border: 0; border-radius: 0; background: transparent; color: #f2f6ff; font: 500 14px/1.2 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.riga-parte + .riga-parte { border-left: 1px solid rgba(242,246,255,.18); }
+.riga-parte:hover { background: rgba(242,246,255,.08); }
+.riga-parte:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -4px; }
+.riga-parte.ambra { color: #ffd9a0; background: rgba(255,217,160,.16); font-weight: 600; }
+.riga-parte.ambra:hover { background: rgba(255,217,160,.26); }
+@media (prefers-reduced-motion: no-preference) { .riga-parte.ambra { animation: ambra-respira 2.4s ease-in-out infinite; } }
+@keyframes ambra-respira { 50% { background: rgba(255,217,160,.28); } }
+@media (max-width: 1023px) { .riga-stato { top: 52px; } }
+@media (max-width: 599px) {
+  .riga-stato { left: 8px; right: 8px; max-width: none; transform: none; border-radius: 20px; }
+  .riga-parte { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 4px 6px; font-size: 12.5px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+}
+
+/* Modalità Calma: controlli e telemetria vanno e vengono; restano raggiungibili col Tab (al focus ricompaiono) */
+.calma:not(.calma-visibile) :is(.machine-stars, .brain-zones, .stellar-status, .hero-comandi, .uso-pc, .telemetria, .atlas-controlli):not(:focus-within) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .calma :is(.machine-stars, .brain-zones, .stellar-status, .hero-comandi, .uso-pc, .telemetria, .atlas-controlli) { transition: opacity .7s ease; }
+}
+
+/* Dettatura F2: la barra pulsa e dice che ascolta */
+.dett-label { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; color: #9fe8f5; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dock .bar.dettando { border-color: #9fe8f5; box-shadow: 0 0 0 2px rgba(159,232,245,.35); }
+@media (prefers-reduced-motion: no-preference) { .dock .bar.dettando { animation: dett-pulsa 1.2s ease-in-out infinite; } }
+@keyframes dett-pulsa { 50% { box-shadow: 0 0 0 6px rgba(159,232,245,.08); } }
+@media (max-width: 1023px) { body:has(.drawer) .riga-stato { visibility: hidden; } } /* il foglio del pannello sta sopra: la riga non spunta sopra il bordo */
