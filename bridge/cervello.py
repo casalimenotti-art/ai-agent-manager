@@ -187,7 +187,8 @@ def claude_al_limite(soglia: float = 98) -> bool:
 
 
 def codex_permesso(r: dict) -> bool:
-    """Codex in sandbox read-only può comunque LEGGERE tutto il disco: risponde solo a chi è in GUARDIAN_CODEX_PER."""
+    """Codex in sandbox read-only può comunque LEGGERE tutto il disco: risponde solo a chi è in GUARDIAN_CODEX_PER.
+    Attenzione: "utente" è il NOME in public.users (Niko, Francesco…), non l'id: mettere nomi e id."""
     ammessi = {x.strip().lower() for x in os.environ.get("GUARDIAN_CODEX_PER", "menotti").split(",") if x.strip()}
     return str(r.get("utente", "")).strip().lower() in ammessi
 
