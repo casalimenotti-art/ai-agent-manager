@@ -508,3 +508,8 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 
 /* tendina aperta: lo sfondo resta sfondo (scuro e sfocato), si legge solo la tendina */
 .scrim { background: rgba(2,4,8,.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* telefono/tablet con tendina aperta: il fumetto di stato sparisce e l'ultima riga scorre sopra la barra chat */
+@media (max-width: 1279px) {
+  .shell.con-pannello .dock-state { display: none; }
+  .shell.con-pannello .drawer .body { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+}
