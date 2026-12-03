@@ -10,6 +10,7 @@ import type { AgentLog, User } from '../types';
 import { creaOrbite } from './orbite3d';
 import { postiPC } from '../logic/stazione';
 import { StazioneSpaziale } from './StazioneSpaziale';
+import { suona } from './suoni';
 
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
 
@@ -120,6 +121,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         let apertura = 0; let giro = 0; let tPrima = 0;
         const orbite3d = creaOrbite(THREE, root); // pianeti degli strumenti e navicelle degli agenti
         let orbite = scenaOrbite({ agents: [], logs: [], events: [] }); let orbiteCalcolate = -1e9;
+        let viviPrima: Set<Pianeta> | null = null; // per i suoni: un pianeta che nasce, uno che fa il lampo
         const fuoco = new THREE.Vector3(); const raggio = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let clicDa: { x: number; y: number } | null = null;
 
         const piccolo = innerWidth < 600;
@@ -629,6 +631,12 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           }
           if (now - orbiteCalcolate > 1000) { // la scena delle orbite si ricalcola una volta al secondo, non a ogni frame
             const d = datiRef.current; orbite = scenaOrbite({ agents: d.agenti, logs: d.logs, events: d.eventi, users: d.utenti, tasks: d.task }); orbiteCalcolate = now;
+            const vivi = new Set(orbite.pianeti.filter((p) => !p.morente).map((p) => p.id));
+            if (viviPrima) { // il primo calcolo non suona: i pianeti già vivi all'apertura non sono "nati" adesso
+              if ([...vivi].some((p) => !viviPrima!.has(p))) suona('pianeta');
+              else if ([...viviPrima].some((p) => !vivi.has(p))) suona('lampo');
+            }
+            viviPrima = vivi;
           }
           orbite3d.anima(now, t, ridotto, orbite.pianeti, orbite.navicelle);
           renderer?.render(scene, camera);

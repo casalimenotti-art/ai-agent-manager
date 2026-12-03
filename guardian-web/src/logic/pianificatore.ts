@@ -49,6 +49,10 @@ export function pianoDiRiserva(ordine: string): Piano {
   return { daCervello: false, parti: [{ titolo: ordine.slice(0, 200), categoria: classificaParte(ordine), prompt: ordine, dipende_da: [], risultato_atteso: '' }] };
 }
 
+/** Task creato e smistato da creaTaskDaPiano (le sue parti iniziano con "Categoria:"), non scelto a mano. */
+export const assegnatoAuto = (t: { descrizione?: string | null; assigned_agent_id?: string | null }) =>
+  !!t.assigned_agent_id && /^Categoria: \w+/.test(t.descrizione ?? '');
+
 /** Crea un task per ogni parte: specialista più scarico, dipendenze con gli id veri, carico sparso tra agenti. */
 export async function creaTaskDaPiano(piano: Piano, agenti: Agent[], dispositivi: Device[],
   crea: (t: NuovoTask) => Promise<{ id: number }>, ora?: number,

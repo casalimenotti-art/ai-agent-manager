@@ -3,6 +3,7 @@ import { BookOpen, ListTodo, Plus, ShieldCheck, Shuffle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { suggerisci } from '../../logic/assign';
 import { classificaParte, scegliAgente } from '../../logic/smistatore';
+import { assegnatoAuto } from '../../logic/pianificatore';
 import { fa } from '../../logic/status';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
@@ -126,7 +127,8 @@ export function TasksPanel({ filtro }: Pannello) {
     {lista.length === 0 ? <Vuoto icona={ListTodo}>Nessun task in questo filtro.</Vuoto> : (
       <div className="list">{lista.map((t) => (
         <button key={t.id} className="item" onClick={() => apri({ p: 'task', id: String(t.id) })}>
-          <div style={{ flex: 1 }}><div className="t">#{t.id} {t.titolo}</div><div className="s">{t.priorita} · {fa(t.updated_at)}</div></div><StatoTask s={t.stato} />
+          <div style={{ flex: 1 }}><div className="t">#{t.id} {t.titolo}</div><div className="s">{t.priorita} · {fa(t.updated_at)}</div></div>
+          {assegnatoAuto(t) && <span className="pill auto" title="Smistato dal pianificatore all'agente più adatto e scarico">assegnato automaticamente</span>}<StatoTask s={t.stato} />
         </button>))}</div>)}
   </>);
 }
@@ -146,6 +148,7 @@ export function TaskPanel({ id }: Pannello) {
   const appr = snap.approvals.filter((a) => a.task_id === t.id);
   return (<>
     <div className="row"><StatoTask s={t.stato} /><span className="pill">{t.priorita}</span>
+      {assegnatoAuto(t) && <span className="pill auto">assegnato automaticamente</span>}
       {!TASK_TERMINALI.includes(t.stato) && (user.id === t.responsabile || user.id === t.created_by) &&
         <button className="btn danger" type="button" onClick={() => {
           void esegui(() => source.fermaTask(t.id, user.id), 'Arresto richiesto');

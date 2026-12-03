@@ -548,3 +548,23 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 @media (min-width: 900px) { body:has(.dettagli-centro) .scheda-orbita { left: calc((100vw - min(36vw, 560px) - 16px) / 2); } }
 /* telefono con Dettagli aperti: le bolle e il fumetto di stato aspettano (tornano alla chiusura), niente sovrapposizioni sul foglio */
 @media (max-width: 599px) { body:has(.dettagli-centro) .convo, body:has(.dettagli-centro) .dock-state { display: none; } }
+
+/* desktop: le bolle restano nella colonna centrale, tra le etichette dei pianeti/PC */
+@media (min-width: 900px) { .convo { width: min(600px, 100%); margin-inline: auto; } }
+
+/* Spazio vivo 3/3: modalità notte (01:00–07:30), "segue l'azione", badge del pianificatore */
+.notte .atlas-sfondo { opacity: .55; transition: opacity 2s ease; }
+.notte-badge { gap: 6px; color: #F2F6FF; background: rgba(242,246,255,.06); border: 1px solid rgba(242,246,255,.22); }
+.notte-badge svg { width: 14px; height: 14px; }
+.segue { position: fixed; bottom: calc(118px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: var(--z-toast); max-width: min(92vw, 520px); }
+.segue-evidenza { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  font-size: 14px; color: #F2F6FF; background: rgba(8,12,20,.88); border: 1px solid rgba(159,232,245,.55); box-shadow: 0 0 22px rgba(159,232,245,.25);
+  touch-action: manipulation; transition: border-color .15s, box-shadow .15s; }
+.segue-evidenza span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.segue-evidenza.ko { border-color: rgba(255,180,168,.7); box-shadow: 0 0 22px rgba(255,180,168,.25); }
+.segue-evidenza:hover, .segue-evidenza:focus-visible { border-color: #F2F6FF; box-shadow: 0 0 28px rgba(242,246,255,.35); }
+.segue-evidenza:focus-visible { outline: 2px solid #F2F6FF; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .segue-evidenza { animation: segue-in .3s ease-out both; } }
+@keyframes segue-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .notte .atlas-sfondo { transition: none; } }
+.pill.auto { background: rgba(159,232,245,.12); color: #CDEFFF; }

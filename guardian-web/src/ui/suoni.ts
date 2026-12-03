@@ -2,13 +2,17 @@
 import { leggiPreferenze } from '../state';
 import { inSilenzio } from './voce';
 
-export type Suono = 'notifica' | 'critico' | 'ascolto' | 'fine';
+export type Suono = 'notifica' | 'critico' | 'ascolto' | 'fine' | 'completato' | 'pianeta' | 'lampo';
 // frequenze (Hz), durata di ogni nota (s), volume: brevi e bassi, per non disturbare
 const NOTE: Record<Suono, { f: number[]; d: number; v: number; onda: OscillatorType }> = {
   notifica: { f: [880, 1320], d: 0.07, v: 0.05, onda: 'sine' },
   critico: { f: [440, 330], d: 0.14, v: 0.07, onda: 'triangle' },
   ascolto: { f: [660, 990], d: 0.06, v: 0.04, onda: 'sine' },
   fine: { f: [990, 660], d: 0.06, v: 0.04, onda: 'sine' },
+  // scena (Spazio vivo): lavoro finito, un pianeta-strumento che nasce, il lampo di quando sparisce
+  completato: { f: [660, 880, 1320], d: 0.07, v: 0.04, onda: 'sine' },
+  pianeta: { f: [520], d: 0.12, v: 0.025, onda: 'sine' },
+  lampo: { f: [1760], d: 0.05, v: 0.02, onda: 'triangle' },
 };
 let ctx: AudioContext | null = null;
 const DEMO = import.meta.env.VITE_DEMO === '1';

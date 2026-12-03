@@ -1,9 +1,12 @@
 import { presenzaSquadra } from '../logic/orbite';
-import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
-  MicOff, Search, Send, ShieldCheck, Square, X, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Bell, Bot, Building2, CircleCheck, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
+  MicOff, Moon, Search, Send, ShieldCheck, Square, TriangleAlert, Volume2, X, type LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
-import { fa, statoAgente } from '../logic/status';
+import { AGENTI_AL_LAVORO, fa, statoAgente } from '../logic/status';
+import { daSeguire, faseGiorno, testoRiassunto } from '../logic/automazioni';
+import { report } from '../logic/report';
+import type { ActivityEvent } from '../types';
 import { leggiPreferenze, salvaPreferenze, useG, type Messaggio, type Pannello } from '../state';
 import { CommandCenter } from './CommandCenter';
 import { BarraConversazione, PulsanteConversazione, useConversazione } from './Conversazione';
@@ -63,7 +66,7 @@ function MenuTelefono() {
 }
 
 function Header() {
-  const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source, pensa } = useG();
+  const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source, pensa, toast } = useG();
   const nonLette = snap?.notifications.filter((n) => !n.read_at).length ?? 0;
   const salute = pingOk === false ? ['crit', 'Database non raggiungibile'] : pingOk ? ['ok', `Database ${Math.round(pingMs ?? 0)} ms`] : ['', 'Verifica…'];
   const aggiornamento = source.modo === 'demo' ? 'Dati locali' : diretta === 'live' ? 'Live' : `Polling 20 s${caricato ? ` · ${fa(new Date(caricato).toISOString())}` : ''}`;
@@ -83,11 +86,31 @@ function Header() {
         <span className="hide-sm">Cerca</span> <kbd className="hide-sm">Ctrl K</kbd></button>
       <button className="btn ghost icon rel" onClick={() => apri({ p: 'notifiche' })} aria-label={`Notifiche, ${nonLette} non lette`}>
         <Bell size={18} aria-hidden />{nonLette > 0 && <span className="badge">{nonLette}</span>}</button>
+      <Notte />
+      {snap && supportoParlato && <button type="button" className="btn ghost sm" onClick={() => { const t = testoRiassunto(snap); toast(t); parla(t); }}
+        aria-label="Riassunto vocale della situazione" title="Ascolta il riassunto della situazione"><Volume2 size={16} aria-hidden /><span className="hide-sm">Riassunto</span></button>}
       <Presenti />
       <span className="hide-sm dim" style={{ fontSize: 13 }}>{user.nome}</span>
       <button className="btn ghost icon hide-sm" onClick={esci} aria-label="Esci"><LogOut size={17} aria-hidden /></button>
     </header>
   );
+}
+
+/** Modalità notte (01:00–07:30): scena più scura e badge del bot notturno; la mattina un link a ciò che aspetta un sì. */
+function Notte() {
+  const { snap, apri } = useG();
+  const [fase, setFase] = useState(() => faseGiorno(new Date()));
+  useEffect(() => { const t = setInterval(() => setFase(faseGiorno(new Date())), 60_000); return () => clearInterval(t); }, []);
+  useEffect(() => { document.documentElement.classList.toggle('notte', fase === 'notte'); }, [fase]);
+  if (!snap) return null;
+  if (fase === 'notte') {
+    // shortcut: "bot al lavoro" = un agente al lavoro di notte; il log del bot è sul PC, non nel database
+    const lavora = snap.agents.some((a) => AGENTI_AL_LAVORO.includes(statoAgente(a)));
+    return <span className="pill notte-badge" role="status"><Moon size={14} aria-hidden />{lavora ? 'Bot notturno al lavoro' : 'Notte'}</span>;
+  }
+  const n = report(snap).approvazioni;
+  return fase === 'mattina' && n > 0
+    ? <button type="button" className="btn ghost sm notte-badge" onClick={() => apri({ p: 'approvazioni' })}><ShieldCheck size={15} aria-hidden />{n} da approvare</button> : null;
 }
 
 function Presenti() {
@@ -353,7 +376,7 @@ function Palette() {
 }
 
 function Annunci() {
-  const { snap, toast, apri } = useG();
+  const { snap, toast, apri, pannello } = useG();
   const visti = useRef<Set<number> | null>(null);
   const perOra = useRef<number[]>([]);
   useEffect(() => {
@@ -379,7 +402,31 @@ function Annunci() {
     else if (fasePrima.current !== 'spento' && conv.fase === 'spento') suona('fine');
     fasePrima.current = conv.fase;
   }, [conv.fase]);
-  return null;
+  // "Segue l'azione": lavoro finito, fallito o un errore restano in evidenza per qualche secondo (il PC spento lo avvisa Squadra)
+  const eventiVisti = useRef<Set<number> | null>(null);
+  const [evidenza, setEvidenza] = useState<ActivityEvent | null>(null);
+  useEffect(() => {
+    if (!snap) return;
+    if (eventiVisti.current === null) { eventiVisti.current = new Set(snap.events.map((e) => e.id)); return; }
+    const nuovi = daSeguire(eventiVisti.current, snap.events);
+    for (const e of snap.events) eventiVisti.current.add(e.id);
+    if (!nuovi.length) return;
+    setEvidenza(nuovi[0]); // gli eventi arrivano dal più recente
+    if (nuovi[0].event_type === 'task_completed') suona('completato'); // fallimenti ed errori suonano già con la loro notifica
+  }, [snap]);
+  useEffect(() => { if (!evidenza) return; const t = setTimeout(() => setEvidenza(null), 6000); return () => clearTimeout(t); }, [evidenza]);
+  // la regione live resta montata (così gli screen reader la annunciano); con un pannello aperto niente sopra la tendina
+  if (!evidenza || pannello) return <div className="segue" role="status" />;
+  const ok = evidenza.event_type === 'task_completed';
+  const task = snap?.tasks.find((t) => t.id === evidenza.task_id);
+  const testo = task ? `${ok ? 'Finito' : evidenza.event_type === 'task_failed' ? 'Fallito' : 'Errore'}: #${task.id} ${task.titolo}` : evidenza.message;
+  const Icona = ok ? CircleCheck : TriangleAlert;
+  return (
+    <div className="segue" role="status">
+      <button type="button" className={`segue-evidenza${ok ? '' : ' ko'}`} onClick={() => { if (task) apri({ p: 'task', id: String(task.id) }); setEvidenza(null); }}>
+        <Icona size={16} aria-hidden /><span>{testo}</span></button>
+    </div>
+  );
 }
 
 function Toasts() {

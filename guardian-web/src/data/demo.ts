@@ -39,7 +39,8 @@ function seme(): Snapshot & { logs: AgentLog[]; memory: Memory[] } {
     t({ id: 1, titolo: 'Sito demo Ottica Ungari', stato: 'running', priorita: 'alta', project_id: 1, assigned_agent_id: 'menotti-claude',
       next_step: 'Rifinire il footer e i contatti', expected_result: 'Bozza pronta per la visita', updated_at: min(4) }),
     t({ id: 2, titolo: 'Bozze contatto 30 clienti', stato: 'ready', priorita: 'urgente', project_id: 2, responsabile: 'amico1' }),
-    t({ id: 3, titolo: 'Invio preventivo a Bellini B&B', stato: 'needs_approval', project_id: 2, responsabile: 'amico1', assigned_agent_id: 'amico1-codex' }),
+    t({ id: 3, titolo: 'Invio preventivo a Bellini B&B', stato: 'needs_approval', project_id: 2, responsabile: 'amico1', assigned_agent_id: 'amico1-codex',
+      descrizione: 'Categoria: vendite\nPrepara il preventivo dal verbale della visita.' }), // creato dal pianificatore
     t({ id: 4, titolo: 'Pubblicazione siti demo', stato: 'planned', project_id: 1, depends_on: [1] }),
     t({ id: 5, titolo: 'Apertura partita IVA della SRL', stato: 'blocked', project_id: 3, responsabile: 'amico2', error: 'Manca la firma del notaio' }),
     t({ id: 6, titolo: 'Test dashboard su telefono', stato: 'completed', project_id: 1, updated_at: min(90) }),
@@ -91,6 +92,7 @@ function seme(): Snapshot & { logs: AgentLog[]; memory: Memory[] } {
       ev(4, 'checkpoint', 'Handoff salvato. Prossimo passo: Rifinire il footer e i contatti', 40, { task_id: 1, agent_id: 'menotti-claude' }),
       ev(5, 'task_updated', 'Task #5 running → blocked', 120, { task_id: 5, user_id: 'amico2', severity: 'warning' }),
       ev(6, 'agent_connected', 'Codex: unknown → idle', 25, { agent_id: 'amico1-codex', user_id: 'amico1' }),
+      ev(7, 'repo_push', 'Push del task #6 sul branch guardian/task-6', 0.2, { task_id: 6, agent_id: 'menotti-claude' }),
     ],
     approvals: [{ id: 1, task_id: 3, action: 'Invio preventivo a Bellini B&B', action_type: 'email', status: 'richiesta', requested_by: 'amico1',
       agent_id: 'amico1-codex', reason: 'Il cliente ha chiesto il preventivo in visita', impact: '1 email al cliente',
