@@ -20,7 +20,7 @@ export function squadre(d: { agents: Agent[]; devices: Device[]; tasks: Task[] }
       categoria, nome: NOMI_SQUADRA[categoria], attivi: miei.length, inCorso: miei.filter((x) => x.t.stato === 'running').length,
       specialisti: spec.map((a) => a.nome),
       // chi può prendere un lavoro di questa squadra adesso: gli specialisti pronti, altrimenti chiunque sia pronto (come lo smistatore)
-      pronti: (pronti.filter((a) => spec.includes(a)).length ? pronti.filter((a) => spec.includes(a)) : pronti).map((a) => (motoreDi(a) === 'ollama' ? `${a.nome} (IA locale)` : a.nome)),
+      pronti: (pronti.filter((a) => spec.includes(a)).length ? pronti.filter((a) => spec.includes(a)) : pronti).map((a) => (motoreDi(a) === 'ollama' && !/IA locale/i.test(a.nome) ? `${a.nome} (IA locale)` : a.nome)),
     };
   });
 }
