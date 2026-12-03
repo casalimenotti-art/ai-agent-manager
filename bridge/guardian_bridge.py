@@ -385,6 +385,12 @@ def cmd_run(client, args):
                 manda_telemetria(client)
                 if crea_workflow_dovuti(client):
                     print("[guardian] workflow: creati i task di oggi.")
+                try:  # 015: task di un PC spento rimessi in coda; un errore qui non ferma il resto del giro
+                    if n := int(client.call("bridge_recupera_orfani") or 0):
+                        print(f"[guardian] {n} task di PC spenti rimessi in coda o passati a un PC acceso.")
+                except (RuntimeError, AttributeError, urllib.error.URLError, OSError) as e:
+                    if "PGRST202" not in str(e) and not isinstance(e, AttributeError):
+                        print(f"[guardian] recupero task non riuscito: {e}", file=sys.stderr)
                 giro_agenti(client, agenti, stati)
                 if esecutore:
                     esecutore.giro()

@@ -206,6 +206,50 @@ def codex_permesso(r: dict) -> bool:
     return str(r.get("utente", "")).strip().lower() in ammessi
 
 
+def uso_pct(u) -> float:
+    """Utilizzo più alto tra 5 ore e settimana, dall'usage dell'agente nel database; senza misure 50 (come smistatore.ts)."""
+    p = [f.get("pct") for f in ((u or {}).get("five_hour"), (u or {}).get("seven_day")) if isinstance(f, dict)]
+    p = [x for x in p if isinstance(x, (int, float))]
+    return max(p) if p else 50
+
+
+def piano_di_riserva(testo: str) -> dict:
+    """Piano non riuscito: un solo task con l'ordine così com'è (mai bloccare un lavoro)."""
+    from bridge.esecutore import classifica
+    ordine = testo.rsplit("Ordine: ", 1)[-1].strip()
+    return {"parti": [{"titolo": ordine[:150], "categoria": classifica(ordine), "prompt": ordine, "dipende_da": []}]}
+
+
+def pianifica(client, motori: list) -> bool:
+    """Lavoro grande scritto dalla dashboard: lo divide il motore più libero di questo PC e il database crea le parti.
+    Così non serve il browser aperto e, se questo PC si spegne a metà, dopo 5 minuti lo riprende un altro (migrazione 015)."""
+    try:
+        p = client.call("bridge_prendi_da_pianificare")
+    except RuntimeError as e:
+        if "PGRST202" in str(e):
+            return False
+        raise
+    if not p:
+        return False
+    uso = p.get("uso") or {}
+    ordine = sorted(motori, key=lambda m: (m[0] == "ollama", uso_pct(uso.get(m[0]))))  # il più libero, l'IA locale per ultima
+    piano = None
+    for nome, chiedi, bin_ in ordine:
+        if nome == "codex" and not codex_permesso(p):
+            continue
+        try:
+            testo = SEGRETO.sub("[rimosso]", "".join(x for x in chiedi(p["testo"], bin_, leggero=True) if not x.startswith(STATO)))
+            dati = json.loads(testo[testo.index("{"):testo.rindex("}") + 1])
+            if isinstance(dati.get("parti"), list) and 1 <= len(dati["parti"]) <= 4:
+                piano = dati
+                break
+        except Exception as e:  # risposta non valida o motore giù: si prova il prossimo
+            print(f"Piano con {nome} non riuscito ({type(e).__name__}).", file=sys.stderr, flush=True)
+    client.call("bridge_salva_piano", task_id=p["id"], piano=piano or piano_di_riserva(p["testo"]))
+    print(f"Lavoro #{p['id']} diviso{'' if piano else ' (un solo task: piano non riuscito)'}.", flush=True)
+    return True
+
+
 def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: int = 0, modello: str | None = None,
           bin_codex: str | None = None) -> int:
     """Ciclo del cervello: Claude Code, con Codex come riserva. `giri` > 0 solo per i test."""
@@ -220,7 +264,7 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
         print("Né 'claude' né 'codex' trovati: installane uno o imposta GUARDIAN_CLAUDE_BIN / GUARDIAN_CODEX_BIN.", file=sys.stderr)
         return 2
     print(f"Cervello di Guardian attivo ({', '.join(m[0] for m in motori)}, in sola risposta). Ctrl+C per fermare.")
-    ultimo_battito, n, ultimo_ok = 0.0, 0, None
+    ultimo_battito, n, ultimo_ok, ultimo_piano = 0.0, 0, None, 0.0
     riscalda = bool(bin_claude) and not giri  # nei test niente processi lasciati accesi
     try:
         while True:
@@ -235,6 +279,9 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                     client.call("bridge_cervello_battito", modello=attuale)
                     ultimo_battito = time.monotonic()
                 r = client.call("bridge_prendi_richiesta")
+                if not r and time.monotonic() - ultimo_piano > 15:  # niente domande in coda: c'è un lavoro grande da dividere?
+                    ultimo_piano = time.monotonic()
+                    pianifica(client, pronti)
                 if r:
                     seq, errore, scritto = 0, None, False
                     for nome, chiedi, bin_ in pronti:

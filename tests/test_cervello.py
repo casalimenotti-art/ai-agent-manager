@@ -259,3 +259,39 @@ def test_not_logged_in_e_un_errore_non_una_risposta():
         assert False, "doveva alzare un errore"
     except RuntimeError as e:
         assert "motore non pronto" in str(e)
+
+
+class ClientPiano:
+    """Database finto per la pianificazione (migrazione 015): un lavoro grande in coda, poi il piano salvato."""
+    def __init__(self, uso):
+        self.lavoro = {"id": 5, "testo": "Dividi l'ordine...\nOrdine: fai il sito per Bar Sole", "utente": "menotti", "uso": uso}
+        self.salvato = None
+
+    def call(self, fn, **p):
+        if fn == "bridge_prendi_da_pianificare":
+            l, self.lavoro = self.lavoro, None
+            return l
+        assert fn == "bridge_salva_piano"
+        self.salvato = p
+
+
+def test_pianifica_usa_il_motore_piu_libero():
+    usati = []
+    def motore(nome, risposta):
+        def chiedi(testo, bin_, leggero=False):
+            usati.append(nome); assert leggero
+            yield risposta
+        return (nome, chiedi, "bin")
+    piano = '{"parti":[{"titolo":"Ricerca","categoria":"ricerca","prompt":"x","dipende_da":[]},{"titolo":"Sito","categoria":"design","prompt":"y","dipende_da":[0]}]}'
+    c = ClientPiano({"claude-code": {"five_hour": {"pct": 80}}, "codex": {"five_hour": {"pct": 10}}})
+    assert cervello.pianifica(c, [motore("claude-code", piano), motore("codex", "Ecco: " + piano)])
+    assert usati == ["codex"] and c.salvato["task_id"] == 5 and len(c.salvato["piano"]["parti"]) == 2
+    assert not cervello.pianifica(c, [])  # niente in coda
+
+
+def test_pianifica_senza_risposta_valida_crea_un_task_solo():
+    c = ClientPiano({})
+    def rotto(testo, bin_, leggero=False):
+        yield "non è json"
+    assert cervello.pianifica(c, [("claude-code", rotto, "bin")])
+    assert c.salvato["piano"]["parti"][0]["prompt"] == "fai il sito per Bar Sole"

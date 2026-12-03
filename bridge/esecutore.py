@@ -18,6 +18,7 @@ import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 import unicodedata
@@ -78,6 +79,9 @@ def giudizio(cmd: str) -> str:
 VIETATI = ("dangerously", "bypassPermissions", "danger-full-access")
 
 
+WIP_OGNI = 600  # secondi tra un salvataggio automatico e l'altro del lavoro in corso
+
+
 def classifica(testo: str) -> str:
     m = re.search(r"^\s*Categoria:\s*(\w+)", testo, re.M)  # le parti del pianificatore dichiarano la loro categoria
     if m and m.group(1).lower() in CATEGORIE:
@@ -91,16 +95,43 @@ def cartella_lavoro(task_id: int) -> Path:
     if repo and not c.exists():  # copia del progetto su un branch del task (git worktree), non una cartella vuota
         subprocess.run(["git", "-C", repo, "worktree", "prune"], capture_output=True)  # cartelle di task cancellate a mano
         subprocess.run(["git", "-C", repo, "fetch", "-q", "origin"], capture_output=True, timeout=120)
+        ramo = f"guardian/task-{int(task_id)}"
         base = os.environ.get("GUARDIAN_REPO_BASE", "origin/claude/gallant-sagan-fwncjr")
-        r = subprocess.run(["git", "-C", repo, "worktree", "add", "-q", "-B", f"guardian/task-{int(task_id)}", str(c), base],
+        r = subprocess.run(["git", "-C", repo, "worktree", "add", "-q", "-B", ramo, str(c), base],
                            capture_output=True, text=True)
         if r.returncode:
             raise OSError(f"git worktree: {r.stderr.strip()[:300]}")
+        # task ripreso da un PC spento: i file salvati da salva_wip tornano come modifiche, così la consegna li vede tutti
+        if subprocess.run(["git", "-C", str(c), "rev-parse", "--verify", "-q", f"origin/{ramo}-wip"], capture_output=True).returncode == 0:
+            subprocess.run(["git", "-C", str(c), "checkout", f"origin/{ramo}-wip", "--", "."], capture_output=True)
         return c
     c.mkdir(parents=True, exist_ok=True)
     if not (c / ".git").exists():
         subprocess.run(["git", "init", "-q"], cwd=c, capture_output=True)
     return c
+
+
+def salva_wip(cartella: Path, task_id: int) -> bool:
+    """Durante il lavoro: fotografia dei file sul branch guardian/task-N-wip. Non tocca la cartella né il branch dell'agente;
+    se il PC si spegne, chi riprende il task riparte da qui (vedi cartella_lavoro)."""
+    fd, indice = tempfile.mkstemp(prefix="guardian-wip-"); os.close(fd); os.unlink(indice)  # git vuole un indice nuovo, non un file vuoto
+    git = lambda *a: subprocess.run(["git", *a], cwd=cartella, capture_output=True, text=True, timeout=120,
+                                    env={**os.environ, "GIT_INDEX_FILE": indice})
+    try:
+        git("read-tree", "HEAD"); git("add", "-A")
+        albero = git("write-tree").stdout.strip()
+        ultimo = f"refs/guardian-wip/task-{int(task_id)}"  # ultimo salvataggio riuscito, solo locale
+        if not albero or albero in (git("rev-parse", "-q", "HEAD^{tree}").stdout.strip(), git("rev-parse", "-q", f"{ultimo}^{{tree}}").stdout.strip()):
+            return False  # niente di nuovo
+        sha = git("commit-tree", albero, "-p", "HEAD", "-m", f"Task #{int(task_id)}: lavoro in corso (salvataggio automatico)").stdout.strip()
+        if not sha or git("push", "-q", "-f", "origin", f"{sha}:refs/heads/guardian/task-{int(task_id)}-wip").returncode:
+            return False
+        git("update-ref", ultimo, sha)
+        return True
+    except subprocess.TimeoutExpired:
+        return False
+    finally:
+        Path(indice).unlink(missing_ok=True)
 
 
 def consegna(cartella: Path, t: dict) -> str:
@@ -115,6 +146,8 @@ def consegna(cartella: Path, t: dict) -> str:
     except subprocess.TimeoutExpired:
         return "Consegna interrotta: git non ha risposto in 2 minuti (rete?). Le modifiche restano nella cartella del task."
     ramo = git("branch", "--show-current").stdout.strip()
+    if p.returncode == 0:  # i salvataggi automatici non servono più
+        git("push", "-q", "origin", "--delete", f"{ramo}-wip")
     return f"Consegnato sul branch {ramo}" if p.returncode == 0 else f"Commit fatto su {ramo}, push non riuscito: {p.stderr.strip()[:200]}"
 
 
@@ -369,9 +402,20 @@ class Esecutore:
             if v2:
                 comandi = [c for c in self.client.call("bridge_prendi_comandi", **controllo) or [] if ammissibile(c)]
             t = {**t, "memoria": self.memoria(t)}
-            stato, rapporto, files, negati, cartella = esegui(
-                t, motore, binario, comandi, (lambda: aggiorna().get("stato")) if v2 else None,
-            )
+            fine = threading.Event()
+            if os.environ.get("GUARDIAN_REPO") and motore != "ollama":
+                def wip():  # salvataggio ogni 10 minuti finché il task gira
+                    while not fine.wait(WIP_OGNI):
+                        c = Path(os.environ.get("GUARDIAN_LAVORI", Path.home() / "guardian-lavori")) / f"task-{int(t['id'])}"
+                        if c.exists():
+                            salva_wip(c, t["id"])
+                threading.Thread(target=wip, daemon=True).start()
+            try:
+                stato, rapporto, files, negati, cartella = esegui(
+                    t, motore, binario, comandi, (lambda: aggiorna().get("stato")) if v2 else None,
+                )
+            finally:
+                fine.set()
             if negati:
                 if v2 and self.client.call("bridge_richiedi_comandi", **controllo, cartella=redigi(str(cartella), 500),
                                            richieste=[{"comando": c, "giudizio": giudizio(c)} for c in negati]):
