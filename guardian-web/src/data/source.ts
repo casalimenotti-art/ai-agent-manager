@@ -1,4 +1,5 @@
 import type { Cambio } from '../logic/live';
+import type { NuovoWorkflow, Workflow } from '../logic/workflow';
 import type { AgentLog, Approval, Costo, Scadenza, Vendita, Memory, Priorita, Snapshot, Task, TaskStato, User } from '../types';
 
 export type Diretta = 'live' | 'polling' | 'off';
@@ -56,6 +57,11 @@ export interface DataSource {
   revocaPc(id: number, nuovoHash: string, by: string, nome: string): Promise<void>;
   /** Domanda al cervello sul PC del titolare: restituisce le frasi della risposta mentre arrivano (le righe con STATO sono stati, non testo). */
   chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>, attesaMs?: number): AsyncIterable<string>;
+  /** Workflow ricorrenti (migrazione 014). Facoltativi: assenti = database senza la migrazione. */
+  listaWorkflow?(): Promise<Workflow[]>;
+  creaWorkflow?(w: NuovoWorkflow): Promise<void>;
+  impostaWorkflow?(id: number, attivo: boolean): Promise<void>;
+  eliminaWorkflow?(id: number): Promise<void>;
   /** Ultimo battito del cervello letto ora dal database (lo snapshot può essere vecchio). Facoltativo. */
   battitoCervello?(): Promise<string | null>;
   /** Motore che ha appena risposto (il bridge lo segna prima della risposta). Facoltativo. */

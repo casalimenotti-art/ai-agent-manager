@@ -57,7 +57,7 @@ function MenuTelefono() {
       <div className="menu-testa"><b>Menu</b><button type="button" className="btn ghost icon" onClick={chiudiMenu} aria-label="Chiudi menu"><X size={20} aria-hidden /></button></div>
       <ul>
         <li><button type="button" onClick={() => vai(() => { chiudi(); apriStanza(null); })}><Ico3D i={LayoutDashboard} /><span>Centro</span></button></li>
-        {NAV.map((n) => <li key={n.p}><button type="button" onClick={() => vai(() => apri({ p: n.p }))}><Ico3D i={n.icona} /><span>{n.nome}</span>
+        {NAV.map((n) => <li key={n.p}><button type="button" onClick={() => vai(() => { chiudi(); apri({ p: n.p }); })}><Ico3D i={n.icona} /><span>{n.nome}</span>
           {n.p === 'approvazioni' && daApprovare > 0 && <em className="menu-badge">{daApprovare} da approvare</em>}</button></li>)}
         <li><button type="button" className="esci" onClick={() => vai(esci)}><Ico3D i={LogOut} /><span>Esci</span></button></li>
       </ul>
@@ -139,10 +139,10 @@ function Rail() {
     <nav className="rail" aria-label="Navigazione">
       <button title="Centro" aria-label="Centro" onClick={() => { chiudi(); apriStanza(null); }} aria-current={!pannello && !stanza}><Ico3D i={LayoutDashboard} /><span>Centro</span></button>
       {NAV.map((n) => (
-        <button key={n.p} className={n.tab ? undefined : 'solo-pc'} title={n.nome} aria-label={n.p === 'approvazioni' && daApprovare ? `${n.nome}, ${daApprovare} da approvare` : n.nome} onClick={() => apri({ p: n.p })} aria-current={pannello?.p === n.p}><Ico3D i={n.icona} /><span>{n.nome}</span>
+        <button key={n.p} className={n.tab ? undefined : 'solo-pc'} title={n.nome} aria-label={n.p === 'approvazioni' && daApprovare ? `${n.nome}, ${daApprovare} da approvare` : n.nome} onClick={() => { chiudi(); apri({ p: n.p }); }} aria-current={pannello?.p === n.p}><Ico3D i={n.icona} /><span>{n.nome}</span>
           {n.p === 'approvazioni' && daApprovare > 0 && <span className="tab-badge solo-tel" aria-hidden>{daApprovare}</span>}</button>
       ))}
-      <button className="solo-tel" title="Altro" aria-label="Altro" onClick={() => apri({ p: 'altro' })} aria-current={pannello?.p === 'altro'}><Ico3D i={Ellipsis} /><span>Altro</span></button>
+      <button className="solo-tel" title="Altro" aria-label="Altro" onClick={() => { chiudi(); apri({ p: 'altro' }); }} aria-current={pannello?.p === 'altro'}><Ico3D i={Ellipsis} /><span>Altro</span></button>
     </nav>
   );
 }

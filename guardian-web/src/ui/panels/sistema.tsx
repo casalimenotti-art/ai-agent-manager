@@ -1,5 +1,5 @@
 // Pannelli di sistema: agenti, aziende, notifiche, attività, statistiche, workflow, PC, salute, impostazioni.
-import { Activity, Bell, Bot, Building2, Cpu, GitBranchPlus, Plus } from 'lucide-react';
+import { Activity, Bell, Bot, Building2, Cpu, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cervelloOnline, fa, statoAgente, statoDispositivo } from '../../logic/status';
 import { eventiImportanti } from '../../logic/rumore';
@@ -172,65 +172,7 @@ export function AttivitaPanel() {
   </>);
 }
 
-export function StatistichePanel() {
-  const { snap } = useG();
-  if (!snap) return <Scheletro />;
-  const aperti = snap.tasks.filter((t) => !TASK_TERMINALI.includes(t.stato));
-  const running = snap.tasks.filter((t) => t.stato === 'running').length;
-  const completati = snap.tasks.filter((t) => t.stato === 'completed').length;
-  const falliti = snap.tasks.filter((t) => t.stato === 'failed').length;
-  const attivi = snap.agents.filter((a) => ['working', 'waiting', 'needs_approval'].includes(statoAgente(a))).length;
-  const approvazioni = snap.approvals.filter((a) => a.status === 'richiesta').length;
-  const pcOnline = snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length;
-  const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-  const inizio = new Date(oggi); inizio.setDate(oggi.getDate() - 13);
-  const completatiGiornalieri = Array.from({ length: 14 }, (_, i) => {
-    const giorno = new Date(inizio); giorno.setDate(inizio.getDate() + i);
-    const fine = new Date(giorno); fine.setDate(giorno.getDate() + 1);
-    const n = snap.events.filter((e) => e.event_type === 'task_completed' && Date.parse(e.timestamp) >= giorno.getTime() && Date.parse(e.timestamp) < fine.getTime()).length;
-    return { giorno, n };
-  });
-  const massimo = Math.max(1, ...completatiGiornalieri.map((g) => g.n));
-  const formatoGiorno = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit' });
-  const inizioSettimanaScorsa = new Date(oggi); inizioSettimanaScorsa.setDate(oggi.getDate() - 13);
-  const inizioSettimanaCorrente = new Date(oggi); inizioSettimanaCorrente.setDate(oggi.getDate() - 6);
-  const haSettimanaScorsa = snap.events.some((e) => e.event_type === 'task_completed' && Date.parse(e.timestamp) >= inizioSettimanaScorsa.getTime() && Date.parse(e.timestamp) < inizioSettimanaCorrente.getTime());
-  const completatiSettimanaScorsa = completatiGiornalieri.slice(0, 7).reduce((n, g) => n + g.n, 0);
-  const completatiSettimanaCorrente = completatiGiornalieri.slice(7).reduce((n, g) => n + g.n, 0);
-  const righe: [string, number][] = [
-    ['Agenti attivi', attivi], ['Task aperti', aperti.length], ['In esecuzione', running], ['Completati', completati],
-    ['Falliti', falliti], ['Approvazioni in attesa', approvazioni], ['PC online', pcOnline],
-  ];
-  return <section className="stats-panel" aria-label="Statistiche Guardian">
-    <dl className="stats-summary">{righe.map(([nome, valore]) => <div key={nome}><dt>{nome}</dt><dd>{valore}</dd></div>)}</dl>
-    <section className="stats-chart" aria-labelledby="stats-completati-titolo">
-      <h3 id="stats-completati-titolo">Task completati · ultimi 14 giorni</h3>
-      {snap.events.length === 0 ? <p className="dim">Non disponibile: non ci sono eventi registrati.</p> : <svg viewBox="0 0 560 190" role="img" aria-label="Barre dei task completati al giorno negli ultimi 14 giorni">
-        <line x1="24" y1="150" x2="548" y2="150" stroke="rgba(242,246,255,.24)" />
-        {completatiGiornalieri.map(({ giorno, n }, i) => {
-          const x = 30 + i * 37; const altezza = n ? Math.max(2, n / massimo * 112) : 1;
-          return <g key={giorno.toISOString()}><rect x={x} y={150 - altezza} width="22" height={altezza} rx="3" fill="#F2F6FF" fillOpacity=".78" />
-            {i % 2 === 0 && <text x={x + 11} y="173" textAnchor="middle" fill="rgba(242,246,255,.72)" fontSize="12">{formatoGiorno.format(giorno)}</text>}</g>;
-        })}
-      </svg>}
-      {haSettimanaScorsa && <p className="stats-compare">Settimana scorsa: {completatiSettimanaScorsa} · ultimi 7 giorni: {completatiSettimanaCorrente}</p>}
-    </section>
-    <section className="stats-recent" aria-labelledby="stats-attivita-titolo">
-      <h3 id="stats-attivita-titolo">Attività recente</h3>
-      {snap.events.length === 0 ? <p>Nessuna attività registrata.</p> : <ul>{eventiImportanti(snap.events).slice(0, 8).map((evento) => <li key={evento.id}>
-        <span>{evento.message}</span><time>{fa(evento.timestamp)}</time>
-      </li>)}</ul>}
-    </section>
-    <p className="stats-footnote">I numeri arrivano dallo snapshot Guardian. Un dato assente viene indicato come non disponibile.</p>
-  </section>;
-}
-
-export function WorkflowPanel() {
-  return (<Vuoto icona={GitBranchPlus}>
-    <b>Workflow non disponibile.</b><br />In Guardian non c'è ancora un motore di workflow: non mostriamo flussi finti.
-    I lavori ricorrenti si gestiscono come task; un motore minimo (task ricorrenti con approvazione) è una fase futura da approvare.
-  </Vuoto>);
-}
+export { WorkflowPanel } from './workflow';
 
 export function DispositiviPanel() {
   const { snap } = useG();

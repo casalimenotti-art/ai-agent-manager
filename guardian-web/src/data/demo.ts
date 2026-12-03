@@ -1,6 +1,7 @@
 // DemoSource: dati di esempio IN MEMORIA, solo con VITE_DEMO=1 (sviluppo locale e test E2E).
 // Non scrive mai su Supabase. L'interfaccia mostra sempre il banner "Dati di esempio — solo locale".
 // Applica gli stessi vincoli del DB (titoli unici tra gli aperti, un running per agente, dipendenze, needs_approval).
+import type { NuovoWorkflow, Workflow } from '../logic/workflow';
 import type { Agent, AgentLog, Approval, Costo, Memory, Scadenza, Snapshot, Stanza, Task, User, Vendita } from '../types';
 import { TASK_TERMINALI } from '../types';
 import { eventiModificaTask } from './eventi';
@@ -229,6 +230,14 @@ export class DemoSource implements DataSource {
     this.cambiato();
   }
 
+  private workflows: Workflow[] = [];
+  async listaWorkflow() { return structuredClone(this.workflows); }
+  async creaWorkflow(w: NuovoWorkflow) {
+    this.workflows.unshift({ id: this.nid(this.workflows), user_id: this.loggato?.id ?? 'menotti', giorno_sett: null, ultimo_giorno: null, ...w, attivo: true, created_at: new Date().toISOString() });
+  }
+  async impostaWorkflow(id: number, attivo: boolean) { const w = this.workflows.find((x) => x.id === id); if (w) w.attivo = attivo; }
+  async eliminaWorkflow(id: number) { this.workflows = this.workflows.filter((x) => x.id !== id); }
+
   async segnaLetta(userId: string, id?: number) {
     for (const n of this.d.notifications) if (n.user_id === userId && (!id || n.id === id) && !n.read_at) n.read_at = new Date().toISOString();
     this.cambiato();
@@ -340,6 +349,14 @@ export class DemoSource implements DataSource {
 
   async *chiediCervello(_userId: string, testo: string, contesto: Record<string, unknown>): AsyncIterable<string> {
     if (!CERVELLO_FINTO) { yield 'Il cervello non è collegato.'; return; }
+    if (contesto.workflow) { // piano di workflow di prova, solo demo
+      yield JSON.stringify({ riassunto: '10 reel al giorno per Meta Ads (demo)', spiegazione: 'Ogni giorno un agente cerca 10 idee, un altro prepara le bozze dei reel. Niente viene pubblicato: tu controlli le bozze e decidi.',
+        frequenza: 'giorno', ora: 8, giorno_sett: null, parti: [
+          { titolo: 'Idee per i reel (demo)', categoria: 'idee', prompt: 'Scrivi 10 idee di reel. Fatto quando: elenco con gancio e testo.', dipende_da: [], risultato_atteso: 'idee.md' },
+          { titolo: 'Bozze dei reel (demo)', categoria: 'design', prompt: 'Per ogni idea prepara script e sequenza scene. Fatto quando: 10 bozze.', dipende_da: [0], risultato_atteso: 'bozze.md' }],
+        persone: [{ titolo: 'Pubblicare i reel su Meta Ads', tipo: 'pubblicazione', motivo: 'Serve il tuo account e la spesa pubblicitaria va decisa da te.' }] });
+      return;
+    }
     if (contesto.tipo === 'piano') { // piano di prova dichiarato, solo demo: per vedere lo smistamento in parti
       yield JSON.stringify({ parti: [
         { titolo: 'Ricerca sul cliente (demo)', categoria: 'ricerca', prompt: 'Raccogli dati pubblici sul cliente. Fatto quando: scheda con fonti.', dipende_da: [], risultato_atteso: 'scheda' },

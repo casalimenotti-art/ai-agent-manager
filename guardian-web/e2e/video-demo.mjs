@@ -114,9 +114,9 @@ await vai('[aria-label="Costi"]'); await pausa(1500);
 await p.keyboard.press('Escape'); await pausa(600);
 
 // --- statistiche e mappa
-await titolo('4. Statistiche e mappa', 'Solo numeri calcolati dai dati, con la fonte');
-await clic('.rail button:has-text("Statistiche")', 1500);
-await dici('Statistiche', 'Attività per giorno, carico per agente, tasso di completamento', 3600);
+await titolo('4. Attività e mappa', 'Solo numeri calcolati dai dati, con la fonte');
+await clic('.rail button:has-text("Attività")', 1500);
+await dici('Attività', 'Eventi reali di agenti e task, filtrabili', 3600);
 await p.locator('.drawer .body').evaluate((e) => e.scrollBy({ top: 500, behavior: 'smooth' })); await pausa(1800);
 await clic('.rail button:has-text("Mappa")', 1500);
 await dici('Mappa operativa', 'Persone → agenti → task → stanze. Pulsa ciò che si è appena mosso', 3800);

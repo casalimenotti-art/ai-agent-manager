@@ -27,7 +27,7 @@ Dettagli e sezioni si aprono sopra la scena in pannelli scuri traslucidi, leggib
 - Un lavoro sull'interfaccia è finito solo dopo la verifica sul sito vero (guardian-nexo.pages.dev) a 1512px e a 390px (iframe largo 390px nella pagina), con un pannello aperto.
 
 ## Email
-Finché non esiste un’integrazione, mostrare “Email non collegata” e uno stato vuoto esplicito per collegare Gmail. Non inventare messaggi né fingere invii. Tipizzare bozza, approvazione, invio, inviata ed errore; inviare richiede sempre approvazione.
+La sezione Email è stata tolta (03/12/2026): senza integrazione Gmail era solo un segnaposto. Quando esisterà, mostrare solo messaggi veri e inviare sempre con approvazione.
 
 ## Dati, accessibilità e prestazioni
 Numeri, macchine, stati e attività provengono dallo snapshot reale. Stelle e polvere sono decorative e dichiarate tali nel riepilogo accessibile; ogni informazione della scena è disponibile anche nei controlli DOM. Usare semantica, nomi accessibili, focus visibile, contrasto AA, target comodi, navigazione da tastiera e regioni live appropriate.

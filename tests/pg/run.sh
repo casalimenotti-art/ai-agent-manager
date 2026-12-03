@@ -32,3 +32,5 @@ for i in 1 2; do "${P[@]}" -d g -f "$REPO/supabase/migrations/008_vendite_ammini
 "${P[@]}" -d g -t -A -f "$QUI/check_008.sql"
 for i in 1 2; do "${P[@]}" -d g -f "$REPO/supabase/migrations/009_smistatore.sql" 2>&1 | sed -E "/NOTICE|already exists|does not exist/d"; done
 "${P[@]}" -d g -t -A -f "$QUI/check_009.sql"
+for i in 1 2; do "${P[@]}" -d g -f "$REPO/supabase/migrations/014_workflow.sql" 2>&1 | sed -E "/NOTICE|already exists|does not exist/d"; done
+"${P[@]}" -d g -t -A -f "$QUI/check_014.sql"

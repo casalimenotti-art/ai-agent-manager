@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AgentLog, Memory, Snapshot, Task, User } from '../types';
 import { eventiModificaTask } from './eventi';
 import type { Cambio } from '../logic/live';
+import type { NuovoWorkflow, Workflow } from '../logic/workflow';
 import { controllaFonte, controllaTesto, senzaDatiPersonali, STATO, type DataSource, type Diretta, type Presente, type Presenza, ErroreDati, messaggioVincolo, type ModificaTask, type NuovoTask } from './source';
 
 const COLONNE_DEVICES = 'id,user_id,nome,agent_name,model,stato,current_task_id,error,limit_reached,last_seen,last_checkpoint,created_at,telemetria';
@@ -257,6 +258,17 @@ export class SupabaseSource implements DataSource {
   async approvaMemoria(id: number) {
     await this.q(this.c.from('memory').update({ stato: 'attiva' }).eq('id', id).eq('stato', 'proposta'));
   }
+
+  async listaWorkflow(): Promise<Workflow[]> {
+    return this.q<Workflow[]>(this.c.from('workflows').select('*').order('created_at', { ascending: false }));
+  }
+
+  async creaWorkflow(w: NuovoWorkflow) {
+    await this.q(this.c.from('workflows').insert({ ...w, titolo: controllaTesto(w.titolo, 'titolo', 200), descrizione: controllaTesto(w.descrizione, 'descrizione', 900) }));
+  }
+
+  async impostaWorkflow(id: number, attivo: boolean) { await this.q(this.c.from('workflows').update({ attivo }).eq('id', id)); }
+  async eliminaWorkflow(id: number) { await this.q(this.c.from('workflows').delete().eq('id', id)); }
 
   async modelloCervello(): Promise<string | null> {
     const { data } = await this.c.from('guardian_cervello').select('modello').limit(1);

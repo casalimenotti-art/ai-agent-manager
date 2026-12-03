@@ -351,6 +351,18 @@ def manda_telemetria(client) -> None:
             raise
 
 
+def crea_workflow_dovuti(client) -> int:
+    """Workflow ricorrenti: il database crea i task del giorno (una volta sola anche con più PC). Senza migrazione 014 si salta."""
+    try:
+        return int(client.call("bridge_workflow_dovuti") or 0)
+    except AttributeError:  # archivio locale (--local) senza workflow
+        return 0
+    except RuntimeError as e:
+        if "PGRST202" not in str(e) and "bridge_workflow_dovuti" not in str(e):
+            raise
+        return 0
+
+
 def cmd_run(client, args):
     """Ciclo continuo: heartbeat del PC + stato/log degli agenti dai collector. Ctrl+C -> tutto offline."""
     agenti = agenti_configurati()
@@ -371,6 +383,8 @@ def cmd_run(client, args):
             try:
                 heartbeat_once(client, args)
                 manda_telemetria(client)
+                if crea_workflow_dovuti(client):
+                    print("[guardian] workflow: creati i task di oggi.")
                 giro_agenti(client, agenti, stati)
                 if esecutore:
                     esecutore.giro()

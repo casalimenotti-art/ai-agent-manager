@@ -92,7 +92,7 @@ export function CommandCenter() {
                 aria-label={r!.approvazioni ? `Da approvare: ${r!.approvazioni}. Apri la lista` : 'Da approvare: nessuno'}>
                 <div className="v"><Glitch valore={r!.approvazioni}>{r!.approvazioni}</Glitch></div>
                 <div className="l">Da approvare</div><div className="f">decide una persona</div></button>
-              <button className="kpi" onClick={() => apri({ p: 'statistiche' })}>
+              <button className="kpi" onClick={() => apri({ p: 'attivita' })}>
                 <div className="v"><Glitch valore={completatiOggi(snap)}>{completatiOggi(snap)}</Glitch></div><div className="l">Fatti oggi</div>
                 <div className="f">{errori24h(snap)} errori nelle ultime 24 h</div></button>
             </>) : Array.from({ length: 4 }, (_, i) => <div key={i} className="kpi"><Scheletro righe={2} /></div>)}

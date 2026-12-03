@@ -19,12 +19,12 @@ export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta |
       fonte: 'tabella agents, stato dal bridge (ultimi 180 s)', apri: { p: 'agenti' } };
   }
   if (ha(q, 'complet') && ha(q, 'oggi')) {
-    return { testo: `Oggi sono stati completati ${completatiOggi(s, ora)} task.`, fonte: 'eventi task_completed di oggi', apri: { p: 'statistiche' } };
+    return { testo: `Oggi sono stati completati ${completatiOggi(s, ora)} task.`, fonte: 'eventi task_completed di oggi', apri: { p: 'attivita' } };
   }
   if (ha(q, 'tasso', 'percentual')) {
     const t = tassoCompletamento(s, 7, ora);
     return { testo: t === null ? 'Nessun task chiuso negli ultimi 7 giorni: il tasso non è calcolabile.' :
-      `Tasso di completamento negli ultimi 7 giorni: ${Math.round(t * 100)}%.`, fonte: 'task chiusi negli ultimi 7 giorni', apri: { p: 'statistiche' } };
+      `Tasso di completamento negli ultimi 7 giorni: ${Math.round(t * 100)}%.`, fonte: 'task chiusi negli ultimi 7 giorni', apri: { p: 'attivita' } };
   }
   if (ha(q, 'blocc', 'fermi', 'fallit')) {
     const b = s.tasks.filter((t) => ['blocked', 'failed'].includes(t.stato));
@@ -61,7 +61,7 @@ export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta |
     const r = report(s, ora); const c = r.conteggi;
     return { testo: `Task aperti ${r.aperti} (in esecuzione ${c.running}, pronti ${c.ready}, bloccati ${c.blocked}, falliti ${c.failed}). ` +
       `Completati oggi ${completatiOggi(s, ora)}. Agenti al lavoro ${agentiAlLavoro(s, ora)}. Approvazioni in attesa ${r.approvazioni}.`,
-      fonte: 'tasks, agents, approvals, activity_events', apri: { p: 'statistiche' } };
+      fonte: 'tasks, agents, approvals, activity_events', apri: { p: 'attivita' } };
   }
   return null;
 }
