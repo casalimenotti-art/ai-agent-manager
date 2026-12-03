@@ -170,7 +170,7 @@ function Telemetria() {
 }
 
 function DrawerHost() {
-  const { pannello, traccia, chiudi, indietro } = useG();
+  const { pannello, traccia, chiudi, indietro, snap, errore } = useG();
   const ritorno = useRef<HTMLElement | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -205,7 +205,9 @@ function DrawerHost() {
         <button className="btn ghost icon" onClick={chiudi} aria-label="Chiudi pannello"><X size={18} aria-hidden /></button>
       </header>
       {traccia.length > 1 && <div className="crumbs">{traccia.map((t) => titoloPannello(t)).join(' › ')}</div>}
-      <div className="body"><Corpo {...pannello} key={`${pannello.p}-${pannello.id}-${pannello.filtro}`} /></div>
+      <div className="body">{!snap && errore // aperto da link diretto: senza dati il pannello mostrerebbe lo scheletro per sempre
+        ? <p className="err" role="alert">Dati non caricati. {errore} Riprovo da solo ogni 20 secondi.</p>
+        : <Corpo {...pannello} key={`${pannello.p}-${pannello.id}-${pannello.filtro}`} />}</div>
     </div>
   </>);
 }
