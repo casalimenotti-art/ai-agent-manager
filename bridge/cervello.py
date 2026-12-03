@@ -88,7 +88,18 @@ def frasi(pezzi: Iterable[str]) -> Iterator[str]:
 def _avvia(cmd: list[str]) -> subprocess.Popen:
     cartella = Path(os.environ.get("GUARDIAN_HOME", Path.home() / ".guardian")) / "cervello"
     cartella.mkdir(parents=True, exist_ok=True)
-    return subprocess.Popen(cmd, cwd=cartella, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+    return subprocess.Popen(cmd, cwd=cartella, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+                            env=ambiente_pulito())
+
+
+def ambiente_pulito(env: dict | None = None) -> dict:
+    """Senza le variabili di una sessione Claude Code: se il bridge parte da lì, il Claude figlio risponde "Not logged in"."""
+    env = dict(os.environ if env is None else env)
+    return {k: v for k, v in env.items() if k not in ("CLAUDECODE", "CLAUDE_PID") and not k.startswith("CLAUDE_CODE_")}
+
+
+# risposte che sono in realtà errori del motore: si passa all'altro motore invece di mostrarle come risposta
+ERRORI_MOTORE = ("not logged in", "invalid api key", "please run /login")
 
 
 def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subprocess.Popen | None = None) -> Iterator[str]:
@@ -103,6 +114,8 @@ def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subproces
     visto = False
     try:
         for riga in estrai(proc.stdout):  # type: ignore[arg-type]
+            if not visto and riga.strip().lower().startswith(ERRORI_MOTORE):
+                raise RuntimeError(f"motore non pronto: {riga.strip()[:60]}")
             visto = visto or bool(riga.strip())
             yield riga
     finally:

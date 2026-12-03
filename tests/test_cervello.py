@@ -242,3 +242,20 @@ def test_claude_gia_pronto_risponde_e_non_si_riusa(tmp_path, monkeypatch):
         assert "--input-format" in args and json.loads(args[-1])["message"]["content"] == "Domanda?"
     finally:
         cervello.spegni_caldi()
+
+
+def test_ambiente_pulito_toglie_le_variabili_della_sessione_claude():
+    from bridge.cervello import ambiente_pulito
+    env = ambiente_pulito({"PATH": "x", "CLAUDECODE": "1", "CLAUDE_PID": "9", "CLAUDE_CODE_SESSION_ID": "s", "ANTHROPIC_X": "y"})
+    assert env == {"PATH": "x", "ANTHROPIC_X": "y"}
+
+
+def test_not_logged_in_e_un_errore_non_una_risposta():
+    import sys
+    from bridge.cervello import _esegui
+    cmd = [sys.executable, "-c", "print('Not logged in · Please run /login')"]
+    try:
+        list(_esegui(cmd, "", lambda out: (r for r in out), 10))
+        assert False, "doveva alzare un errore"
+    except RuntimeError as e:
+        assert "motore non pronto" in str(e)
