@@ -172,3 +172,14 @@ def test_ferma_il_processo_se_il_task_viene_annullato(tmp_path, monkeypatch):
     )
     assert stato == "cancelled" and "interrotta" in rapporto
     assert time.monotonic() - inizio < 15
+
+
+def test_consegna_riuscita_scrive_evento_repo_push(monkeypatch):
+    monkeypatch.setattr(esecutore, "esegui", lambda *a, **k: ("completed", "[claude-code opus] fatto\nConsegnato sul branch guardian/task-5", ["a.txt"], [], None))
+    monkeypatch.setattr(esecutore.Esecutore, "memoria", lambda self, t: "")
+    cl = Client([{"id": 5, "titolo": "x", "stato": "ready", "assigned_agent_id": "menotti-claude"}])
+    e = esecutore.Esecutore(cl, [("menotti-claude", "Claude", Coll("claude-code"))])
+    e.motori["menotti-claude"] = ("claude-code", "claude")
+    e.giro(); e.in_corso["menotti-claude"].join(30)
+    ev = [kw for n, kw in cl.chiamate if n == "bridge_event"]
+    assert ev and ev[0]["event_type"] == "repo_push" and ev[0]["task_id"] == 5 and "guardian/task-5" in ev[0]["message"]

@@ -389,6 +389,12 @@ class Esecutore:
                     return
             else:
                 self.client.call("bridge_task_update", task_id=t["id"], stato=stato, files=files, next_step=prossimo)
+            if stato == "completed" and (ramo := re.search(r"^Consegnato sul branch (\S+)", rapporto, re.M)):
+                try:  # per il pianeta GitHub della dashboard; se non riesce il lavoro è comunque consegnato
+                    self.client.call("bridge_event", event_type="repo_push", message=f"Push del task #{t['id']} sul branch {ramo[1]}",
+                                     task_id=t["id"], files=files, external_key=None)
+                except Exception as e:
+                    print(f"[guardian] evento repo_push non scritto: {e}")
             if stato == "completed":
                 for figlio in sblocca(t.get("next_step")):  # la parte successiva parte, con questo rapporto come contesto
                     prima = self.client.call("bridge_task_update", task_id=figlio) or {}  # sola lettura: tiene il suo Sblocca

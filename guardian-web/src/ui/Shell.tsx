@@ -106,11 +106,13 @@ function Notte() {
   if (fase === 'notte') {
     // shortcut: "bot al lavoro" = un agente al lavoro di notte; il log del bot è sul PC, non nel database
     const lavora = snap.agents.some((a) => AGENTI_AL_LAVORO.includes(statoAgente(a)));
-    return <span className="pill notte-badge" role="status"><Moon size={14} aria-hidden />{lavora ? 'Bot notturno al lavoro' : 'Notte'}</span>;
+    const t = lavora ? 'Bot notturno al lavoro' : 'Notte';
+    return <span className="pill notte-badge" role="status" aria-label={t} title={t}><Moon size={14} aria-hidden /><span className="hide-sm" aria-hidden>{t}</span></span>;
   }
   const n = report(snap).approvazioni;
   return fase === 'mattina' && n > 0
-    ? <button type="button" className="btn ghost sm notte-badge" onClick={() => apri({ p: 'approvazioni' })}><ShieldCheck size={15} aria-hidden />{n} da approvare</button> : null;
+    ? <button type="button" className="btn ghost sm notte-badge" onClick={() => apri({ p: 'approvazioni' })} aria-label={`${n} da approvare`}>
+      <ShieldCheck size={15} aria-hidden /><span className="hide-sm">{n} da approvare</span></button> : null;
 }
 
 function Presenti() {
