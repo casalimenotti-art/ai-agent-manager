@@ -11,7 +11,7 @@ import pytest
 from bridge import install_hooks
 from bridge.collectors.base import CodaJsonl, redigi
 from bridge.collectors.claude_code import ClaudeCodeCollector, leggi_usage, stato_da_eventi
-from bridge.collectors.codex import CodexCollector
+from bridge.collectors.codex import CodexCollector, leggi_usage_codex
 from guardian.core.models import ValidazioneError, stato_agente
 from guardian.core.store import seed_users_da_registro
 from guardian.core.store_sqlite import SqliteStore
@@ -80,6 +80,22 @@ def test_collector_codex(tmp_path):
     scrivi(ev, [{"ts": time.time(), "type": "agent-turn-complete", "prompt": "prepara bozze"}])
     r = c.leggi()
     assert r.stato == "idle" and "prepara bozze" in r.logs[0]["message"]
+
+
+def test_usage_codex_quote_e_sessione_senza_testo(tmp_path):
+    sessione = tmp_path / "2026" / "12" / "03" / "rollout-esempio.jsonl"
+    sessione.parent.mkdir(parents=True)
+    limite = {"limit_id": "codex", "plan_type": "plus", "primary": {"used_percent": 37.5, "window_minutes": 300}}
+    evento = lambda info, rate_limits: {
+        "type": "event_msg", "timestamp": "2026-12-03T08:30:00Z",
+        "payload": {"type": "token_count", "info": info, "rate_limits": rate_limits, "text": "contenuto privato"},
+    }
+    scrivi(sessione, [evento(None, limite), evento({"total_token_usage": {"total_tokens": 1223}}, None)])
+    dati = leggi_usage_codex(tmp_path)
+    assert dati["tokens_sessione"] == 1223 and dati["five_hour"] == {"pct": 37.5, "window_minutes": 300}
+    assert dati["plan_type"] == "plus" and dati["quote_al"] == dati["tokens_al"]
+    assert "contenuto privato" not in json.dumps(dati)
+
 
 
 def test_hook_scripts_scrivono_eventi(tmp_path):

@@ -39,4 +39,21 @@ describe('squadra', () => {
     expect(risorse(null)).toEqual({});
     expect(risorse({ cpu_pct: 5 })).toEqual({ cpuPct: 5 });
   });
+
+  it('mostra le quote e i token sul PC del Codex corrispondente e nasconde le misure offline', () => {
+    const telemetria = { ram_tot_mb: 8192, ram_usata_mb: 4096, al: fa(15) };
+    const altri = [
+      { ...agente, usage: { tokens_sessione: 13_009, five_hour: { pct: 34, resets_at: ORA / 1000 + 300 } } },
+      { ...agente, id: 'amico2-codex', user_id: 'amico2', device_id: 3, usage: {
+        tokens_sessione: 289, seven_day: { pct: 98, resets_at: ORA / 1000 - 1 },
+      } },
+    ];
+    const d = { devices: [{ ...pc(2, 'amico1', 18), telemetria }, { ...pc(3, 'amico2', 18), telemetria }], agents: altri, tasks, users };
+    const [niko, francesco] = squadra(d, ORA);
+    expect(niko.risorse.ramPct).toBe(50);
+    expect(niko.codex).toMatchObject({ breve: { pct: 34, minuti: 300 }, tokens: 13_009 });
+    expect(francesco.codex).toMatchObject({ lunga: undefined, tokens: 289 });
+    d.devices[1].last_seen = fa(125);
+    expect(squadra(d, ORA)[1]).toMatchObject({ codex: undefined, risorse: {} });
+  });
 });

@@ -8,6 +8,12 @@ import { Scheletro, Sezione, Vuoto } from './kit';
 const ETICHETTA: Record<StatoPc, [string, string]> = {
   al_lavoro: ['accent', 'Al lavoro'], libero: ['ok', 'Libero'], limite: ['warn', 'Limite raggiunto'], errore: ['crit', 'Errore'], offline: ['', 'Offline'],
 };
+const NUMERI = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+function durata(minuti: number) {
+  if (minuti % 1440 === 0) return `${minuti / 1440} g`;
+  if (minuti % 60 === 0) return `${minuti / 60} h`;
+  return `${minuti} min`;
+}
 
 export function SquadraAdesso() {
   const { snap, apri, toast, presenti } = useG();
@@ -36,10 +42,19 @@ export function SquadraAdesso() {
                 <span className="squadra-cosa">{r.task ?? (r.stato === 'offline' ? `ultimo segnale ${r.ultimo}` : 'pronto a ricevere lavoro')}</span>
                 <span className={`pill ${c}`}>{testo}</span>
                 <span className="dim squadra-quando">{r.ultimo}</span>
-                {(r.risorse.ram || r.risorse.cpuPct !== undefined) && <span className="squadra-risorse">
-                  {r.risorse.ram && <span><span className="meter" aria-hidden><span className={r.risorse.ramPct! >= 90 ? 'hi' : ''} style={{ width: `${Math.min(100, r.risorse.ramPct!)}%` }} /></span>RAM {r.risorse.ram} ({r.risorse.ramPct}%)</span>}
+                {r.stato !== 'offline' && <span className="squadra-risorse">
+                  {r.risorse.ram && r.risorse.ramPct !== undefined
+                    ? <span><span className="meter" aria-hidden><span className={r.risorse.ramPct >= 90 ? 'hi' : ''} style={{ width: `${r.risorse.ramPct}%` }} /></span>RAM {r.risorse.ram} ({r.risorse.ramPct}%)</span>
+                    : <span>RAM in attesa di dati</span>}
                   {r.risorse.cpuPct !== undefined && <span><span className="meter" aria-hidden><span className={r.risorse.cpuPct >= 90 ? 'hi' : ''} style={{ width: `${Math.min(100, r.risorse.cpuPct)}%` }} /></span>CPU {r.risorse.cpuPct}%</span>}
                   {r.risorse.ollama && <span className="squadra-ollama">{r.risorse.ollama}</span>}
+                  {r.codex && <span className="squadra-codex">
+                    <b>Codex</b>
+                    {[r.codex.breve, r.codex.lunga].filter((quota) => quota !== undefined)
+                      .map((quota, i) => <span key={i}>Quota {durata(quota.minuti)} {NUMERI.format(quota.pct)}% usata</span>)}
+                    {!r.codex.breve && !r.codex.lunga && <span>Quote in attesa di dati</span>}
+                    {r.codex.tokens !== undefined && <span>{NUMERI.format(r.codex.tokens)} token ultima sessione</span>}
+                  </span>}
                 </span>}
               </li>);
           })}

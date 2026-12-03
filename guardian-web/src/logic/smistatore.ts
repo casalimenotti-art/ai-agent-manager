@@ -1,5 +1,6 @@
-import type { Agent, Device, FinestraUtilizzo } from '../types';
+import type { Agent, Device } from '../types';
 import { statoAgente, statoDispositivo } from './status';
+import { quoteCorrenti, ramPercentuale, telemetriaCorrente } from './telemetria';
 
 /** Categoria di una parte di lavoro: decide lo specialista e la potenza del modello. */
 export const CATEGORIE = ['codice', 'sicurezza', 'revisione', 'design', 'ricerca', 'idee', 'clienti', 'vendite', 'semplice'] as const;
@@ -45,19 +46,10 @@ const MODELLI: Record<Motore, Record<'leggero' | 'medio' | 'forte', [string, str
 };
 export const modelloPer = (motore: Motore, categoria: Categoria) => MODELLI[motore][POTENZA[categoria]];
 
-/** Una quota oltre l'ora di reset non descrive più il consumo corrente. */
-export function quotaAttiva(finestra: FinestraUtilizzo | undefined, ora = Date.now()): number | undefined {
-  if (!finestra || !Number.isFinite(finestra.pct)) return undefined;
-  const reset = finestra.resets_at;
-  const scadenza = typeof reset === 'number' ? (reset < 1e12 ? reset * 1000 : reset)
-    : typeof reset === 'string' ? Date.parse(reset) : NaN;
-  if (Number.isFinite(scadenza) && scadenza <= ora) return undefined;
-  return finestra.pct;
-}
-
 /** Percentuale massima tra le finestre correnti. Senza misure, stima prudenziale a 50. */
 export function utilizzo(a: Agent, ora = Date.now()): number {
-  const p = [quotaAttiva(a.usage?.five_hour, ora), quotaAttiva(a.usage?.seven_day, ora)]
+  const { breve, lunga } = quoteCorrenti(a.usage, ora);
+  const p = [breve, lunga]
     .filter((x): x is number => x !== undefined);
   return p.length ? Math.max(...p) : 50;
 }
@@ -71,7 +63,9 @@ export function motoreDi(a: Agent): Motore | null {
 export function agentiPronti(agenti: Agent[], dispositivi: Device[], ora = Date.now()): Agent[] {
   return agenti.filter((a) => {
     const pc = dispositivi.find((d) => d.id === a.device_id);
-    const limiti = (quotaAttiva(a.usage?.five_hour, ora) ?? 0) < 95 && (quotaAttiva(a.usage?.seven_day, ora) ?? 0) < 98;
+    const { breve, lunga } = quoteCorrenti(a.usage, ora);
+    const ram = ramPercentuale(telemetriaCorrente(pc?.telemetria, ora));
+    const limiti = (breve ?? 0) < 95 && (lunga ?? 0) < 98 && (ram ?? 0) < 95;
     return a.disponibile && motoreDi(a) && pc && ['online', 'occupato'].includes(statoDispositivo(pc, ora))
       && !['offline', 'error'].includes(statoAgente(a, ora)) && limiti;
   });
@@ -89,7 +83,9 @@ export function scegliAgente(categoria: Categoria, agenti: Agent[], dispositivi:
   // l'IA locale fa i lavori leggeri; gli altri solo se nessun motore forte è pronto
   const base = categoria === 'semplice' || !forti.length ? regolari : forti;
   const candidati = base.length || categoria !== 'semplice' ? base : pronti;
-  const peso = (a: Agent) => utilizzo(a, ora) + (carico[a.id] ?? 0) * 10; // ogni parte già data nello stesso ordine pesa 10 punti
+  const ramPerAgente = (a: Agent) => ramPercentuale(telemetriaCorrente(dispositivi.find((pc) => pc.id === a.device_id)?.telemetria, ora));
+  // La quota pesa di più. Una RAM sconosciuta usa il valore neutro solo per ordinare.
+  const peso = (a: Agent) => utilizzo(a, ora) + (ramPerAgente(a) ?? 50) * 0.25 + (carico[a.id] ?? 0) * 10;
   const ordina = (l: Agent[]) => [...l].sort((x, y) => peso(x) - peso(y));
   const specialisti = candidati.filter((a) => AFFINITA[motoreDi(a)!].includes(categoria));
   const migliore = ordina(specialisti)[0] ?? ordina(candidati)[0];
@@ -98,10 +94,13 @@ export function scegliAgente(categoria: Categoria, agenti: Agent[], dispositivi:
   const specialista = specialisti.includes(migliore);
   const [modello, effort] = modelloPer(motore, categoria);
   const pct = utilizzo(migliore, ora);
+  const { breve, lunga } = quoteCorrenti(migliore.usage, ora);
+  const ram = ramPerAgente(migliore);
   const motivo = motore === 'ollama' ? (categoria === 'semplice' ? "è l'IA locale gratuita per i lavori leggeri" : 'IA locale: nessun motore forte disponibile')
     : gratuito(migliore) ? 'è la riserva gratuita per lavori semplici'
     : specialista ? 'è lo specialista più scarico per ' + categoria
     : 'sostituisce gli specialisti di ' + categoria + ', nessuno disponibile';
   return { agent_id: migliore.id, motore, modello, effort, utilizzo: pct, specialista,
-    motivo: [migliore.nome + ' (' + pct + '%)', motivo, modello + ' · effort ' + effort].join(' ') };
+    motivo: [migliore.nome, motivo, breve === undefined && lunga === undefined ? 'quota non rilevata' : `quota usata ${pct}%`,
+      ram === undefined ? 'RAM non rilevata' : `RAM usata ${Math.round(ram)}%`, modello + ' · effort ' + effort].join(' · ') };
 }

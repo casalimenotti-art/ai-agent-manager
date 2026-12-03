@@ -44,6 +44,16 @@ describe('smistatore', () => {
     expect(scegliAgente('ricerca', agenti, [pc(1), pc(2)], ORA, { codex1: 1 })!.agent_id).toBe('codex2');
   });
 
+  it('preferisce RAM più libera a quote simili e scarta un PC saturo solo con una misura corrente', () => {
+    const agenti = [ag('niko', 'codex', 1, 21, 21), ag('francesco', 'codex', 2, 20, 20)];
+    const ram = (id: number, usata: number, sec: number) => ({
+      ...pc(id), telemetria: { ram_tot_mb: 1000, ram_usata_mb: usata, al: fa(sec) },
+    });
+    expect(scegliAgente('ricerca', agenti, [ram(1, 400, 10), ram(2, 800, 10)], ORA)?.agent_id).toBe('niko');
+    expect(scegliAgente('ricerca', agenti, [ram(1, 960, 10), ram(2, 800, 10)], ORA)?.agent_id).toBe('francesco');
+    expect(scegliAgente('ricerca', agenti, [ram(1, 960, 150), ram(2, 800, 10)], ORA)?.agent_id).toBe('niko');
+  });
+
   it('riserva Codex gratuito ai compiti semplici se gli altri sono indisponibili', () => {
     const free = ag('free', 'codex', 1, undefined, undefined, { usage: { plan_type: 'free', seven_day: { pct: 12, window_minutes: 43200 } } });
     const plus = ag('plus', 'codex', 2, 60, 30);

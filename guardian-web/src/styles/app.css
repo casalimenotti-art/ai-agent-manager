@@ -425,6 +425,8 @@ section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
 .squadra-risorse { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .squadra-risorse > span { display: inline-flex; align-items: center; gap: 6px; }
 .squadra-risorse .meter { width: 64px; }
+.squadra-risorse .squadra-codex { flex-wrap: wrap; column-gap: var(--s-2); }
+.squadra-codex b { color: var(--text-1); }
 .squadra-ollama { color: var(--violet); }
 .pill.ia-locale { margin-left: 6px; color: var(--violet); border-color: var(--violet); }
 

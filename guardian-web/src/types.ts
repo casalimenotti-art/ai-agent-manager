@@ -22,7 +22,10 @@ export interface Device {
   telemetria?: { ram_tot_mb?: number; ram_usata_mb?: number; cpu_pct?: number; ollama_mb?: number; al?: string } | null;
 }
 export interface FinestraUtilizzo { pct: number; resets_at?: unknown; window_minutes?: number }
-export interface Usage { five_hour?: FinestraUtilizzo; seven_day?: FinestraUtilizzo; plan_type?: string }
+export interface Usage {
+  five_hour?: FinestraUtilizzo; seven_day?: FinestraUtilizzo; plan_type?: string;
+  tokens_sessione?: number; tokens_al?: number; quote_al?: number;
+}
 export interface Agent {
   id: string; user_id: string; device_id?: number | null; nome: string; tipo: string; capabilities: string[];
   stato: AgentStato; current_task_id?: number | null; last_heartbeat?: string | null; last_activity?: string | null;

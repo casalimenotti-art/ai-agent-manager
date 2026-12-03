@@ -6,7 +6,7 @@ import { agentiAlLavoro, completatiOggi, errori24h } from '../logic/metrics';
 import { report } from '../logic/report';
 import { eventiImportanti } from '../logic/rumore';
 import { fa, statoAgente, statoDispositivo } from '../logic/status';
-import { quotaAttiva } from '../logic/smistatore';
+import { quoteCorrenti } from '../logic/telemetria';
 import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
 import { GuardianCore } from './GuardianCore';
@@ -29,10 +29,13 @@ export function taskImportanti(tasks: Task[], n = 7) {
 /** Utilizzo Claude/Codex per PC (finestra 5 ore e settimana): solo valori letti dal bridge, scritti piccoli. */
 function UsoPc() {
   const { snap } = useG();
-  const righe = (snap?.agents ?? []).filter((a) => a.usage && (a.usage.five_hour || a.usage.seven_day)).map((a) => {
-    const pc = snap!.devices.find((d) => d.id === a.device_id)?.nome ?? a.id;
-    const f = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
-    return { id: a.id, testo: `${pc} · ${a.nome}: 5 h ${f(quotaAttiva(a.usage!.five_hour))}, settimana ${f(quotaAttiva(a.usage!.seven_day))}` };
+  const ora = Date.now();
+  const righe = (snap?.agents ?? []).flatMap((a) => {
+    const pc = snap?.devices.find((d) => d.id === a.device_id);
+    if (!pc || statoDispositivo(pc, ora) === 'offline') return [];
+    const { breve, lunga } = quoteCorrenti(a.usage, ora);
+    const quote = [breve, lunga].filter((q) => q !== undefined);
+    return quote.length ? [{ id: a.id, testo: `${pc.nome} · ${a.nome} · quota usata ${Math.round(Math.max(...quote))}%` }] : [];
   });
   if (!righe.length) return null;
   return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC">{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
