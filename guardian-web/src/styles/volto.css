@@ -428,14 +428,14 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .cc .hero h1 { top: 78px; }
 .cc .hero .stato { top: 98px; }
 .hero-comandi { top: calc(var(--header-h) + 100px); }
-/* sotto il chip "PC n/4", allineato a destra: lontano da pulsanti e stato anche con più righe */
-.uso-pc { position: fixed; z-index: 4; top: calc(var(--header-h) + 52px); right: 16px; margin: 0; padding: 0; list-style: none; text-align: right;
+/* in basso a destra, righe corte: lontano da pianeti, pulsanti e barra chat anche con più PC */
+.uso-pc { position: fixed; z-index: 4; bottom: 16px; right: 16px; margin: 0; padding: 0; list-style: none; text-align: right;
   font-size: 12px; line-height: 1.5; color: rgba(242,246,255,.7); pointer-events: none; }
+@media (max-width: 1279px) { .uso-pc { display: none; } } /* shortcut: sotto 1280px la barra chat arriva fin lì; il dato resta nel pannello Sistema */
 @media (max-width: 1023px) {
   .stellar-kpis { inset: 46px 8px auto; }
   .cc .hero h1 { display: none; }
   .cc .hero .stato { top: 118px; }
-  .uso-pc { display: none; } /* shortcut: sotto 1024px non c'è spazio libero; il dato resta nel pannello Sistema */
   .hero-comandi { top: calc(var(--header-h) + 150px); }
 }
 @media (max-width: 599px) {

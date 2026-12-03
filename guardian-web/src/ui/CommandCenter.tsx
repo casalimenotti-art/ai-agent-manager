@@ -31,10 +31,10 @@ function UsoPc() {
   const righe = (snap?.agents ?? []).filter((a) => a.usage && (a.usage.five_hour || a.usage.seven_day)).map((a) => {
     const pc = snap!.devices.find((d) => d.id === a.device_id)?.nome ?? a.id;
     const f = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
-    return { id: a.id, testo: `${pc} · ${a.nome}: 5 h ${f(quotaAttiva(a.usage!.five_hour))}, settimana ${f(quotaAttiva(a.usage!.seven_day))}` };
+    return { id: a.id, testo: `${pc} ${a.nome} ${f(quotaAttiva(a.usage!.five_hour))} / ${f(quotaAttiva(a.usage!.seven_day))}` };
   });
   if (!righe.length) return null;
-  return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC">{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
+  return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC: 5 ore / settimana"><li aria-hidden="true">uso 5 h / settimana</li>{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
 }
 
 export function CommandCenter() {
