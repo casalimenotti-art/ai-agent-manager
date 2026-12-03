@@ -41,6 +41,7 @@ export function CommandCenter() {
   const { snap, pingOk, pensa, setVoce, apri, errore, stanza, apriStanza } = useG();
   const { ascolta: pushToTalk } = useVoce();
   const [dettagli, setDettagli] = useState(() => leggiPreferenze().dettagliAperti);
+  useEffect(() => { const f = () => setDettagli(leggiPreferenze().dettagliAperti); window.addEventListener('guardian:preferenze', f); return () => window.removeEventListener('guardian:preferenze', f); }, []);
   const cambiaDettagli = () => { const v = !dettagli; setDettagli(v); salvaPreferenze({ ...leggiPreferenze(), dettagliAperti: v }); };
   const conv = useConversazione();
   const ascolta = pushToTalk || conv.fase === 'ascolto';

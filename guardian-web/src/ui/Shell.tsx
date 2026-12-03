@@ -4,7 +4,7 @@ import { ArrowLeft, Bell, Bot, Building2, Ellipsis, HeartPulse, LayoutDashboard,
 import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { fa, statoAgente } from '../logic/status';
-import { leggiPreferenze, useG, type Messaggio, type Pannello } from '../state';
+import { leggiPreferenze, salvaPreferenze, useG, type Messaggio, type Pannello } from '../state';
 import { CommandCenter } from './CommandCenter';
 import { BarraConversazione, PulsanteConversazione, useConversazione } from './Conversazione';
 import { useRispondi } from './useRispondi';
@@ -229,6 +229,7 @@ function Dock() {
     if (!q.trim()) return;
     cronologia.current = [...cronologia.current, q.trim()].slice(-40); posizioneCronologia.current = -1;
     setAperta(true); setTesto('');
+    { const pr = leggiPreferenze(); if (pr.dettagliAperti) salvaPreferenze({ ...pr, dettagliAperti: false }); } // la chat ha la scena: Dettagli si chiude, niente bolle sopra i blocchi
     const r = await rispondi(q);
     let t = '';
     if (typeof r === 'string') t = r; else { const parti: string[] = []; for await (const f of r) parti.push(f); t = parti.join(' '); }

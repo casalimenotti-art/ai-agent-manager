@@ -542,3 +542,9 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
     width: min(760px, calc(100vw - var(--rail-w) - min(36vw, 560px) - 64px)); }
 }
 @media (min-width: 900px) { body:has(.drawer.lg) .dock { width: min(760px, calc(100vw - var(--rail-w) - var(--drawer-w-lg) - 64px)); } }
+
+/* scheda orbita: sotto i pannelli e fuori dalla colonna di Dettagli su desktop */
+.scheda-orbita { z-index: var(--z-dock); }
+@media (min-width: 900px) { body:has(.dettagli-centro) .scheda-orbita { left: calc((100vw - min(36vw, 560px) - 16px) / 2); } }
+/* telefono con Dettagli aperti: le bolle e il fumetto di stato aspettano (tornano alla chiusura), niente sovrapposizioni sul foglio */
+@media (max-width: 599px) { body:has(.dettagli-centro) .convo, body:has(.dettagli-centro) .dock-state { display: none; } }
