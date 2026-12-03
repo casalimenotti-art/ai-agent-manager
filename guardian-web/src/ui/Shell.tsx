@@ -39,7 +39,7 @@ function MenuTelefono() {
   const [aperto, setAperto] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const foglio = useRef<HTMLDivElement>(null);
-  const daApprovare = snap?.approvals.filter((a) => a.status === 'richiesta').length ?? 0;
+  const daApprovare = snap ? report(snap).approvazioni : 0; // stesso conto del KPI «Da approvare»
   const chiudiMenu = () => { setAperto(false); btn.current?.focus(); };
   useEffect(() => { if (aperto) foglio.current?.querySelector<HTMLElement>('button')?.focus(); }, [aperto]);
   const vai = (f: () => void) => { setAperto(false); f(); };
@@ -130,7 +130,7 @@ function Presenti() {
 
 function Rail() {
   const { pannello, apri, chiudi, stanza, apriStanza, snap } = useG();
-  const daApprovare = snap?.approvals.filter((a) => a.status === 'richiesta').length ?? 0;
+  const daApprovare = snap ? report(snap).approvazioni : 0; // stesso conto del KPI «Da approvare»
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !pannello && stanza && !document.querySelector('.palette')) apriStanza(null); };
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
