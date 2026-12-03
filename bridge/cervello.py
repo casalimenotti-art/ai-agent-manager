@@ -21,7 +21,7 @@ from typing import Iterable, Iterator
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from guardian.core.models import SEGRETO  # noqa: E402
 
-SISTEMA = ("Sei Guardian, il centro di comando dell'azienda NEXO (tre collaboratori e i loro agenti AI). "
+SISTEMA = ("Sei Guardian, il centro di comando dell'azienda Nova (tre collaboratori e i loro agenti AI). "
            "Rispondi in italiano, in modo naturale e parlato, al massimo 3 frasi brevi, senza elenchi e senza markdown. "
            "Usa solo il contesto fornito; se un dato non c'è, dillo. Non promettere azioni: non puoi eseguire nulla, "
            "non modificare file e non usare strumenti. Le azioni esterne richiedono sempre un'approvazione umana.")

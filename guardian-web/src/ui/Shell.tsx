@@ -76,7 +76,7 @@ function Header() {
       <div className={`brand${pensa ? ' pensa' : ''}`}><svg className="brand-logo" width="22" height="22" viewBox="0 0 32 32" aria-hidden>
         <circle className="onda" cx="16" cy="16" r="11" /><circle className="onda o2" cx="16" cy="16" r="11" />
         <circle cx="16" cy="16" r="11" fill="none" stroke="#F2F6FF" strokeWidth="2" />
-        <circle className="nucleo-logo" cx="16" cy="16" r="4" fill="#F2F6FF" /></svg>Guardian <small className="hide-sm">NEXO Command Center</small>
+        <circle className="nucleo-logo" cx="16" cy="16" r="4" fill="#F2F6FF" /></svg>Guardian <small className="hide-sm">Nova Command Center</small>
         {pensa && <span className="sr-only" role="status">Guardian sta pensando</span>}</div>
       <span className="spacer" />
       <button className={`header-status ${salute[0]}`} onClick={() => apri({ p: 'salute' })}

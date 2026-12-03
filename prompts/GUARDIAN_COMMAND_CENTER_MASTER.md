@@ -1,6 +1,6 @@
 # GUARDIAN — CENTRAL COMMAND DASHBOARD
 
-## Prompt master per Codex / Claude Code · Ecosistema NEXO · Plan mode → implementazione a fasi
+## Prompt master per Codex / Claude Code · Ecosistema Nova · Plan mode → implementazione a fasi
 
 > Versione 2 (27/11/2026). Nasce dal prompt di esempio scritto con ChatGPT e lo migliora così:
 > 1) parte dal **codice che esiste davvero** in questo repository, invece di immaginare un'app nuova;
@@ -18,8 +18,8 @@
 ## 0. MISSIONE
 
 Non stai costruendo una dashboard qualunque. Stai progettando e realizzando **l'interfaccia di comando centrale di Guardian**,
-il sistema che coordina gli agenti AI dell'ecosistema NEXO: tre collaboratori (Menotti con Claude Code, due soci con Codex),
-più agenti, più attività (le "aziende" di NEXO), task, approvazioni, memoria e handoff.
+il sistema che coordina gli agenti AI dell'ecosistema Nova: tre collaboratori (Menotti con Claude Code, due soci con Codex),
+più agenti, più attività (le "aziende" di Nova), task, approvazioni, memoria e handoff.
 
 Chi apre Guardian deve capire **in meno di 5 secondi, senza cliccare**:
 

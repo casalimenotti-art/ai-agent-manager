@@ -90,7 +90,7 @@ export function AziendePanel() {
   const [f, setF] = useState({ nome: '', descrizione: '' });
   if (!snap) return <Scheletro />;
   return (<>
-    <p className="note">Le aziende sono i progetti di NEXO. Ricavi, spese e clienti non hanno ancora una fonte reale nel database: non vengono mostrati.</p>
+    <p className="note">Le aziende sono i progetti di Nova. Ricavi, spese e clienti non hanno ancora una fonte reale nel database: non vengono mostrati.</p>
     {snap.projects.length === 0 ? <Vuoto icona={Building2}>Nessuna azienda.</Vuoto> : <div className="list">{snap.projects.map((p) => (
       <button key={p.id} className="item" onClick={() => apri({ p: 'azienda', id: String(p.id) })}><Building2 size={16} aria-hidden />
         <div style={{ flex: 1 }}><div className="t">{p.nome}</div><div className="s">{p.stato} · {snap.tasks.filter((t) => t.project_id === p.id && !TASK_TERMINALI.includes(t.stato)).length} task aperti</div></div></button>))}</div>}
@@ -314,7 +314,7 @@ export function ImpostazioniPanel() {
       <h3 className="section-title" style={{ margin: 0 }}>Sfondo</h3>
       <div className="row" role="group" aria-label="Sfondo del Centro">{([['atlas', 'Atlas'], ['volto', 'Volto']] as const).map(([v, n]) => (
         <button key={v} className={`btn sm ${p.sfondo === v ? 'primary' : ''}`} aria-pressed={p.sfondo === v} onClick={() => salva({ ...p, sfondo: v })}>{n}</button>))}</div>
-      <p className="dim" style={{ fontSize: 12, margin: 0 }}>Atlas: nucleo, stanze, agenti e task disegnati dai dati veri. Volto: l'immagine di NEXO Sentinel (le opzioni qui sotto valgono per il Volto).</p>
+      <p className="dim" style={{ fontSize: 12, margin: 0 }}>Atlas: nucleo, stanze, agenti e task disegnati dai dati veri. Volto: l'immagine di Nova Sentinel (le opzioni qui sotto valgono per il Volto).</p>
       <div className="row" role="group" aria-label="Volto 3D">{([['acceso', 'Animato'], ['immagine', 'Solo immagine'], ['spento', 'Spento']] as const).map(([v, n]) => (
         <button key={v} className={`btn sm ${p.volto === v ? 'primary' : ''}`} aria-pressed={p.volto === v} onClick={() => salva({ ...p, volto: v })}>{n}</button>))}</div>
       <div className="row" role="group" aria-label="Vetro dei pannelli">{([['forte', 'Vetro forte'], ['leggero', 'Vetro leggero'], ['spento', 'Pannelli opachi']] as const).map(([v, n]) => (

@@ -6,7 +6,7 @@ Misure prese con `guardian-web/e2e/audit.mjs` (Playwright + Chrome, dati di esem
 Il Centro ha un'idea forte e riconoscibile: un cervello vivo nello spazio con tre PC attorno. Sul telefono però l'ordine non regge ancora. La frase di stato tocca i nomi dei PC a 360 px, il puntino del PC 3 finisce dentro la striscia dei numeri e la barra in basso ha 13 voci che scorrono, con "Approva" tagliata. Valutazione: **Needs work**. Fluidità ok (61 fps a ogni misura, zero errori in console).
 
 ## Critical
-- **Testo sotto il minimo.** Nomi dei PC 11 px, stato dei PC 10 px, etichette della barra in basso 10 px, etichette dei numeri 10–11 px, badge 11 px, "NEXO Command Center" 10,8 px. `typography.md › Specifications`: il minimo su mobile è 11 pt, il predefinito 17. Va portato almeno a 12 px, e a 13 px per tutto ciò che si legge.
+- **Testo sotto il minimo.** Nomi dei PC 11 px, stato dei PC 10 px, etichette della barra in basso 10 px, etichette dei numeri 10–11 px, badge 11 px, "Nova Command Center" 10,8 px. `typography.md › Specifications`: il minimo su mobile è 11 pt, il predefinito 17. Va portato almeno a 12 px, e a 13 px per tutto ciò che si legge.
 - **Barra in basso con 13 voci e scorrimento orizzontale.** A 390 px "Approva" è tagliata e le altre 7 voci sono nascoste. `tab-bars.md › Best practices` chiede poche voci, mai nascoste, senza dover scorrere. Correzione: 5 voci (Centro, Task, Approvazioni, Agenti, Altro) più un foglio "Altro".
 
 ## Improvements

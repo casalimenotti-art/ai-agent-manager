@@ -1,4 +1,4 @@
-// Sfondo vivo dell'HQ: il volto di NEXO Sentinel. Strati renderizzati in Blender, composti dal vivo con WebGL2.
+// Sfondo vivo dell'HQ: il volto di Nova Sentinel. Strati renderizzati in Blender, composti dal vivo con WebGL2.
 // Si anima solo con stati reali (conversazione, nucleo, richieste, eventi). Non segue il cursore.
 import { useEffect, useRef, useState } from 'react';
 import { statoNucleo } from '../logic/guardian';

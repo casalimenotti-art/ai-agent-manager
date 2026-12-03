@@ -15,7 +15,7 @@ Oggi l'HQ di Guardian è **piatto**: un nucleo SVG, pannelli scuri, nessuna prof
    - È la testa di un robot da combattimento pesante (un "titano" o mech), con piastre di metallo **vero**, consumato:
      graffi, ammaccature, vernice scrostata sui bordi, ruggine nelle fessure, sporco nelle giunture, bulloni.
    - Al centro c'è **un solo grande occhio-nucleo blu** a più anelli, che è il "cuore" di Guardian.
-   - Sulla fronte c'è la scritta **«NEXO SRL»** come stencil militare **vecchio e consumato** (lettere mangiate, vernice
+   - Sulla fronte c'è la scritta **«Nova SRL»** come stencil militare **vecchio e consumato** (lettere mangiate, vernice
      sbiadita e scheggiata). Sulla guancia, piccola, la matricola **«NX-7472»**.
    - Deve sembrare un oggetto fotografato, non un cartone: luce cinematografica, riflessi veri sul metallo, profondità di campo.
 2. **Il volto si muove e reagisce quando si parla.** Quando Guardian risponde, l'occhio blu si accende e pulsa con la voce.
@@ -32,7 +32,7 @@ Decisioni già prese dal titolare (non chiederle di nuovo):
   (Claude Code sul PC del titolare), sintesi vocale locale o del browser. Nessun servizio vocale a pagamento.
 
 ### 0.1 Vincoli che non si discutono
-- **Originalità.** Il robot è un **design originale di NEXO** (nome di lavoro «NEXO Sentinel»). È *dello stesso genere*
+- **Originalità.** Il robot è un **design originale di Nova** (nome di lavoro «Nova Sentinel»). È *dello stesso genere*
   dei mech dei film e dei videogiochi, ma **non deve copiare nessun personaggio esistente** (in particolare BT-7274 di
   Titanfall). Non usare nomi, loghi, sagome, proporzioni o dettagli riconoscibili di personaggi protetti. Non usare il nome
   né il logo "JARVIS": lo stile HUD è un genere, il nome no.
@@ -87,7 +87,7 @@ Prima di modellare tutto, fai **due proposte** e falle scegliere al titolare.
      una "griglia bocca" sotto l'occhio (si illumina debolmente quando parla).
    - **Materiali**: acciaio canna di fucile sotto, vernice grigio-oliva o grigio-antracite sopra; vernice scheggiata sugli spigoli;
      ruggine e sporco solo nelle cavità; segni di saldatura; un'ammaccatura evidente su una guancia.
-   - **Scritte**: «NEXO SRL» a stencil sulla fronte (vernice bianco sporco, consumata al 40–60%), «NX-7472» piccolo sulla guancia,
+   - **Scritte**: «Nova SRL» a stencil sulla fronte (vernice bianco sporco, consumata al 40–60%), «NX-7472» piccolo sulla guancia,
      un paio di marcature tecniche inventate (es. "CAL. 07", frecce di sollevamento). Niente loghi di terzi.
 2. Fai due **render fermi** in Blender (Cycles, 1600×1000) di due varianti (es. A = più massiccio e scuro, B = più slanciato e
    chiaro) in `tools/volto3d/concept/` e mostrali al titolare. ✋ Si procede solo con la variante scelta.
@@ -132,7 +132,7 @@ Tutto deve essere **riproducibile**: chiunque può rigenerare il modello con un 
   - **Pointiness/AO** per l'usura sugli spigoli e lo sporco nelle cavità;
   - graffi direzionali (rumore stirato);
   - impronte e opacità variabile nella roughness.
-- Scritta «NEXO SRL»: testo convertito in maschera, poi **maschera di consumo** (rumore + usura sui bordi delle lettere +
+- Scritta «Nova SRL»: testo convertito in maschera, poi **maschera di consumo** (rumore + usura sui bordi delle lettere +
   graffi che la attraversano). Deve sembrare vecchia di anni, non stampata ieri.
 - **Bake** su texture 2048×2048 (atlas unico o 2 atlas):
   - Base Color;

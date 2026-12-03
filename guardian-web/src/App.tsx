@@ -17,8 +17,8 @@ function Login({ source, onEntra }: { source: DataSource; onEntra: (u: User) => 
       e.preventDefault(); setOccupato(true); setErr('');
       try { onEntra(await source.accedi(email, pw)); } catch (x) { setErr(x instanceof Error ? x.message : 'Accesso non riuscito'); } finally { setOccupato(false); }
     }}>
-      <div className="brand" style={{ fontSize: 16 }}>Guardian <small>NEXO Command Center</small></div>
-      <p className="muted" style={{ margin: 0 }}>Accesso riservato ai collaboratori di NEXO.</p>
+      <div className="brand" style={{ fontSize: 16 }}>Guardian <small>Nova Command Center</small></div>
+      <p className="muted" style={{ margin: 0 }}>Accesso riservato ai collaboratori di Nova.</p>
       {source.modo === 'demo' && <p className="note">Modalità dati di esempio (solo locale): entra con qualsiasi email, es. «menotti».</p>}
       <label className="field">Email<input className="input" type={source.modo === 'demo' ? 'text' : 'email'} autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       {source.modo !== 'demo' && <label className="field">Password<input className="input" type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} /></label>}

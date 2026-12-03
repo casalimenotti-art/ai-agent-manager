@@ -1,10 +1,10 @@
-"""NEXO Sentinel — volto di robot originale, costruito interamente da script (Blender 5.x, modulo bpy).
+"""Nova Sentinel — volto di robot originale, costruito interamente da script (Blender 5.x, modulo bpy).
 
 Uso:  python tools/volto3d/costruisci.py --variante A --uscita tools/volto3d/concept/ [--campioni 96] [--larghezza 1600]
 Produce: <uscita>/sentinel-<variante>.png (render Cycles) e <uscita>/sentinel-<variante>.blend.
 
-Design originale di NEXO: testa da mech con un grande occhio-nucleo blu al centro, piastre di metallo verniciato e consumato,
-stencil «NEXO SRL» sulla fronte e matricola «NX-7472». Non riproduce personaggi esistenti.
+Design originale di Nova: testa da mech con un grande occhio-nucleo blu al centro, piastre di metallo verniciato e consumato,
+stencil «Nova SRL» sulla fronte e matricola «NX-7472». Non riproduce personaggi esistenti.
 Nomi degli oggetti secondo tools/volto3d/CONTRATTO.md (Testa, Occhio, Anello_1..3, Iride_*, Bocca_Griglia, Mat_Occhio).
 """
 import argparse
@@ -539,7 +539,7 @@ def costruisci(v):
         cu.resolution_u = 64  # il cordone irregolare lo fa la normale del materiale
 
     # scritte consumate (sulla fronte e sulla guancia)
-    testo("Stencil_NEXO", "NEXO SRL", (0, -0.2125, 0.06), (90, 0, 0), 0.15, stencil, fronte)
+    testo("Stencil_NEXO", "Nova SRL", (0, -0.2125, 0.06), (90, 0, 0), 0.15, stencil, fronte)
     testo("Stencil_NX", "NX-7472", (0.0, -0.3125, -0.24), (90, 0, 0), 0.065, stencil, guance[1])
     testo("Stencil_CAL", "CAL.07", (0.0, -0.3125, -0.24), (90, 0, 0), 0.05, stencil, guance[0])
 

@@ -1,4 +1,4 @@
-# GUARDIAN HQ — IL QUARTIER GENERALE DI NEXO
+# GUARDIAN HQ — IL QUARTIER GENERALE DI Nova
 
 ## Prompt master v3 · miglioramento continuo della dashboard · stile JARVIS · conversazione vocale in tempo reale
 

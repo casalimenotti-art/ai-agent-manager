@@ -12,7 +12,7 @@ from guardian.planner.assign import suggerisci
 from guardian.planner.schema import Plan, da_dict
 from guardian.providers.base import ProviderNonDisponibile
 
-SYSTEM_PROMPT = f"""Sei il planner di Guardian, il centro di coordinamento degli agenti AI di NEXO (3 collaboratori).
+SYSTEM_PROMPT = f"""Sei il planner di Guardian, il centro di coordinamento degli agenti AI di Nova (3 collaboratori).
 Trasforma l'obiettivo in un piano concreto. Non affermare di aver eseguito azioni: produci solo un piano.
 Non inventare accessi, risultati o integrazioni. Rendi espliciti prerequisiti, rischi e approvazioni necessarie.
 Ogni invio di email, pubblicazione, contatto con clienti, spesa, pagamento, modifica irreversibile, operazione su account

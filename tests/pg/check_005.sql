@@ -13,8 +13,8 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claims','{"email":"m@x.it"}',false);
 do $$ begin
-  update stanze set nome = 'Vendite NEXO' where id = 'vendite';
-  assert (select nome from stanze where id = 'vendite') = 'Vendite NEXO', 'admin modifica';
+  update stanze set nome = 'Vendite Nova' where id = 'vendite';
+  assert (select nome from stanze where id = 'vendite') = 'Vendite Nova', 'admin modifica';
 end $$;
 select set_config('request.jwt.claims','{"email":"intruso@x.it"}',false);
 do $$ begin assert (select count(*) from stanze) = 0, 'estraneo non vede'; end $$;

@@ -1,4 +1,4 @@
-"""Guardian — NEXO AI Command Center (Streamlit). Solo accesso e navigazione: le pagine sono in guardian/ui/.
+"""Guardian — Nova AI Command Center (Streamlit). Solo accesso e navigazione: le pagine sono in guardian/ui/.
 
 Avvio:  streamlit run guardian/app.py
 - Con SUPABASE_URL e SUPABASE_ANON_KEY (st.secrets o variabili d'ambiente): dati condivisi + login.
@@ -35,7 +35,7 @@ def store_locale(path: str):
 def _login(url: str, key: str):
     from guardian.core.store_supabase import SupabaseStore
     st.title("🛡️ Guardian")
-    st.caption("Accesso riservato ai collaboratori di NEXO.")
+    st.caption("Accesso riservato ai collaboratori di Nova.")
     with st.form("login"):
         email = st.text_input("Email")
         pw = st.text_input("Password", type="password")

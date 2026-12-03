@@ -36,8 +36,8 @@ const scrivi = async (sel, testo) => { await clic(sel, 200); await p.locator(sel
 
 // --- inizio
 await p.goto('http://localhost:4173/?voce=finta&cervello=finto');
-await titolo('Guardian · NEXO HQ', 'Bozza della dashboard — dati di esempio, nessun dato reale', 3000);
-await dici('Si entra con il proprio account', 'Solo i 3 collaboratori di NEXO possono vedere i dati');
+await titolo('Guardian · Nova HQ', 'Bozza della dashboard — dati di esempio, nessun dato reale', 3000);
+await dici('Si entra con il proprio account', 'Solo i 3 collaboratori di Nova possono vedere i dati');
 await scrivi('input', 'menotti'); await clic('button[type=submit]', 1200);
 await dici('Il centro: Guardian e le tre stanze', 'Sviluppo & Siti (Menotti · Claude Code) · Vendite (Niko · Codex) · Amministrazione (Francesco · Codex)', 4200);
 await vai('.kpi >> nth=0'); await dici('Numeri dal vivo', 'Agenti al lavoro, task in corso, approvazioni, completati oggi', 3000);
@@ -45,8 +45,8 @@ await vai('text=Prossime azioni'); await dici('Prossime azioni', 'Guardian ti di
 
 // --- il volto
 await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' })); await pausa(600);
-await titolo('Il volto di Guardian', 'NEXO Sentinel: si anima solo con cose vere, non segue il mouse');
-await dici('A riposo: l\'occhio è fioco e respira piano', 'Lo sfondo è un render 3D: lamiera, ruggine, NEXO SRL consumato', 3200);
+await titolo('Il volto di Guardian', 'Nova Sentinel: si anima solo con cose vere, non segue il mouse');
+await dici('A riposo: l\'occhio è fioco e respira piano', 'Lo sfondo è un render 3D: lamiera, ruggine, Nova SRL consumato', 3200);
 await scrivi('.dock input', 'Quanti agenti sono attivi?'); await p.keyboard.press('Enter');
 await dici('Arriva una richiesta: si sveglia', 'L\'occhio si accende e la testa si alza appena', 2800);
 await clic('.dock button:has-text("Nascondi")', 300).catch(() => {});
@@ -150,5 +150,5 @@ await dici('Ctrl+K: cerca e apri tutto', 'Stanze, agenti, task, aziende', 2400);
 await p.keyboard.press('Escape'); await pausa(400);
 await p.goto('http://localhost:4173/?parete=1'); await p.fill('input', 'menotti'); await p.click('button[type=submit]'); await p.waitForSelector('.parete'); await pausa(500);
 await dici('Modalità parete per lo schermo in ufficio', 'Scritte grandi, solo lettura, si aggiorna da sola', 3800);
-await titolo('Guardian · NEXO HQ', 'Bozza: dati di esempio. Online servono Supabase e Cloudflare Pages (guida nel repo)', 3200);
+await titolo('Guardian · Nova HQ', 'Bozza: dati di esempio. Online servono Supabase e Cloudflare Pages (guida nel repo)', 3200);
 await ctx.close(); await b.close();

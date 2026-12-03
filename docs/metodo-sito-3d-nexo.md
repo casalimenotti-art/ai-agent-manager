@@ -1,4 +1,4 @@
-# Metodo NEXO per un sito demo 3D "epico" — 01/12/2026
+# Metodo Nova per un sito demo 3D "epico" — 01/12/2026
 
 Sintesi di: [ricerca-siti-3d-immersivi.md](ricerca-siti-3d-immersivi.md) (fonti web), [scout-skill-3d.md](scout-skill-3d.md) (strumenti), [instagram-ispirazioni.md](instagram-ispirazioni.md) (salvati del titolare). Cosa non è verificato è segnato nei file di origine.
 

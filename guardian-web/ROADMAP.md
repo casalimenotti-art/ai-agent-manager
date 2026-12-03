@@ -33,7 +33,7 @@ Memoria del ciclo continuo descritto in `prompts/GUARDIAN_HQ_MASTER_V3.md`. Ogni
   - impulsi nucleo > stanza > agente (solo attivi), nucleo che respira (più forte quando `pensa`), anello ambra/rosso per i bloccati, puntino rosa per «serve OK».
   - correzioni: nodi fuori dal pannello del Centro (rettangolo letto dal DOM, costante di ripiego); telefono con hero compatto in basso e Atlas nella fascia libera sopra.
   - misura: 30 fps in Edge headless (demo `VITE_DEMO=1`, 1440 e 390 px), console pulita. vitest 57 verdi, build ok. Non misurato su telefono reale né su GPU vera.
-- **28/11 · Volto di NEXO Sentinel nella dashboard**:
+- **28/11 · Volto di Nova Sentinel nella dashboard**:
   - **Volto**: più rovinato (ammaccature vere, crateri, bruciature, olio, saldature, vetro incrinato, bullone mancante), scena scura.
   - **Strati**: Blender (`tools/volto3d/strati.py`, 0,34 MB), verificati da `verifica_strati.py`.
   - **Shader WebGL2** (`src/volto/`): parallasse, anelli, iride, bocca, lampi.

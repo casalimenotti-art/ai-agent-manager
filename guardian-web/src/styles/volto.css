@@ -1,4 +1,4 @@
-/* Volto di NEXO Sentinel come sfondo vivo + vetro scuro (piano in VOLTO-STILE.md) */
+/* Volto di Nova Sentinel come sfondo vivo + vetro scuro (piano in VOLTO-STILE.md) */
 :root { --nucleo: #3fb8ff; --acciaio: #8d99a8; --lamiera: #05070a;
   --vetro-bg: rgba(9, 12, 16, 0.62); --vetro-filtro: blur(16px) saturate(130%); --lamiera-bg: rgba(8, 11, 15, 0.84);
   --font-titoli: 'Barlow Condensed', var(--font-sans); }
@@ -134,7 +134,7 @@
 .tendina-btn { gap: 6px; }
 @media (min-width: 600px) { .con-volto .hero { min-height: 72vh; } }
 
-/* Visione Nexo: scena nera, nucleo leggibile e controlli stellari leggeri. */
+/* Visione Nova: scena nera, nucleo leggibile e controlli stellari leggeri. */
 body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6ff; color-scheme: dark; }
 .atlas-sfondo { background: #000; }
 .shell { background: transparent; grid-template-columns: 56px 1fr; }
