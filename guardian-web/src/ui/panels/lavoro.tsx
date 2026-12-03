@@ -231,6 +231,8 @@ export function ApprovalsPanel({ filtro }: Pannello) {
   const [nuova, setNuova] = useState(!!filtro?.startsWith('nuova'));
   if (!snap) return <Scheletro />;
   const attese = snap.approvals.filter((a) => a.status === 'richiesta'); const storico = snap.approvals.filter((a) => a.status !== 'richiesta');
+  // stessi conti della fascia "Da approvare" (logic/report): anche i task fermi in needs_approval senza una richiesta
+  const taskFermi = snap.tasks.filter((t) => t.stato === 'needs_approval' && !attese.some((a) => a.task_id === t.id));
   const riga = (a: typeof snap.approvals[number]) => (
     <button key={a.id} className="item" onClick={() => apri({ p: 'approvazione', id: String(a.id) })}><ShieldCheck size={16} aria-hidden color={a.status === 'richiesta' ? 'var(--warn)' : undefined} />
       <div style={{ flex: 1 }}><div className="t">{a.action}</div><div className="s">{ETICHETTE_AZIONE[a.action_type]} · {fa(a.created_at)}</div></div>
@@ -239,8 +241,11 @@ export function ApprovalsPanel({ filtro }: Pannello) {
     <p className="note">Le azioni esterne richiedono una decisione. I comandi sul PC spettano al suo proprietario.</p>
     <div className="row"><button className="btn" onClick={() => setNuova((n) => !n)} aria-expanded={nuova}><Plus size={16} aria-hidden />Richiedi approvazione</button></div>
     {nuova && <NuovaApprovazione taskId={taskId} onFatto={() => setNuova(false)} />}
-    <h3 className="section-title">In attesa <span className="count">{attese.length}</span></h3>
-    {attese.length === 0 ? <Vuoto icona={ShieldCheck}>Niente da approvare.</Vuoto> : <div className="list">{attese.map(riga)}</div>}
+    <h3 className="section-title">In attesa <span className="count">{attese.length + taskFermi.length}</span></h3>
+    {attese.length + taskFermi.length === 0 ? <Vuoto icona={ShieldCheck}>Niente da approvare.</Vuoto> : <div className="list">{attese.map(riga)}
+      {taskFermi.map((t) => <button key={`t${t.id}`} className="item" onClick={() => apri({ p: 'task', id: String(t.id) })}><ListTodo size={16} aria-hidden color="var(--warn)" />
+        <div style={{ flex: 1 }}><div className="t">#{t.id} {t.titolo}</div><div className="s">Lavoro fermo in attesa di approvazione · {fa(t.updated_at ?? t.created_at)}</div></div>
+        <span className="pill warn">task</span></button>)}</div>}
     <h3 className="section-title">Storico <span className="count">{storico.length}</span></h3>
     {storico.length === 0 ? <Vuoto>Nessuna decisione ancora.</Vuoto> : <div className="list">{storico.map(riga)}</div>}
     <p className="dim" style={{ fontSize: 12 }}>«Chiedi modifiche» e la scadenza delle richieste non esistono ancora nel database: servirebbe una migrazione approvata.</p>

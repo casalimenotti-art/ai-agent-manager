@@ -3,7 +3,8 @@ import { useCallback } from 'react';
 import { comandoStanza, DOMANDE_ESEMPIO, rispondiConContesto } from '../logic/intents';
 import { report } from '../logic/report';
 import { creaTaskDaPiano, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
-import { cervelloOnline, statoAgente } from '../logic/status';
+import { cervelloOnline, statoAgente, statoDispositivo } from '../logic/status';
+import { quotaAttiva } from '../logic/smistatore';
 import { useG } from '../state';
 import { segnalaRichiesta } from '../volto/segnali';
 import { STATO } from '../data/source';
@@ -71,7 +72,10 @@ export function useRispondi() {
         const rp = report(snap);
         const contesto = { stanza, pannello: pannello ? { p: pannello.p, id: pannello.id } : null, conteggi_task: rp.conteggi,
           approvazioni_in_attesa: rp.approvazioni, prossime_azioni: rp.prossime.slice(0, 5).map((a) => a.testo),
-          agenti: snap.agents.map((a) => ({ id: a.id, stato: statoAgente(a) })), stanze: snap.stanze.map((x) => x.nome) };
+          agenti: snap.agents.map((a) => ({ id: a.id, stato: statoAgente(a), pc: snap.devices.find((d) => d.id === a.device_id)?.nome ?? null,
+            uso_5h: quotaAttiva(a.usage?.five_hour) ?? null, uso_settimana: quotaAttiva(a.usage?.seven_day) ?? null })),
+          pc: snap.devices.map((d) => ({ nome: d.nome, persona: snap.users.find((u) => u.id === d.user_id)?.nome ?? d.user_id, stato: statoDispositivo(d), ultimo_segnale: d.last_seen })),
+          ora: new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' }), stanze: snap.stanze.map((x) => x.nome) };
         const b = bolla('Invio la domanda al cervello…');
         const flusso = source.chiediCervello(user.id, domanda, contesto);
         async function* inoltra() {
