@@ -33,7 +33,7 @@ export function SquadraAdesso() {
               <li key={r.id} className={`squadra-riga ${r.stato}`}>
                 <span className={`dot ${r.stato === 'offline' ? 'offline' : r.stato === 'al_lavoro' ? 'working' : r.stato === 'libero' ? 'online' : 'error'}`} aria-hidden />
                 <span className="squadra-chi"><b translate="no">{r.nome}</b><span className="dim">{r.persona}{guarda.has(r.utente) && <span className="squadra-guarda"> · sta guardando la dashboard</span>}</span></span>
-                <span className="squadra-cosa">{r.task ?? (r.stato === 'offline' ? `ultimo segnale ${r.ultimo}` : 'pronto a ricevere lavoro')}</span>
+                <span className="squadra-cosa">{r.task ?? (r.stato === 'offline' ? `ultimo segnale ${r.ultimo}` : r.stato === 'libero' ? 'pronto a ricevere lavoro' : 'occupato: i nuovi lavori aspettano')}</span>
                 <span className={`pill ${c}`}>{testo}</span>
                 <span className="dim squadra-quando">{r.ultimo}</span>
                 {(r.risorse.ram || r.risorse.cpuPct !== undefined) && <span className="squadra-risorse">
