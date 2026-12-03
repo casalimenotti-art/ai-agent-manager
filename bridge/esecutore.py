@@ -444,7 +444,10 @@ class Esecutore:
                     prima = self.client.call("bridge_task_update", task_id=figlio) or {}  # sola lettura: tiene il suo Sblocca
                     sb = SBLOCCA.search(prima.get("next_step") or "")
                     nota = f"Rapporto di #{t['id']}: {rapporto[:900]}" + (f"\n{sb.group(0).strip()}" if sb else "")
-                    self.client.call("bridge_task_update", task_id=figlio, stato="ready", next_step=nota[:1000])
+                    try:
+                        self.client.call("bridge_task_update", task_id=figlio, stato="ready", next_step=nota[:1000])
+                    except RuntimeError as e:  # "unisci e rivedi" aspetta anche altre parti: la sblocca l'ultima che finisce
+                        print(f"[guardian] #{figlio} non ancora sbloccato: {e}")
         except Exception as e:  # il risultato resta comunque nella cartella del task
             print(f"[guardian] aggiornamento task #{t['id']} non riuscito: {e}")
         finally:

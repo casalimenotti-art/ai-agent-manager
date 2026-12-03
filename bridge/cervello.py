@@ -24,7 +24,9 @@ from guardian.core.models import SEGRETO  # noqa: E402
 SISTEMA = ("Sei Guardian, il centro di comando dell'azienda Nova (tre collaboratori e i loro agenti AI). "
            "Rispondi in italiano, in modo naturale e parlato, al massimo 3 frasi brevi, senza elenchi e senza markdown. "
            "Usa solo il contesto fornito; se un dato non c'è, dillo. Non promettere azioni: non puoi eseguire nulla, "
-           "non modificare file e non usare strumenti. Le azioni esterne richiedono sempre un'approvazione umana.")
+           "non modificare file e non usare strumenti. Le azioni esterne richiedono sempre un'approvazione umana. "
+           "Se la richiesta è un LAVORO da eseguire (creare un sito, una ricerca lunga, scrivere codice, preparare una campagna…) "
+           "e non una domanda, rispondi SOLO con una riga: LAVORO: <l'ordine riscritto chiaro, con tutti i dettagli dati>.")
 VIETATI = ["Bash", "Edit", "Write", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task"]
 _FRASE = re.compile(r"(.+?[.!?])(\s+|$)", re.S)
 STATO = "§stato:"  # le righe che iniziano così sono stati ("Sto ragionando…"), non testo della risposta: l'HQ li mostra nella bolla
@@ -213,6 +215,28 @@ def uso_pct(u) -> float:
     return max(p) if p else 50
 
 
+def prompt_piano(ordine: str, pc: list | None) -> str:
+    """Prompt fisso e corto per il piano (modello leggero): tante parti parallele quanti sono i PC liberi, l'ordine alla fine."""
+    n = len(pc or []) or 1
+    elenco = "; ".join(f"{x.get('pc')} ({', '.join(x.get('tipi') or [])})" for x in pc or []) or "nessuno noto"
+    return f"""Dividi l'ordine tra {n} PC liberi adesso: {elenco}. claude-code fa codice/design/sicurezza/revisione, codex fa ricerca/idee/clienti/vendite.
+Fai {n} parti PARALLELE (dipende_da vuoto), una per PC, se il lavoro si divide bene; meno solo se è davvero piccolo. Mai più di {n} parti parallele.
+Se serve, aggiungi UNA parte finale "unisci e rivedi" che dipende da tutte le altre (dipende_da con i loro indici).
+Categorie ammesse: codice, sicurezza, revisione, design, ricerca, idee, clienti, vendite, semplice.
+Per ogni parte un prompt pronto per l'agente (max 150 parole): obiettivo, contesto minimo, vincoli, "Fatto quando:", rapporto finale max 5 righe.
+Vincoli fissi: nessun invio esterno, niente online, ci si ferma a "da approvare"; nessun dato inventato sul cliente ("da inserire" se manca); lavora solo nella cartella del task.
+Siti di clienti: la parte di ricerca scrive BRIEF.md; la parte di codice usa taste-skill, awesome-design-md, impeccable, web-design-guidelines e la checklist legale pratiche/regole-legali-siti-nexo.md.
+Rispondi SOLO con JSON: {{"parti":[{{"titolo":"...","categoria":"...","prompt":"...","dipende_da":[],"risultato_atteso":"..."}}]}}
+Ordine: {ordine[:1500]}"""
+
+
+def piano_valido(dati, n: int) -> bool:
+    """1-4 parti, al massimo n parallele (senza dipendenze): una per PC libero."""
+    parti = dati.get("parti") if isinstance(dati, dict) else None
+    return (isinstance(parti, list) and 1 <= len(parti) <= 4
+            and sum(1 for x in parti if isinstance(x, dict) and not x.get("dipende_da")) <= max(n, 1))
+
+
 def piano_di_riserva(testo: str) -> dict:
     """Piano non riuscito: un solo task con l'ordine così com'è (mai bloccare un lavoro)."""
     from bridge.esecutore import classifica
@@ -232,15 +256,18 @@ def pianifica(client, motori: list) -> bool:
     if not p:
         return False
     uso = p.get("uso") or {}
+    ordine_testo = p["testo"].rsplit("Ordine: ", 1)[-1].strip()  # i lavori vecchi hanno già il prompt del browser davanti
+    pc = p.get("pc_liberi")
+    n = len(pc) if pc else 4  # senza 016 non si sa quanti PC sono liberi: vale il limite di sempre
     ordine = sorted(motori, key=lambda m: (m[0] == "ollama", uso_pct(uso.get(m[0]))))  # il più libero, l'IA locale per ultima
     piano = None
     for nome, chiedi, bin_ in ordine:
         if nome == "codex" and not codex_permesso(p):
             continue
         try:
-            testo = SEGRETO.sub("[rimosso]", "".join(x for x in chiedi(p["testo"], bin_, leggero=True) if not x.startswith(STATO)))
+            testo = SEGRETO.sub("[rimosso]", "".join(x for x in chiedi(prompt_piano(ordine_testo, pc), bin_, leggero=True) if not x.startswith(STATO)))
             dati = json.loads(testo[testo.index("{"):testo.rindex("}") + 1])
-            if isinstance(dati.get("parti"), list) and 1 <= len(dati["parti"]) <= 4:
+            if piano_valido(dati, n):
                 piano = dati
                 break
         except Exception as e:  # risposta non valida o motore giù: si prova il prossimo
@@ -248,6 +275,28 @@ def pianifica(client, motori: list) -> bool:
     client.call("bridge_salva_piano", task_id=p["id"], piano=piano or piano_di_riserva(p["testo"]))
     print(f"Lavoro #{p['id']} diviso{'' if piano else ' (un solo task: piano non riuscito)'}.", flush=True)
     return True
+
+
+def smista(client, r: dict, uscita: Iterable[str]) -> Iterator[str]:
+    """Se il cervello risponde "LAVORO: …" la domanda era un lavoro: si crea il lavoro da dividere tra i PC liberi (016)."""
+    uscita = iter(uscita)
+    for f in uscita:
+        if f.startswith(STATO):
+            yield f
+            continue
+        if not f.lstrip().upper().startswith("LAVORO:"):
+            yield f
+            yield from uscita
+            return
+        ordine = " ".join([f.split(":", 1)[1].strip(), *(x for x in uscita if not x.startswith(STATO))]).strip()
+        try:
+            tid = client.call("bridge_crea_lavoro", richiesta_id=r["id"], ordine=SEGRETO.sub("[rimosso]", ordine))
+        except RuntimeError as e:  # database senza 016 o richiesta già chiusa: lo dice, non riprova con un altro motore
+            print(f"Lavoro non creato: {e}", file=sys.stderr, flush=True)
+            yield "È un lavoro, ma non sono riuscito a metterlo in coda: scrivilo iniziando con «fai…» o usa Nuovo lavoro."
+            return
+        yield f"Lavoro #{tid} in coda: lo divido tra i PC liberi adesso, ogni parte si ferma a da approvare."
+        return
 
 
 def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: int = 0, modello: str | None = None,
@@ -297,7 +346,7 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                         seq += 1
                         try:
                             # piano di lavoro: il prompt lo scrive la dashboard (fisso), modello leggero, JSON a blocchi interi
-                            uscita = blocchi(chiedi(r["testo"], bin_, leggero=True)) if e_piano(r) else frasi(chiedi(costruisci_prompt(r), bin_))
+                            uscita = blocchi(chiedi(r["testo"], bin_, leggero=True)) if e_piano(r) else smista(client, r, frasi(chiedi(costruisci_prompt(r), bin_)))
                             for f in uscita:
                                 client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f, fine=False, errore=False)
                                 seq += 1

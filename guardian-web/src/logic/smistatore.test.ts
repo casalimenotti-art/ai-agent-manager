@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Agent, Device } from '../types';
 import { classificaParte, scegliAgente, utilizzo } from './smistatore';
+import { pcLiberi } from './pianificatore';
 
 const ORA = Date.parse('2026-12-01T10:00:00Z');
 const fa = (s: number) => new Date(ORA - s * 1000).toISOString();
@@ -63,5 +64,14 @@ describe('smistatore', () => {
     expect(scegliAgente('codice', [ag('c', 'claude-code', 1, 10, 10, { disponibile: false })], [pc(1)], ORA)).toBeNull();
     expect(scegliAgente('codice', [ag('c', 'codex', 1, 100, 100)], [pc(1)], ORA)).toBeNull();
     expect(utilizzo(ag('c', 'codex', 1))).toBe(50);
+  });
+});
+
+describe('PC liberi (016)', () => {
+  it('4 PC accesi, 2 occupati: il lavoro si divide in 2', () => {
+    const dev = [pc(1), pc(2), pc(3), pc(4), pc(5, false)];
+    const agenti = [ag('c1', 'claude-code', 1, 10), ag('x2', 'codex', 2, 10), ag('c3', 'claude-code', 3, 10, 0, { current_task_id: 7 }),
+      ag('x4', 'codex', 4, 96), ag('x5', 'codex', 5, 0)];
+    expect(pcLiberi(agenti, dev, ORA)).toBe(2); // 3 ha un task, 4 è al limite, 5 è spento
   });
 });

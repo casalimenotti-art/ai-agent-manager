@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { comandoStanza, DOMANDE_ESEMPIO, rispondiConContesto } from '../logic/intents';
 import { report } from '../logic/report';
-import { creaTaskDaPiano, PIANIFICA, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
+import { creaTaskDaPiano, pcLiberi, PIANIFICA, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
 import { cervelloOnline, statoAgente, statoDispositivo } from '../logic/status';
 import { quotaAttiva } from '../logic/smistatore';
 import { useG } from '../state';
@@ -42,11 +42,12 @@ export function useRispondi() {
       const b = bolla('Preparo un piano di lavoro…');
       try {
         if (source.modo === 'supabase') { // lo divide il cervello di un PC acceso (migrazione 015): la pagina si può chiudere
-          const t = await source.creaTask({ titolo: domanda.slice(0, 200), descrizione: `${PIANIFICA}${promptPiano(domanda)}`, priorita: 'media',
+          // il prompt del piano lo scrive il cervello del PC (016), quando sa quanti PC sono liberi
+          const t = await source.creaTask({ titolo: domanda.slice(0, 200), descrizione: `${PIANIFICA}${domanda}`, priorita: 'media',
             stato: 'backlog', project_id: lavoro?.progetto }, user.id);
-          const pc = snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length;
-          return b.fine(pc ? `Lavoro #${t.id} in coda. Lo divide il primo PC libero, anche se chiudi la pagina; se un PC si spegne, passa a un altro.`
-            : `Lavoro #${t.id} in coda. Nessun PC acceso: parte quando se ne accende uno.`, 'smistatore');
+          const n = pcLiberi(snap.agents, snap.devices);
+          return b.fine(n ? `Lavoro #${t.id} in coda. Lo divido tra ${n === 1 ? 'il PC libero' : `i ${n} PC liberi`} adesso, anche se chiudi la pagina; ogni parte si ferma a «da approvare».`
+            : `Lavoro #${t.id} in coda. Nessun PC libero adesso: lo divido appena se ne libera uno.`, 'smistatore');
         }
         let piano = pianoDiRiserva(domanda);
         if (cervelloOnline(snap.cervello) || cervelloOnline({ ultimo_battito: await source.battitoCervello?.().catch(() => null) })) {

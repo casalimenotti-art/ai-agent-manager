@@ -295,3 +295,47 @@ def test_pianifica_senza_risposta_valida_crea_un_task_solo():
         yield "non è json"
     assert cervello.pianifica(c, [("claude-code", rotto, "bin")])
     assert c.salvato["piano"]["parti"][0]["prompt"] == "fai il sito per Bar Sole"
+
+
+def test_quattro_pc_due_occupati_il_lavoro_diventa_due_parti_parallele():
+    """016: il database dice quali PC sono liberi (2 su 4); il piano con 4 parti parallele viene scartato, quello con 2 no."""
+    prompt_visti = []
+    c = ClientPiano({})
+    c.lavoro = {"id": 9, "testo": "fai il sito per Smash Tag", "utente": "menotti", "uso": {},
+                "pc_liberi": [{"pc": "PC-Niko", "tipi": ["codex"]}, {"pc": "PC-Francesco", "tipi": ["claude-code"]}]}
+    quattro = '{"parti":[' + ",".join('{"titolo":"P%d","categoria":"codice","prompt":"x","dipende_da":[]}' % i for i in range(4)) + "]}"
+    due = ('{"parti":[{"titolo":"Ricerca Smash Tag","categoria":"ricerca","prompt":"BRIEF.md","dipende_da":[]},'
+           '{"titolo":"Codice del sito","categoria":"codice","prompt":"struttura","dipende_da":[]},'
+           '{"titolo":"Unisci e rivedi","categoria":"revisione","prompt":"unisci","dipende_da":[0,1]}]}')
+    def motore(nome, risposta):
+        def chiedi(testo, bin_, leggero=False):
+            prompt_visti.append(testo)
+            yield risposta
+        return (nome, chiedi, "bin")
+    assert cervello.pianifica(c, [motore("claude-code", quattro), motore("codex", due)])
+    parti = c.salvato["piano"]["parti"]
+    assert [p["dipende_da"] for p in parti] == [[], [], [0, 1]]  # 2 in parallelo, poi l'unione
+    assert "tra 2 PC liberi" in prompt_visti[0] and "PC-Niko (codex)" in prompt_visti[0] and prompt_visti[0].endswith("fai il sito per Smash Tag")
+
+
+class ClientDomanda:
+    def __init__(self):
+        self.creati = []
+
+    def call(self, fn, **p):
+        assert fn == "bridge_crea_lavoro"
+        self.creati.append(p)
+        return 21
+
+
+def test_domanda_semplice_risposta_diretta_senza_task():
+    c = ClientDomanda()
+    uscita = list(cervello.smista(c, {"id": 3}, iter([cervello.STATO + "Penso…", "Ci sono 4 task aperti.", "Due sono pronti."])))
+    assert uscita == [cervello.STATO + "Penso…", "Ci sono 4 task aperti.", "Due sono pronti."] and c.creati == []
+
+
+def test_lavoro_capito_dal_cervello_crea_il_lavoro_da_dividere():
+    c = ClientDomanda()
+    uscita = list(cervello.smista(c, {"id": 3}, iter(["LAVORO: fai il sito per Smash Tag.", "Con menu e orari."])))
+    assert c.creati == [{"richiesta_id": 3, "ordine": "fai il sito per Smash Tag. Con menu e orari."}]
+    assert uscita[0].startswith("Lavoro #21 in coda")

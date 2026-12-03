@@ -1,6 +1,7 @@
 import type { NuovoTask } from '../data/source';
 import type { Agent, Device } from '../types';
-import { CATEGORIE, classificaParte, scegliAgente, type Categoria } from './smistatore';
+import { CATEGORIE, classificaParte, quotaAttiva, scegliAgente, type Categoria } from './smistatore';
+import { statoDispositivo } from './status';
 
 /** Una parte di un ordine: diventa un task con il suo prompt già pronto per l'agente. */
 export interface Parte { titolo: string; categoria: Categoria; prompt: string; dipende_da: number[]; risultato_atteso: string }
@@ -9,6 +10,13 @@ export interface Piano { parti: Parte[]; daCervello: boolean }
 const MAX_PAROLE_PROMPT = 150;
 /** Inizio della descrizione di un lavoro grande da far dividere al cervello di un PC (bridge_prendi_da_pianificare, migrazione 015). */
 export const PIANIFICA = 'Pianifica:\n';
+
+/** PC liberi adesso, come _agenti_liberi (016): acceso, Claude Code o Codex disponibile e senza task, quota non finita. */
+export function pcLiberi(agenti: Agent[], dispositivi: Device[], ora = Date.now()): number {
+  const libero = (a: Agent) => a.disponibile && ['claude-code', 'codex'].includes(a.tipo) && !['error', 'offline'].includes(a.stato)
+    && !a.current_task_id && (quotaAttiva(a.usage?.five_hour, ora) ?? 0) < 95 && (quotaAttiva(a.usage?.seven_day, ora) ?? 0) < 98;
+  return Math.min(4, dispositivi.filter((d) => statoDispositivo(d, ora) !== 'offline' && agenti.some((a) => a.device_id === d.id && libero(a))).length);
+}
 
 /** Prompt fisso e corto per il cervello (modello leggero): l'ordine va alla fine, così l'inizio resta in cache. */
 export function promptPiano(ordine: string): string {
