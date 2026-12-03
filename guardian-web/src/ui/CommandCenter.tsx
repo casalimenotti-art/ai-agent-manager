@@ -73,26 +73,26 @@ export function CommandCenter() {
           <div className="row hero-comandi">
             <button type="button" className="btn ghost sm tendina-btn" aria-expanded={dettagli} aria-controls="dettagli-centro" onClick={cambiaDettagli}>
               <BarChart3 size={14} aria-hidden /> {dettagli ? 'Chiudi dettagli' : 'Dettagli'}</button>
-            <button type="button" className="btn ghost sm" onClick={() => apri({ p: 'lavoro' })}>
+            <button type="button" className="btn ghost sm" onClick={() => apri({ p: 'lavoro' }, true)}>
               <Plus size={14} aria-hidden /> Nuovo lavoro</button>
           </div>
           <div className="stellar-status" aria-label="Stato dei collegamenti">
-            <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${Math.max(4, snap.devices.length)}` : '—'}</button>
+            <button type="button" onClick={() => apri({ p: 'dispositivi' }, true)}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${Math.max(4, snap.devices.length)}` : '—'}</button>
           </div>
           <UsoPc />
           {errore && <p className="err" role="alert">{errore}</p>}
           <div className="kpis tendina stellar-kpis" id="numeri-centro">
             {snap ? (<>
-              <button className="kpi" onClick={() => apri({ p: 'agenti' })}>
+              <button className="kpi" onClick={() => apri({ p: 'agenti' }, true)}>
                 <div className="v"><Glitch valore={agentiAlLavoro(snap)}>{agentiAlLavoro(snap)}</Glitch><span className="dim di-tot"> di {snap.agents.length} {snap.agents.length === 1 ? 'agente' : 'agenti'}</span></div>
                 <div className="l">Al lavoro</div><div className="f">dal bridge, ultimi 180 s</div></button>
-              <button className="kpi" onClick={() => apri({ p: 'tasks', filtro: 'attivi' })}>
+              <button className="kpi" onClick={() => apri({ p: 'tasks', filtro: 'attivi' }, true)}>
                 <div className="v"><Glitch valore={r!.conteggi.running}>{r!.conteggi.running}</Glitch></div><div className="l">Lavori in corso</div><div className="f">eseguiti ora da un agente · {r!.aperti} aperti</div></button>
-              <button className={`kpi kpi-approva${r!.approvazioni ? ' attivo' : ''}`} onClick={() => apri({ p: 'approvazioni' })}
+              <button className={`kpi kpi-approva${r!.approvazioni ? ' attivo' : ''}`} onClick={() => apri({ p: 'approvazioni' }, true)}
                 aria-label={r!.approvazioni ? `Da approvare: ${r!.approvazioni}. Apri la lista` : 'Da approvare: nessuno'}>
                 <div className="v"><Glitch valore={r!.approvazioni}>{r!.approvazioni}</Glitch></div>
                 <div className="l">Da approvare</div><div className="f">decide una persona</div></button>
-              <button className="kpi" onClick={() => apri({ p: 'attivita' })}>
+              <button className="kpi" onClick={() => apri({ p: 'attivita' }, true)}>
                 <div className="v"><Glitch valore={completatiOggi(snap)}>{completatiOggi(snap)}</Glitch></div><div className="l">Fatti oggi</div>
                 <div className="f">{errori24h(snap)} errori nelle ultime 24 h</div></button>
             </>) : Array.from({ length: 4 }, (_, i) => <div key={i} className="kpi"><Scheletro righe={2} /></div>)}

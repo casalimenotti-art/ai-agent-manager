@@ -550,3 +550,7 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
   .shell.con-pannello .cc .hero h1 { display: none; }
   .shell.con-pannello .cc .hero .stato { top: 132px; }
 }
+
+/* frase di stato ed etichette dei PC leggibili anche quando pianeti e lune della scena 3D ci passano dietro */
+.cc .hero .stato, .machine-star { background: rgba(5, 9, 18, .72); }
+.cc .hero .stato { padding: 4px 12px; border-radius: 12px; }

@@ -18,7 +18,7 @@ interface Ctx {
   ricarica: () => Promise<void>;
   esegui: <T>(fn: () => Promise<T>, ok?: string) => Promise<T | undefined>;
   toasts: Toast[]; toast: (testo: string, errore?: boolean) => void;
-  pannello: Pannello | null; traccia: Pannello[]; apri: (p: Pannello) => void; indietro: () => void; chiudi: () => void;
+  pannello: Pannello | null; traccia: Pannello[]; apri: (p: Pannello, sostituisci?: boolean) => void; indietro: () => void; chiudi: () => void;
   messaggi: Messaggio[]; aggiungiMessaggio: (m: Messaggio) => void; aggiornaMessaggio: (id: number, m: Partial<Messaggio>) => void; pensa: boolean; setPensa: (v: boolean) => void;
   voce: 'ascolto' | 'parla' | null; setVoce: (v: 'ascolto' | 'parla' | null) => void;
   paletteAperta: boolean; setPalette: (v: boolean) => void; esci: () => void;
@@ -126,10 +126,10 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
 
   const pannello = traccia.length ? traccia[traccia.length - 1] : null;
   useEffect(() => { scriviUrl(pannello, stanza, parete); }, [pannello, stanza, parete]);
-  const apri = useCallback((p: Pannello) => setTraccia((t) => {
+  const apri = useCallback((p: Pannello, sostituisci?: boolean) => setTraccia((t) => {
     const ultimo = t[t.length - 1];
     if (ultimo && ultimo.p === p.p && ultimo.id === p.id && ultimo.filtro === p.filtro) return t;
-    return [...t.slice(-5), p];
+    return sostituisci ? [p] : [...t.slice(-5), p];
   }), []);
   const indietro = useCallback(() => setTraccia((t) => t.slice(0, -1)), []);
   const chiudi = useCallback(() => setTraccia([]), []);

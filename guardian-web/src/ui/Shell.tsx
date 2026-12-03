@@ -79,12 +79,12 @@ function Header() {
         <circle className="nucleo-logo" cx="16" cy="16" r="4" fill="#F2F6FF" /></svg>Guardian <small className="hide-sm">Nova Command Center</small>
         {pensa && <span className="sr-only" role="status">Guardian sta pensando</span>}</div>
       <span className="spacer" />
-      <button className={`header-status ${salute[0]}`} onClick={() => apri({ p: 'salute' })}
+      <button className={`header-status ${salute[0]}`} onClick={() => apri({ p: 'salute' }, true)}
         aria-label={`${salute[1]}; ${aggiornamento}`} title={`${salute[1]} · ${aggiornamento}${pingAl ? ` · controllato ${fa(new Date(pingAl).toISOString())}` : ''}`}>
         <span aria-hidden="true" /></button>
       <button className="btn ghost sm" onClick={() => setPalette(true)} aria-label="Cerca e comandi (Ctrl+K)"><Search size={16} aria-hidden />
         <span className="hide-sm">Cerca</span> <kbd className="hide-sm">Ctrl K</kbd></button>
-      <button className="btn ghost icon rel" onClick={() => apri({ p: 'notifiche' })} aria-label={`Notifiche, ${nonLette} non lette`}>
+      <button className="btn ghost icon rel" onClick={() => apri({ p: 'notifiche' }, true)} aria-label={`Notifiche, ${nonLette} non lette`}>
         <Bell size={18} aria-hidden />{nonLette > 0 && <span className="badge">{nonLette}</span>}</button>
       <Notte />
       {snap && supportoParlato && <button type="button" className="btn ghost sm" onClick={() => { const t = testoRiassunto(snap); toast(t); parla(t); }}
@@ -111,7 +111,7 @@ function Notte() {
   }
   const n = report(snap).approvazioni;
   return fase === 'mattina' && n > 0
-    ? <button type="button" className="btn ghost sm notte-badge" onClick={() => apri({ p: 'approvazioni' })} aria-label={`${n} da approvare`}>
+    ? <button type="button" className="btn ghost sm notte-badge" onClick={() => apri({ p: 'approvazioni' }, true)} aria-label={`${n} da approvare`}>
       <ShieldCheck size={15} aria-hidden /><span className="hide-sm">{n} da approvare</span></button> : null;
 }
 
@@ -330,19 +330,19 @@ function Palette() {
   const voci = useMemo<Voce[]>(() => {
     const v: Voce[] = [
       { gruppo: 'Azioni', nome: 'Torna al Command Center', azione: () => { chiudi(); apriStanza(null); }, icona: LayoutDashboard },
-      { gruppo: 'Azioni', nome: 'Nuovo task', azione: () => apri({ p: 'tasks', filtro: 'nuovo' }), icona: ListTodo },
-      { gruppo: 'Azioni', nome: 'Task bloccati o falliti', azione: () => apri({ p: 'tasks', filtro: 'fermi' }), icona: ListTodo },
+      { gruppo: 'Azioni', nome: 'Nuovo task', azione: () => apri({ p: 'tasks', filtro: 'nuovo' }, true), icona: ListTodo },
+      { gruppo: 'Azioni', nome: 'Task bloccati o falliti', azione: () => apri({ p: 'tasks', filtro: 'fermi' }, true), icona: ListTodo },
       { gruppo: 'Azioni', nome: 'Riepilogo di oggi', azione: () => window.dispatchEvent(new CustomEvent('guardian:chiedi', { detail: 'Fammi un riepilogo della giornata' })), icona: HeartPulse },
       { gruppo: 'Azioni', nome: 'Modalità parete (schermo grande)', azione: () => setParete(true), icona: LayoutDashboard },
-      ...NAV.map((n) => ({ gruppo: 'Sezioni', nome: n.nome === 'PC' ? 'Dispositivi (PC)' : n.nome, azione: () => apri({ p: n.p }), icona: n.icona })),
+      ...NAV.map((n) => ({ gruppo: 'Sezioni', nome: n.nome === 'PC' ? 'Dispositivi (PC)' : n.nome, azione: () => apri({ p: n.p }, true), icona: n.icona })),
     ];
     if (snap) {
       v.push(...snap.stanze.map((st) => ({ gruppo: 'Stanze', nome: `Stanza ${st.nome}`, azione: () => { chiudi(); apriStanza(st.id); }, icona: LayoutDashboard })));
-      v.push(...snap.agents.map((a) => ({ gruppo: 'Agenti', nome: `${a.nome} · ${a.id}`, azione: () => apri({ p: 'agente', id: a.id }), icona: Bot })));
-      v.push(...snap.projects.map((p) => ({ gruppo: 'Aziende', nome: p.nome, azione: () => apri({ p: 'azienda', id: String(p.id) }), icona: Building2 })));
-      v.push(...snap.tasks.slice(0, 200).map((t) => ({ gruppo: 'Task', nome: `#${t.id} ${t.titolo}`, azione: () => apri({ p: 'task', id: String(t.id) }), icona: ListTodo })));
+      v.push(...snap.agents.map((a) => ({ gruppo: 'Agenti', nome: `${a.nome} · ${a.id}`, azione: () => apri({ p: 'agente', id: a.id }, true), icona: Bot })));
+      v.push(...snap.projects.map((p) => ({ gruppo: 'Aziende', nome: p.nome, azione: () => apri({ p: 'azienda', id: String(p.id) }, true), icona: Building2 })));
+      v.push(...snap.tasks.slice(0, 200).map((t) => ({ gruppo: 'Task', nome: `#${t.id} ${t.titolo}`, azione: () => apri({ p: 'task', id: String(t.id) }, true), icona: ListTodo })));
       v.push(...snap.approvals.filter((a) => a.status === 'richiesta').map((a) => ({ gruppo: 'Approvazioni', nome: a.action,
-        azione: () => apri({ p: 'approvazione', id: String(a.id) }), icona: ShieldCheck })));
+        azione: () => apri({ p: 'approvazione', id: String(a.id) }, true), icona: ShieldCheck })));
     }
     return v;
   }, [snap, apri, chiudi, apriStanza]);

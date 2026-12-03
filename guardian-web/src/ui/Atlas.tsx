@@ -212,8 +212,8 @@ export default function Atlas() {
   const stato = statoNucleo(snap, { pingOk, ascolta: voce === 'ascolto', pensa, parla: voce === 'parla' });
   const trePronto = useCallback(() => setThreeReady(true), []);
   const treFallback = useCallback(() => setThreeReady(false), []);
-  const apriDispositivi = useCallback((id: number | null) => id === null ? apri({ p: 'dispositivi' }) : apri({ p: 'pc', id: String(id) }), [apri]);
-  const apriAgente = useCallback((id: string) => apri({ p: 'agente', id }), [apri]);
+  const apriDispositivi = useCallback((id: number | null) => id === null ? apri({ p: 'dispositivi' }, true) : apri({ p: 'pc', id: String(id) }, true), [apri]);
+  const apriAgente = useCallback((id: string) => apri({ p: 'agente', id }, true), [apri]);
   useEffect(() => {
     const misura = () => {
       setDim((d) => (d.w === window.innerWidth && d.h === window.innerHeight ? d : { w: window.innerWidth, h: window.innerHeight }));
@@ -316,7 +316,7 @@ export default function Atlas() {
       toccato.current = null; setTip(null);
       const a = azioni.current; if (!a.snap) return; const az = schedaNodo(a.snap, n).apre;
       if (!az) return;
-      if ('zoom' in az) a.zoomStanza(az.zoom); else a.apri({ p: az.p, id: az.id });
+      if ('zoom' in az) a.zoomStanza(az.zoom); else a.apri({ p: az.p, id: az.id }, true);
     };
     const tasto = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
