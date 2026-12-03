@@ -736,7 +736,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
       {stazione && machineData[stazione.i]?.id != null && <StazioneSpaziale posto={machineData[stazione.i]} task={task} ridotto={ridotto} origine={stazione.origine}
         chiudi={() => chiudiStazione()} apriDettagli={() => { const id = machineData[stazione.i].id; chiudiStazione(false); onApriDispositivi?.(id); }} />}
       {scheda && createPortal(<SchedaOrbita scheda={scheda} chiudi={() => setScheda(null)} />, document.body)}
-      {createPortal(<div className="machine-stars" role="group" aria-label="Dispositivi collegati">
+      {!pannelloAperto && createPortal(<div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {
           const label = machine.id === null ? `${machine.nome}, da collegare. Registra un PC` : `${machine.nome}, ${statoMacchinaVisuale(machine)}, ${machine.agenti.length} ${machine.agenti.length === 1 ? "agente" : "agenti"}. Apri la stazione`;
           return <button key={machine.id ?? `slot-${i}`} className={`machine-star${machine.id === null ? ' is-empty' : ''}`}

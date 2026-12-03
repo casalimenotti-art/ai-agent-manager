@@ -206,7 +206,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .dettagli-centro h2, .dettagli-centro h3 { color: #f2f6ff; }
 .cc .err { position: fixed; z-index: 4; top: calc(var(--header-h) + 56px); left: 50%; transform: translateX(-50%); }
 @keyframes pannello-arriva { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
-.drawer { background: rgba(4,6,12,.84); border-color: rgba(242,246,255,.12); backdrop-filter: blur(14px); overscroll-behavior: contain;
+.drawer { background: rgba(4,6,12,.92); border-color: rgba(242,246,255,.12); backdrop-filter: blur(22px) saturate(1.2); overscroll-behavior: contain;
   animation: pannello-arriva 220ms ease-out both; }
 .drawer header { background: rgba(4,6,12,.65); border-color: rgba(242,246,255,.12); }
 .drawer .body { color: #f2f6ff; }
@@ -505,3 +505,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   background: repeating-linear-gradient(0deg, rgba(159,232,245,.035) 0 1px, transparent 1px 4px),
     radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(0,0,0,.4) 100%); }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) { .cc::after { display: none; } }
+
+/* tendina aperta: lo sfondo resta sfondo (scuro e sfocato), si legge solo la tendina */
+.scrim { background: rgba(2,4,8,.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
