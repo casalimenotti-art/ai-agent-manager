@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { comandoStanza, DOMANDE_ESEMPIO, rispondiConContesto } from '../logic/intents';
 import { report } from '../logic/report';
-import { creaTaskDaPiano, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
+import { creaTaskDaPiano, PIANIFICA, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
 import { cervelloOnline, statoAgente, statoDispositivo } from '../logic/status';
 import { quotaAttiva } from '../logic/smistatore';
 import { useG } from '../state';
@@ -41,6 +41,13 @@ export function useRispondi() {
       setPensa(true);
       const b = bolla('Preparo un piano di lavoro…');
       try {
+        if (source.modo === 'supabase') { // lo divide il cervello di un PC acceso (migrazione 015): la pagina si può chiudere
+          const t = await source.creaTask({ titolo: domanda.slice(0, 200), descrizione: `${PIANIFICA}${promptPiano(domanda)}`, priorita: 'media',
+            stato: 'backlog', project_id: lavoro?.progetto }, user.id);
+          const pc = snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length;
+          return b.fine(pc ? `Lavoro #${t.id} in coda. Lo divide il primo PC libero, anche se chiudi la pagina; se un PC si spegne, passa a un altro.`
+            : `Lavoro #${t.id} in coda. Nessun PC acceso: parte quando se ne accende uno.`, 'smistatore');
+        }
         let piano = pianoDiRiserva(domanda);
         if (cervelloOnline(snap.cervello) || cervelloOnline({ ultimo_battito: await source.battitoCervello?.().catch(() => null) })) {
           let testo = '';

@@ -7,6 +7,8 @@ export interface Parte { titolo: string; categoria: Categoria; prompt: string; d
 export interface Piano { parti: Parte[]; daCervello: boolean }
 
 const MAX_PAROLE_PROMPT = 150;
+/** Inizio della descrizione di un lavoro grande da far dividere al cervello di un PC (bridge_prendi_da_pianificare, migrazione 015). */
+export const PIANIFICA = 'Pianifica:\n';
 
 /** Prompt fisso e corto per il cervello (modello leggero): l'ordine va alla fine, così l'inizio resta in cache. */
 export function promptPiano(ordine: string): string {
