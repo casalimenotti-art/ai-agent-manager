@@ -17,7 +17,7 @@ import { useVoce } from './voce';
 import { useConversazione } from './Conversazione';
 import { ETICHETTE_AZIONE } from './panels/lavoro';
 
-const DA_CONFERMARE = ['spesa', 'pagamento', 'pubblicazione', 'irreversibile', 'email', 'contatto_cliente'];
+const DA_CONFERMARE = ['spesa', 'pagamento', 'pubblicazione', 'irreversibile', 'email', 'contatto_cliente', 'comando_pericoloso', 'account_esterno'];
 /** Proposta 21: decidere dalla riga di stato. Spese, pubblicazioni e invii chiedono un secondo clic di conferma. */
 function DecisioniVeloci({ chiudi }: { chiudi: () => void }) {
   const { snap, source, esegui, user, apri } = useG(); const [conferma, setConferma] = useState<number | null>(null);
@@ -29,7 +29,7 @@ function DecisioniVeloci({ chiudi }: { chiudi: () => void }) {
       {attese.length === 0 ? <p className="dim" style={{ margin: 0 }}>Niente che puoi decidere tu adesso.</p> : attese.map((a) => (
         <div key={a.id} className="decisione">
           <span className="pill">{ETICHETTE_AZIONE[a.action_type]}</span>
-          <span className="decisione-testo">{a.action}</span>
+          <span className="decisione-testo">{a.action}{a.comando_dispositivo_id && a.description && <code title={a.description}>{a.description}</code>}</span>
           {conferma === a.id
             ? <button type="button" className="btn sm primary" onClick={() => { setConferma(null); decidi(a.id, 'approvata'); }}>Conferma: {ETICHETTE_AZIONE[a.action_type].toLowerCase()}</button>
             : <button type="button" className="btn sm primary" onClick={() => DA_CONFERMARE.includes(a.action_type) ? setConferma(a.id) : decidi(a.id, 'approvata')}>Approva</button>}
