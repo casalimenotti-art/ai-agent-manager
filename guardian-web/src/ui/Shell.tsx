@@ -1,6 +1,6 @@
 import { presenzaSquadra } from '../logic/orbite';
 import { ArrowLeft, Bell, Bot, Building2, CircleCheck, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
-  MicOff, Moon, Search, Send, ShieldCheck, Square, TriangleAlert, Volume2, X, type LucideIcon } from 'lucide-react';
+  MessageCircle, MicOff, Moon, Search, Send, ShieldCheck, Square, TriangleAlert, Volume2, X, type LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { AGENTI_AL_LAVORO, fa, statoAgente } from '../logic/status';
@@ -269,6 +269,10 @@ function Dock() {
   const voce = useVoce();
   const [testo, setTesto] = useState('');
   const [aperta, setAperta] = useState(false);
+  // proposta 24: sul telefono, con un pannello aperto, la chat diventa un bottone tondo e non copre il pannello
+  const [espansa, setEspansa] = useState(false);
+  useEffect(() => setEspansa(false), [pannello?.p, pannello?.id]);
+  const campo = useRef<HTMLInputElement>(null);
   const fine = useRef<HTMLDivElement>(null);
   const cronologia = useRef<string[]>([]);
   const posizioneCronologia = useRef(-1);
@@ -327,7 +331,9 @@ function Dock() {
       <div ref={fine} />
     </div>);
   return (
-    <div className="dock">
+    <div className={`dock${pannello && !espansa ? ' compattabile' : ''}`}>
+      {pannello && !espansa && <button type="button" className="dock-tondo" aria-label="Chiedi a Guardian"
+        onClick={() => { setEspansa(true); requestAnimationFrame(() => campo.current?.focus()); }}><MessageCircle size={22} aria-hidden /></button>}
       <BarraConversazione />
       {aperta && messaggi.length > 0 && (laterale ? createPortal(convo, document.body) : convo)}
       <div className={`dock-state${evento ? ` sev-${evento.severity}` : ''}`} role="status" aria-live={prioritario ? 'polite' : 'off'} title={statoComando}>{statoComando}</div>
@@ -337,7 +343,7 @@ function Dock() {
       </ul>}
       <form className={`bar${dett.attiva ? ' dettando' : ''}`} onSubmit={(e) => { e.preventDefault(); chiedi(testo); }}>
         {dett.attiva && <span className="dett-label" role="status" aria-live="polite"><Mic size={15} aria-hidden />{dett.chiusura ? 'Trascrivo…' : 'Ti ascolto… (F2)'}</span>}
-        <input value={dett.attiva ? dett.testo : testo} readOnly={dett.attiva} onChange={(e) => { setTesto(e.target.value); posizioneCronologia.current = -1; }}
+        <input ref={campo} value={dett.attiva ? dett.testo : testo} readOnly={dett.attiva} onChange={(e) => { setTesto(e.target.value); posizioneCronologia.current = -1; }}
           role="combobox" aria-expanded={proposti.length > 0} aria-controls="comandi-chat" aria-autocomplete="list"
           aria-activedescendant={proposti.length ? `cmd-${proposti[Math.min(selCmd, proposti.length - 1)].nome.slice(1)}` : undefined}
           onKeyDown={(e) => {

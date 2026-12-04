@@ -164,3 +164,15 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
   .rail button span, .rail:hover button span, .rail:focus-within button span { width: auto; max-width: 100%; opacity: 1; overflow: hidden; text-overflow: ellipsis; }
   :root { --rail-w: 64px; } .shell { grid-template-columns: var(--rail-w) 1fr; }
 }
+/* Proposta 24: telefono con pannello aperto → la chat è un bottone tondo in basso a destra; il pannello resta tutto leggibile */
+.dock-tondo { display: none; }
+@media (max-width: 599px) {
+  .dock.compattabile { left: auto; right: 16px; width: auto; transform: none; }
+  .dock.compattabile > :not(.dock-tondo) { display: none !important; }
+  .dock-tondo { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(242,246,255,.22);
+    background: rgb(6 10 18); color: #f2f6ff; box-shadow: 0 10px 28px rgb(0 0 0 / 55%); cursor: pointer; touch-action: manipulation; }
+  .dock-tondo:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
+  .shell.con-pannello .drawer .body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* la scritta "assegnato automaticamente" non schiaccia il titolo del task */
+  .task-lato .pill.auto { display: none; }
+}
