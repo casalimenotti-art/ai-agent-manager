@@ -177,7 +177,7 @@ export function AttivitaPanel() {
         <option value="">Tutte le gravità</option><option value="info">info</option><option value="warning">attenzione</option><option value="error">errore</option><option value="critical">critico</option></select>
       <select className="input" style={{ maxWidth: 200 }} value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Tutti i tipi</option>{tipi.map((t) => <option key={t} value={t}>{nomeEvento(t)}</option>)}</select>
       <select className="input" style={{ maxWidth: 200 }} value={ag} onChange={(e) => setAg(e.target.value)} aria-label="Agente"><option value="">Tutti gli agenti</option>{snap.agents.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}</select>
-      <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={tutti} onChange={(e) => setTutti(e.target.checked)} />
+      <label className="row" style={{ gap: 6, fontSize: 14 }}><input type="checkbox" checked={tutti} onChange={(e) => setTutti(e.target.checked)} />
         Mostra anche i cambi di stato automatici</label>
     </div>
     <Giornata eventi={lista} />

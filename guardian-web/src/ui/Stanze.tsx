@@ -64,7 +64,7 @@ export function VistaStanza({ id }: { id: string }) {
     <div className="stanza" style={stile(st)} aria-label={`Stanza ${st.nome}`}>
       <header className="stanza-testa">
         <button className="btn ghost icon" onClick={() => apriStanza(null)} aria-label="Torna al centro"><ArrowLeft size={18} aria-hidden /></button>
-        <div className="stanza-titolo"><h2>{st.nome}</h2><div className="dim" style={{ fontSize: 13 }}>{st.descrizione}</div></div>
+        <div className="stanza-titolo"><h2>{st.nome}</h2><div className="dim" style={{ fontSize: 14 }}>{st.descrizione}</div></div>
         <button className="btn" onClick={chiedi}><MessageSquare size={16} aria-hidden />Chiedi a Guardian</button>
         <button className="btn primary" onClick={() => apri({ p: 'tasks', filtro: 'nuovo' })}><Plus size={16} aria-hidden />Nuovo task</button>
       </header>
@@ -83,7 +83,7 @@ export function VistaStanza({ id }: { id: string }) {
               {lista.map((t) => (
                 <article key={t.id} className="scheda" draggable onDragStart={() => setTrascinato(t.id)} onDragEnd={() => setTrascinato(null)} data-task={t.id}>
                   <button className="link-t" onClick={() => apri({ p: 'task', id: String(t.id) })}>#{t.id} {t.titolo}</button>
-                  <div className="row between" style={{ marginTop: 6 }}><StatoTask s={t.stato} /><span className="dim" style={{ fontSize: 11 }}>{t.priorita}</span></div>
+                  <div className="row between" style={{ marginTop: 6 }}><StatoTask s={t.stato} /><span className="dim" style={{ fontSize: 12 }}>{t.priorita}</span></div>
                   <label className="sr-only" htmlFor={`sposta-${t.id}`}>Sposta il task {t.id}</label>
                   <select id={`sposta-${t.id}`} className="input sposta" value="" onChange={(e) => sposta(t.id, e.target.value as TaskStato)}>
                     <option value="">Sposta in…</option>

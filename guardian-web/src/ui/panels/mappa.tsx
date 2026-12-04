@@ -32,7 +32,7 @@ export function MappaPanel() {
   const colore = (n: Nodo) => n.tipo === 'stanza' ? coloreStanza(snap.stanze.find((s) => s.id === n.rif)!) : n.stato ? COLORE[n.stato] ?? 'var(--text-2)' : 'var(--accent)';
   return (
     <div className="mappa">
-      <p className="dim" style={{ fontSize: 13, marginTop: 0 }}>
+      <p className="dim" style={{ fontSize: 14, marginTop: 0 }}>
         Le linee sono collegamenti presenti nei dati (agente del collaboratore, task assegnato, progetto della stanza). Pulsa ciò che ha avuto
         attività negli ultimi 2 minuti. {m.nascosti > 0 && `Altri ${m.nascosti} task aperti non mostrati.`}
       </p>

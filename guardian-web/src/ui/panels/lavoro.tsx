@@ -213,7 +213,7 @@ export function TaskPanel({ id }: Pannello) {
         <div><div className="t">{a.action}</div><div className="s">{a.status}</div></div></button>))}</div>}
     <div className="stack"><h3 className="section-title">Memoria del task</h3>
       {mem === null ? <Scheletro righe={2} /> : mem.length === 0 ? <Vuoto icona={BookOpen}>Nessuna voce.</Vuoto> :
-        mem.map((x) => <div key={x.id} className="item static"><div><div className="t">{x.kind}</div><div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{x.content}</div>
+        mem.map((x) => <div key={x.id} className="item static"><div><div className="t">{x.kind}</div><div style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>{x.content}</div>
           <div className="s">Fonte: {x.source} · {fa(x.created_at)}</div></div></div>)}</div>
     {handoff.length > 0 && <div className="stack"><h3 className="section-title">Handoff</h3>{handoff.map((h) => (
       <div key={h.id} className="item static"><Shuffle size={16} aria-hidden /><div><div className="t">{h.agent_name} → {h.to_agent_id ?? 'chiunque'} ({h.stato})</div>
@@ -285,7 +285,7 @@ export function ApprovalPanel({ id }: Pannello) {
   return (<>
     <div className="row"><span className={`pill ${a.status === 'richiesta' ? 'warn' : a.status === 'approvata' ? 'ok' : 'crit'}`}>{a.status}</span>
       <span className="pill">{ETICHETTE_AZIONE[a.action_type]}</span></div>
-    <h3 style={{ margin: 0, fontSize: 18 }}>{a.action}</h3>
+    <h3 style={{ margin: 0, fontSize: 17 }}>{a.action}</h3>
     {a.comando_dispositivo_id && <div className="stack">
       <code style={{ overflowWrap: 'anywhere' }}>{a.description}</code>
       <span>Cartella: {a.impact}</span>
@@ -356,7 +356,7 @@ export function MemoriaPanel() {
     {err && <div className="err">{err}</div>}
     {voci === null ? <Scheletro /> : voci.length === 0 ? <Vuoto icona={BookOpen}>Nessuna voce trovata.</Vuoto> : voci.map((m) => (
       <div key={m.id} className="item static"><div><div className="t">{m.kind}{m.versione && m.versione > 1 ? ` v${m.versione}` : ''}{m.ruoli?.length ? ` · per ${m.ruoli.join(', ')}` : m.ambito === 'globale' ? ' · per tutti' : ''}{m.task_id ? ` · task #${m.task_id}` : ''}{m.stato === 'proposta' ? ' · da approvare' : ''}</div>
-        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{m.content}</div><div className="s">Fonte: {m.source} · {fa(m.created_at)}</div>
+        <div style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>{m.content}</div><div className="s">Fonte: {m.source} · {fa(m.created_at)}</div>
         {m.stato === 'proposta' && user.accesso === 'admin' && <button type="button" className="btn primary" style={{ marginTop: 6 }}
           onClick={async () => { if (await esegui(() => source.approvaMemoria(m.id), 'Approvata: ora la ricevono gli agenti di quel ruolo') !== undefined) cerca(); }}>Approva per gli agenti</button>}</div></div>))}
     <form className="card stack" onSubmit={async (e) => { e.preventDefault();

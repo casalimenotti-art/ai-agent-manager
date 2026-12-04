@@ -94,7 +94,7 @@ function Header() {
       {snap && supportoParlato && <button type="button" className="btn ghost sm" onClick={() => { const t = testoRiassunto(snap); toast(t); parla(t); }}
         aria-label="Riassunto vocale della situazione" title="Ascolta il riassunto della situazione"><Volume2 size={16} aria-hidden /><span className="hide-sm">Riassunto</span></button>}
       <Presenti />
-      <span className="hide-sm dim" style={{ fontSize: 13 }}>{user.nome}</span>
+      <span className="hide-sm dim" style={{ fontSize: 14 }}>{user.nome}</span>
       <button className="btn ghost icon hide-sm" onClick={esci} aria-label="Esci"><LogOut size={17} aria-hidden /></button>
     </header>
   );
@@ -429,7 +429,7 @@ function Palette() {
               <v.icona size={15} aria-hidden />{v.nome}</li></div>);
         })}
       </ul>
-      <div className="row dim" style={{ padding: '8px 14px', fontSize: 11, borderTop: '1px solid var(--border-1)' }}>
+      <div className="row dim" style={{ padding: '8px 14px', fontSize: 12, borderTop: '1px solid var(--border-1)' }}>
         <kbd>↑</kbd><kbd>↓</kbd> scegli · <kbd>Invio</kbd> apri · <kbd>Esc</kbd> chiudi</div>
     </div>
   </>);

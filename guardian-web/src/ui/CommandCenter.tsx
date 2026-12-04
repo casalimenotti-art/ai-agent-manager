@@ -128,7 +128,7 @@ export function CommandCenter() {
               </button>
             ))}
           </div>)}
-        <p className="dim" style={{ fontSize: 11, margin: '8px 0 0' }}>Calcolate dai dati con regole fisse, senza modelli AI.</p>
+        <p className="dim" style={{ fontSize: 12, margin: '8px 0 0' }}>Calcolate dai dati con regole fisse, senza modelli AI.</p>
       </Sezione>
 
       <Sezione titolo="Flotta agenti" icona={Bot} conta={snap?.agents.length} className="col-7"
@@ -141,12 +141,12 @@ export function CommandCenter() {
               return (
                 <button key={a.id} className="card click agent" onClick={() => apri({ p: 'agente', id: a.id })} aria-label={`Agente ${a.nome} di ${nome(a.user_id)}`}>
                   <div className="row between"><div className="row"><span className={`dot ${s}`} aria-hidden /><b>{a.nome}</b></div><StatoAgente s={s} /></div>
-                  <div className="dim mono" style={{ fontSize: 11, margin: '4px 0 8px' }}>{a.id} · {nome(a.user_id)}</div>
-                  <div style={{ fontSize: 13 }}>{t ? `#${t.id} ${t.titolo}` : <span className="dim">Nessun task corrente</span>}</div>
-                  <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Ultimo segnale {fa(a.last_heartbeat)}</div>
+                  <div className="dim mono" style={{ fontSize: 12, margin: '4px 0 8px' }}>{a.id} · {nome(a.user_id)}</div>
+                  <div style={{ fontSize: 14 }}>{t ? `#${t.id} ${t.titolo}` : <span className="dim">Nessun task corrente</span>}</div>
+                  <div className="dim" style={{ fontSize: 12, marginTop: 6 }}>Ultimo segnale {fa(a.last_heartbeat)}</div>
                   {typeof uso === 'number' && <div style={{ marginTop: 8 }}><div className="meter" title={`Utilizzo 5 ore: ${Math.round(uso)}%`}>
                     <span className={uso >= 90 ? 'hi' : ''} style={{ width: `${Math.min(100, uso)}%` }} /></div>
-                    <div className="dim" style={{ fontSize: 11, marginTop: 2 }}>Utilizzo 5 h {Math.round(uso)}%</div></div>}
+                    <div className="dim" style={{ fontSize: 12, marginTop: 2 }}>Utilizzo 5 h {Math.round(uso)}%</div></div>}
                 </button>);
             })}
           </div>)}
@@ -163,7 +163,7 @@ export function CommandCenter() {
                   <div className="s">{agente(t.assigned_agent_id) ?? nome(t.responsabile)} · {snap.projects.find((p) => p.id === t.project_id)?.nome ?? 'senza azienda'} · {fa(t.updated_at)}</div>
                   {t.next_step && <div className="s" style={{ color: 'var(--text-2)' }}>→ {t.next_step}</div>}
                 </div>
-                <div className="stack" style={{ alignItems: 'flex-end', gap: 4 }}><StatoTask s={t.stato} /><span className="dim" style={{ fontSize: 11 }}>{t.priorita}</span></div>
+                <div className="stack" style={{ alignItems: 'flex-end', gap: 4 }}><StatoTask s={t.stato} /><span className="dim" style={{ fontSize: 12 }}>{t.priorita}</span></div>
               </button>))}
           </div>)}
       </Sezione>
