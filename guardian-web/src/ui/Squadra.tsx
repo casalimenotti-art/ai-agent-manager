@@ -8,6 +8,9 @@ import { Scheletro, Sezione, Vuoto } from './kit';
 const ETICHETTA: Record<StatoPc, [string, string]> = {
   al_lavoro: ['accent', 'Al lavoro'], libero: ['ok', 'Libero'], limite: ['warn', 'Limite raggiunto'], errore: ['crit', 'Errore'], offline: ['', 'Offline'],
 };
+const DISPONIBILITA: Record<Exclude<StatoPc, 'offline'>, string> = {
+  libero: 'Pronto a ricevere lavoro', al_lavoro: 'Occupato', limite: 'Al limite di utilizzo', errore: 'Segnala un errore',
+};
 const NUMERI = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
 function durata(minuti: number) {
   if (minuti % 1440 === 0) return `${minuti / 1440} g`;
@@ -39,7 +42,7 @@ export function SquadraAdesso() {
               <li key={r.id} className={`squadra-riga ${r.stato}`}>
                 <span className={`dot ${r.stato === 'offline' ? 'offline' : r.stato === 'al_lavoro' ? 'working' : r.stato === 'libero' ? 'online' : 'error'}`} aria-hidden />
                 <span className="squadra-chi"><b translate="no">{r.nome}</b><span className="dim">{r.persona}{guarda.has(r.utente) && <span className="squadra-guarda"> · sta guardando la dashboard</span>}</span></span>
-                <span className="squadra-cosa">{r.task ?? (r.stato === 'offline' ? `ultimo segnale ${r.ultimo}` : 'pronto a ricevere lavoro')}</span>
+                <span className="squadra-cosa">{r.task ?? (r.stato === 'offline' ? `Ultimo segnale ${r.ultimo}` : DISPONIBILITA[r.stato])}</span>
                 <span className={`pill ${c}`}>{testo}</span>
                 <span className="dim squadra-quando">{r.ultimo}</span>
                 {r.stato !== 'offline' && <span className="squadra-risorse">

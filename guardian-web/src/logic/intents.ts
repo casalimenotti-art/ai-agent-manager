@@ -3,6 +3,7 @@ import type { Snapshot } from '../types';
 import { costoMese, euro, giorniA, pipelinePerFase, scadenzeDaGuardare } from './amministrazione';
 import { agentiAlLavoro, completatiOggi, tassoCompletamento } from './metrics';
 import { report } from './report';
+import { squadra } from './squadra';
 import { statoAgente } from './status';
 
 export interface Risposta { testo: string; fonte: string; apri?: { p: string; filtro?: string }; /** stanza da aprire (Vendite, Amministrazione) */ stanza?: string }
@@ -10,8 +11,20 @@ export interface Risposta { testo: string; fonte: string; apri?: { p: string; fi
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const ha = (t: string, ...parole: string[]) => parole.some((p) => t.includes(p));
 
+/** I riepiloghi consultabili non devono attivare il pianificatore, anche se iniziano con «fammi». */
+export function chiedeRiepilogoOggi(domanda: string) {
+  return /^(?:guardian[,\s:]+)?(?:(?:fammi|mi fai|dammi|mostrami|mostra)\s+)?(?:(?:un|il)\s+)?(?:riepilogo|riassunto)\s+(?:di oggi|della giornata|giornaliero)[.!?]*$/.test(norm(domanda.trim()));
+}
+
 export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta | null {
   const q = norm(domanda);
+  if (/\b(?:pc|computer|dispositiv[io]|macchine)\b/.test(q) && /\b(?:online|acces[ioe]|conness[ioe]|collegat[ioe])\b/.test(q)) {
+    const righe = squadra(s, ora);
+    const online = righe.filter((r) => r.stato !== 'offline');
+    const nomi = online.map((r) => r.persona).join(', ');
+    return { testo: `${online.length} PC online su ${righe.length} registrati${nomi ? `: ${nomi}` : ''}.`,
+      fonte: 'dispositivi, ultimo segnale del bridge' };
+  }
   if (ha(q, 'agent') && ha(q, 'attiv', 'lavor', 'online', 'quant')) {
     const lav = s.agents.filter((a) => ['working', 'waiting', 'needs_approval'].includes(statoAgente(a, ora)));
     const nomi = lav.map((a) => `${a.nome} (${statoAgente(a, ora)})`).join(', ');
@@ -66,7 +79,7 @@ export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta |
   return null;
 }
 
-export const DOMANDE_ESEMPIO = ['Quanti agenti sono attivi?', 'Quanti task abbiamo completato oggi?', 'Cosa è bloccato?',
+export const DOMANDE_ESEMPIO = ['Quanti PC sono online?', 'Quanti agenti sono attivi?', 'Quanti task abbiamo completato oggi?', 'Cosa è bloccato?',
   'Ci sono approvazioni in attesa?', 'Cosa mi consigli di fare?', 'Fammi un riepilogo della giornata'];
 
 /** Domande su "questo task / questo agente / questa azienda" usando solo il contesto minimo del pannello aperto. */

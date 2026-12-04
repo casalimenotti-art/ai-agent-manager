@@ -1,10 +1,11 @@
 // Unico punto in cui Guardian risponde (chat scritta e conversazione a voce): comandi, intenti dai dati, cervello (ondata 4).
 import { useCallback } from 'react';
-import { comandoStanza, DOMANDE_ESEMPIO, rispondiConContesto } from '../logic/intents';
+import { chiedeRiepilogoOggi, comandoStanza, DOMANDE_ESEMPIO, rispondi, rispondiConContesto } from '../logic/intents';
 import { report } from '../logic/report';
 import { creaTaskDaPiano, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
 import { PIANETI_NEXO, pianetaNexo, progettoPianeta, taskDelPianeta, titoloTaskPianeta } from '../logic/pianetiNexo';
-import { cervelloOnline, statoAgente } from '../logic/status';
+import { cervelloOnline, statoAgente, statoDispositivo } from '../logic/status';
+import { quoteCorrenti } from '../logic/telemetria';
 import { useG } from '../state';
 import { segnalaRichiesta } from '../volto/segnali';
 import { STATO } from '../data/source';
@@ -28,6 +29,11 @@ export function useRispondi() {
     };
     if (!snap) return di('I dati non sono ancora caricati: riprova tra un istante.');
     const pianeta = pianetaNexo(lavoro?.pianeta ?? (pannello?.p === 'pianeta' ? pannello.id : undefined));
+    const datiContesto = pianeta ? { ...snap, tasks: taskDelPianeta(pianeta, snap.tasks, snap.projects) } : snap;
+    if (!lavoro && chiedeRiepilogoOggi(domanda)) {
+      const sintesi = rispondi(domanda, datiContesto);
+      if (sintesi) return di(sintesi.testo, sintesi.fonte);
+    }
     const cmd = comandoStanza(domanda, snap);
     if (!lavoro) {
       const vocePianeta = norm(domanda).match(/^apri ((?:il )?pianeta )?(.+)$/);
@@ -74,7 +80,6 @@ export function useRispondi() {
     try {
       // con il cervello acceso le regole fisse rispondono solo alle domande brevi sui dati: quelle aperte vanno all'IA
       const breve = domanda.split(/\s+/).length <= 8;
-      const datiContesto = pianeta ? { ...snap, tasks: taskDelPianeta(pianeta, snap.tasks, snap.projects) } : snap;
       const r = breve || !cervelloOnline(snap.cervello) ? rispondiConContesto(domanda, datiContesto, pannello ?? (stanza ? { p: 'stanza', id: stanza } : null)) : null;
       if (r) { if (r.apri) apri({ p: r.apri.p, filtro: r.apri.filtro }); else if (r.stanza && r.stanza !== stanza) apriStanza(r.stanza); return di(r.testo, r.fonte); }
       // lo snapshot può avere un battito vecchio: se sembra spento, si rilegge il battito dal database prima di arrendersi
@@ -83,7 +88,13 @@ export function useRispondi() {
         const rp = report(datiContesto);
         const contesto = { stanza, pannello: pannello ? { p: pannello.p, id: pannello.id } : null, conteggi_task: rp.conteggi,
           approvazioni_in_attesa: rp.approvazioni, prossime_azioni: rp.prossime.slice(0, 5).map((a) => a.testo),
-          agenti: snap.agents.map((a) => ({ id: a.id, stato: statoAgente(a) })), stanze: snap.stanze.map((x) => x.nome) };
+          agenti: snap.agents.map((a) => {
+            const { breve, lunga } = quoteCorrenti(a.usage, Date.now());
+            return { id: a.id, stato: statoAgente(a), pc: snap.devices.find((d) => d.id === a.device_id)?.nome ?? null,
+              uso_5h: breve ?? null, uso_settimana: lunga ?? null };
+          }),
+          pc: snap.devices.map((d) => ({ nome: d.nome, persona: snap.users.find((u) => u.id === d.user_id)?.nome ?? d.user_id, stato: statoDispositivo(d), ultimo_segnale: d.last_seen })),
+          ora: new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' }), stanze: snap.stanze.map((x) => x.nome) };
         const b = bolla('Invio la domanda al cervello…');
         const flusso = source.chiediCervello(user.id, pianeta ? `Contesto: solo ${pianeta.nome}. ${domanda}` : domanda, contesto);
         async function* inoltra() {

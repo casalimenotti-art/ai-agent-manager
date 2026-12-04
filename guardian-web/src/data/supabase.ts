@@ -131,7 +131,10 @@ export class SupabaseSource implements DataSource {
     const [prima] = await this.q<Task[]>(this.c.from('tasks').select('*').eq('id', id));
     if (!prima) throw new ErroreDati('Task inesistente.');
     if (campi.next_step !== undefined) campi.next_step = controllaTesto(campi.next_step, 'prossimo passo', 1000) || null;
-    const [dopo] = await this.q<Task[]>(this.c.from('tasks').update(campi).eq('id', id).select());
+    if (prima.stato === 'running' && campi.assigned_agent_id !== undefined && campi.assigned_agent_id !== prima.assigned_agent_id)
+      throw new ErroreDati('Il task è in corso. L’assegnazione può cambiare quando l’agente ha finito.');
+    const [dopo] = await this.q<Task[]>(this.c.from('tasks').update(campi).eq('id', id).eq('updated_at', prima.updated_at).select());
+    if (!dopo) throw new ErroreDati('Il task è cambiato o non è più modificabile. Aggiorna i dati e riprova.');
     for (const e of eventiModificaTask(prima, dopo, by)) await this.evento({ ...e });
     return dopo;
   }

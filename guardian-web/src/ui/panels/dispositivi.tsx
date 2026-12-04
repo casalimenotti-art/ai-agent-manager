@@ -94,8 +94,9 @@ export function MacchinaPanel({ id }: Pannello) {
   const task = taskId == null ? undefined : snap.tasks.find((t) => t.id === taskId);
   const attivita = agents.map((a) => a.last_activity).filter((s): s is string => !!s).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? device.last_seen;
   const stato = statoDispositivo(device);
+  const etichetta = { online: 'Collegato', occupato: 'Al lavoro', offline: 'Scollegato', limite: 'Limite raggiunto', error: 'Errore', errore: 'Errore' }[stato];
   return <section className="stack machine-detail" aria-label={`Dettagli ${device.nome}`}>
-    <div className="machine-detail-status"><span className="machine-star-point" aria-hidden="true" /><strong>{stato === 'online' ? 'Collegato' : stato === 'offline' ? 'Scollegato' : stato === 'error' || stato === 'errore' ? 'Errore' : stato}</strong></div>
+    <div className="machine-detail-status"><span className="machine-star-point" aria-hidden="true" /><strong>{etichetta ?? 'Stato sconosciuto'}</strong></div>
     <dl>
       <div><dt>PC</dt><dd>{device.nome}</dd></div>
       <div><dt>Persona</dt><dd>{snap.users.find((u) => u.id === device.user_id)?.nome ?? device.user_id}</dd></div>

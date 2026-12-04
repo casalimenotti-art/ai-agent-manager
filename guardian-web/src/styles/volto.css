@@ -206,7 +206,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .dettagli-centro h2, .dettagli-centro h3 { color: #f2f6ff; }
 .cc .err { position: fixed; z-index: 4; top: calc(var(--header-h) + 56px); left: 50%; transform: translateX(-50%); }
 @keyframes pannello-arriva { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
-.drawer { background: rgba(4,6,12,.84); border-color: rgba(242,246,255,.12); backdrop-filter: blur(14px); overscroll-behavior: contain;
+.drawer { background: rgba(4,6,12,.92); border-color: rgba(242,246,255,.12); backdrop-filter: blur(22px) saturate(1.2); overscroll-behavior: contain;
   animation: pannello-arriva 220ms ease-out both; }
 .drawer header { background: rgba(4,6,12,.65); border-color: rgba(242,246,255,.12); }
 .drawer .body { color: #f2f6ff; }
@@ -428,14 +428,14 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .cc .hero h1 { top: 78px; }
 .cc .hero .stato { top: 98px; }
 .hero-comandi { top: calc(var(--header-h) + 100px); }
-/* sotto il chip "PC n/4", allineato a destra: lontano da pulsanti e stato anche con più righe */
-.uso-pc { position: fixed; z-index: 4; top: calc(var(--header-h) + 52px); right: 16px; margin: 0; padding: 0; list-style: none; text-align: right;
+/* in basso a destra, righe corte: lontano da pianeti, pulsanti e barra chat anche con più PC */
+.uso-pc { position: fixed; z-index: 4; bottom: 16px; right: 16px; margin: 0; padding: 0; list-style: none; text-align: right;
   font-size: 12px; line-height: 1.5; color: rgba(242,246,255,.7); pointer-events: none; }
+@media (max-width: 1279px) { .uso-pc { display: none; } } /* shortcut: sotto 1280px la barra chat arriva fin lì; il dato resta nel pannello Sistema */
 @media (max-width: 1023px) {
   .stellar-kpis { inset: 46px 8px auto; }
   .cc .hero h1 { display: none; }
   .cc .hero .stato { top: 118px; }
-  .uso-pc { display: none; } /* shortcut: sotto 1024px non c'è spazio libero; il dato resta nel pannello Sistema */
   .hero-comandi { top: calc(var(--header-h) + 150px); }
 }
 @media (max-width: 599px) {
@@ -475,3 +475,41 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 @media (max-width: 1023px) { .hero-comandi { top: 204px; } }
 @media (max-width: 599px) { .hero-comandi { top: 212px; } }
 @media (max-width: 720px) { .rail button[aria-current='true']::before { display: none; } }
+
+/* HUD: angoli tagliati a 45° sui 4 numeri. clip-path taglia box-shadow e filter dello stesso elemento,
+   quindi il bagliore (drop-shadow) sta sul contenitore e segue la sagoma ritagliata. */
+.stellar-kpis { filter: drop-shadow(0 0 1px rgba(159,232,245,.65)) drop-shadow(0 0 9px rgba(159,232,245,.18)); }
+.stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { --taglio: 12px; border-radius: 0;
+  clip-path: polygon(var(--taglio) 0, calc(100% - var(--taglio)) 0, 100% var(--taglio), 100% calc(100% - var(--taglio)),
+    calc(100% - var(--taglio)) 100%, var(--taglio) 100%, 0 calc(100% - var(--taglio)), 0 var(--taglio)); }
+.stellar-kpis .kpi:focus-visible { outline-offset: -5px; } /* dentro la sagoma: fuori verrebbe tagliato */
+@media (max-width: 599px) { .stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { --taglio: 7px; } }
+/* il pulso ambra non può usare box-shadow (tagliato): pulsa lo sfondo */
+@keyframes ambra-pulsa { 0%, 100% { background: rgba(255,217,160,.14); } 50% { background: rgba(255,217,160,.32); } }
+@media (prefers-reduced-motion: reduce) { .stellar-kpis .kpi-approva.attivo { box-shadow: none; background: rgba(255,217,160,.26); } }
+
+/* HUD: due anelli sottili attorno alla sfera, decorativi */
+.hud-anelli { position: absolute; left: 50%; top: 50%; width: min(66vh, 74vw); aspect-ratio: 1; translate: -50% -50%;
+  pointer-events: none; overflow: visible; }
+.hud-anelli circle { fill: none; stroke: #9fe8f5; transform-box: fill-box; transform-origin: center; }
+.hud-a { stroke-width: .5; stroke-dasharray: 1 5.04; opacity: .26; }
+.hud-b { stroke-width: .4; stroke-dasharray: 44 8 10 8 4 8; opacity: .2; }
+@keyframes hud-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hud-a { animation: hud-gira 140s linear infinite; }
+  .hud-b { animation: hud-gira 90s linear infinite reverse; }
+}
+
+/* HUD: scanline e vignetta leggerissime, sopra la scena e sotto tutti i controlli */
+.cc::after { content: ''; position: fixed; inset: var(--header-h) 0 0 0; z-index: 1; pointer-events: none; opacity: .5;
+  background: repeating-linear-gradient(0deg, rgba(159,232,245,.035) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(0,0,0,.4) 100%); }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) { .cc::after { display: none; } }
+
+/* tendina aperta: sfondo appena scurito, la sfera resta visibile e in movimento (niente blur a schermo intero: pesa sul telefono) */
+.scrim { background: rgba(2,4,8,.3); }
+/* telefono/tablet con tendina aperta: il fumetto di stato sparisce e l'ultima riga scorre sopra la barra chat */
+@media (max-width: 1279px) {
+  .shell.con-pannello .dock-state { display: none; }
+  .shell.con-pannello .drawer .body { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+}

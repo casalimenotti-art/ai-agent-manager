@@ -105,7 +105,8 @@ class Motore {
     if (!this.voce || this.stato.fase === 'spento' || turno !== this.turno) return;
     this.tr?.pausa(); this.barge.azzera();
     this.set({ fase: 'parla', fraseGuardian: frase });
-    await this.voce.parla(frase);
+    try { await this.voce.parla(frase); }
+    catch { if (turno === this.turno && !this.spento()) this.set({ errore: 'La risposta è nella chat. La riproduzione vocale non è riuscita.' }); }
   }
 
   /** Interrompe Guardian: per barge-in (l'utente parla) o per «silenzio». Torna subito ad ascoltare. */

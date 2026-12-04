@@ -16,6 +16,7 @@ function chiudi(errore = '') {
   trascrittore = null;
   set({ avvio: false, ascolta: false, errore });
 }
+export function annullaDettatura() { chiudi(); }
 
 export async function ascolta(onTesto: (t: string) => void) {
   if (!supportoAscolto || stato.avvio || stato.ascolta) return;

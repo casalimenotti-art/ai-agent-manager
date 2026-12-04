@@ -70,7 +70,12 @@ export function AgentePanel({ id }: Pannello) {
         {a.disponibile ? 'Segna come non disponibile' : 'Segna come disponibile'}</button>
       <button className="btn" onClick={() => apri({ p: 'handoff' })}>Apri handoff</button>
     </div>
-    <form className="row" onSubmit={(e) => { e.preventDefault(); if (assegna) void esegui(() => source.modificaTask(Number(assegna), { assigned_agent_id: a.id }, user.id), 'Task assegnato'); }}>
+    <form className="row" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!liberi.some((t) => t.id === Number(assegna))) return;
+      const ok = await esegui(() => source.modificaTask(Number(assegna), { assigned_agent_id: a.id, responsabile: a.user_id }, user.id), 'Task assegnato');
+      if (ok) setAssegna('');
+    }}>
       <select className="input" style={{ flex: 1, minWidth: 180 }} value={assegna} onChange={(e) => setAssegna(e.target.value)} aria-label="Task da assegnare">
         <option value="">Assegna un task libero…</option>{liberi.map((t) => <option key={t.id} value={t.id}>#{t.id} {t.titolo}</option>)}</select>
       <button className="btn primary" type="submit" disabled={!assegna}>Assegna</button></form>
@@ -88,6 +93,7 @@ export function AgentePanel({ id }: Pannello) {
 export function AziendePanel() {
   const { snap, source, esegui, user, apri } = useG();
   const [f, setF] = useState({ nome: '', descrizione: '' });
+  const [salvataggio, setSalvataggio] = useState(false);
   if (!snap) return <Scheletro />;
   return (<>
     <p className="note">Le aziende sono i progetti di NEXO. Ricavi, spese e clienti non hanno ancora una fonte reale nel database: non vengono mostrati.</p>
@@ -95,11 +101,15 @@ export function AziendePanel() {
       <button key={p.id} className="item" onClick={() => apri({ p: 'azienda', id: String(p.id) })}><Building2 size={16} aria-hidden />
         <div style={{ flex: 1 }}><div className="t">{p.nome}</div><div className="s">{p.stato} · {snap.tasks.filter((t) => t.project_id === p.id && !TASK_TERMINALI.includes(t.stato)).length} task aperti</div></div></button>))}</div>}
     <form className="card stack" onSubmit={async (e) => { e.preventDefault();
-      const ok = await esegui(() => source.creaProgetto(f.nome, f.descrizione, user.id), 'Azienda creata'); if (ok !== undefined) setF({ nome: '', descrizione: '' }); }}>
+      if (salvataggio) return;
+      setSalvataggio(true);
+      const ok = await esegui(async () => { await source.creaProgetto(f.nome, f.descrizione, user.id); return true; }, 'Azienda creata');
+      setSalvataggio(false);
+      if (ok) setF((attuale) => attuale === f ? { nome: '', descrizione: '' } : attuale); }}>
       <h3 className="section-title" style={{ margin: 0 }}>Nuova azienda</h3>
       <label className="field">Nome *<input className="input" required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></label>
       <label className="field">Descrizione<input className="input" value={f.descrizione} onChange={(e) => setF({ ...f, descrizione: e.target.value })} /></label>
-      <button className="btn primary" type="submit"><Plus size={16} aria-hidden />Crea</button></form>
+      <button className="btn primary" type="submit" disabled={salvataggio}><Plus size={16} aria-hidden />{salvataggio ? 'Creazione…' : 'Crea'}</button></form>
   </>);
 }
 

@@ -183,6 +183,8 @@ export class DemoSource implements DataSource {
     const i = this.d.tasks.findIndex((t) => t.id === id);
     if (i < 0) throw new ErroreDati('Task inesistente.');
     const prima = this.d.tasks[i];
+    if (prima.stato === 'running' && campi.assigned_agent_id !== undefined && campi.assigned_agent_id !== prima.assigned_agent_id)
+      throw new ErroreDati('Il task è in corso. L’assegnazione può cambiare quando l’agente ha finito.');
     const dopo: Task = { ...prima, ...campi, updated_at: new Date().toISOString() };
     this.controlla(dopo);
     this.d.tasks[i] = dopo;

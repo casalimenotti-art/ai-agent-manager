@@ -13,6 +13,7 @@ import { Parete } from './Parete';
 import { Decodifica } from './kit';
 import { segnalaRichiesta } from '../volto/segnali';
 import { PIANETI_NEXO } from '../logic/pianetiNexo';
+import { motore } from '../voce/motore';
 
 const VoltoSfondo = lazy(() => import('../volto/VoltoSfondo'));
 const Atlas = lazy(() => import('./Atlas'));
@@ -25,7 +26,7 @@ function useAspetto() {
   return p;
 }
 import { NAV, PANNELLI, titoloPannello } from './panels';
-import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
+import { annullaDettatura, ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
 
 /** Icona con aspetto 3D (luce, ombra, gradiente ciano) fatta solo di CSS: il disegno resta quello di lucide. */
@@ -168,10 +169,11 @@ function DrawerHost() {
     <div className={`drawer ${def.largo ? 'lg' : ''}`} role="dialog" aria-modal={!largo} aria-labelledby="pannello-titolo" tabIndex={-1} ref={ref}
       onKeyDown={(e) => {
         if (e.key !== 'Tab' || largo) return;
-        const elementi = [...(e.currentTarget.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))];
+        const elementi = [...e.currentTarget.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex]')]
+          .filter((elemento) => elemento.tabIndex >= 0 && !elemento.matches(':disabled') && elemento.getClientRects().length > 0);
         if (!elementi.length) { e.preventDefault(); e.currentTarget.focus(); return; }
         const primo = elementi[0]; const ultimo = elementi[elementi.length - 1];
-        if (e.shiftKey && document.activeElement === primo) { e.preventDefault(); ultimo.focus(); }
+        if (e.shiftKey && (document.activeElement === primo || document.activeElement === e.currentTarget)) { e.preventDefault(); ultimo.focus(); }
         else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primo.focus(); }
       }}>
       <header>
@@ -225,6 +227,16 @@ function Dock() {
 
   const rispondi = useRispondi();
   const conv = useConversazione();
+  const montato = useRef(false);
+  useEffect(() => {
+    montato.current = true;
+    return () => {
+      montato.current = false;
+      if (motore.stato.fase !== 'spento') motore.ferma();
+      annullaDettatura();
+      zitto();
+    };
+  }, []);
   const micAttivo = voce.avvio || voce.ascolta;
   const chiedi = async (q: string) => {
     if (!q.trim()) return;
@@ -233,7 +245,7 @@ function Dock() {
     const r = await rispondi(q);
     let t = '';
     if (typeof r === 'string') t = r; else { const parti: string[] = []; for await (const f of r) parti.push(f); t = parti.join(' '); }
-    if (t && conv.fase === 'spento' && leggiPreferenze().voce) parla(t);
+    if (montato.current && t && motore.stato.fase === 'spento' && leggiPreferenze().voce) parla(t);
   };
   const agenteInCorso = snap?.agents.find((a) => ['working', 'waiting', 'needs_approval'].includes(statoAgente(a)));
   const taskInCorso = agenteInCorso && snap?.tasks.find((t) => t.assigned_agent_id === agenteInCorso.id && !['completed', 'failed', 'cancelled'].includes(t.stato));
@@ -296,11 +308,19 @@ function Palette() {
   const { snap, paletteAperta, setPalette, apri, chiudi, apriStanza, setParete } = useG();
   const [q, setQ] = useState(''); const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const ritorno = useRef<HTMLElement | null>(null);
+  const contenitore = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true); } };
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
   }, [setPalette]);
-  useEffect(() => { if (paletteAperta) { setQ(''); setSel(0); } }, [paletteAperta]);
+  useEffect(() => {
+    if (!paletteAperta) return;
+    ritorno.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setQ(''); setSel(0);
+    input.current?.focus();
+    return () => { if (ritorno.current?.isConnected) ritorno.current.focus(); ritorno.current = null; };
+  }, [paletteAperta]);
   const voci = useMemo<Voce[]>(() => {
     const v: Voce[] = [
       { gruppo: 'Azioni', nome: 'Torna al Command Center', azione: () => { chiudi(); apriStanza(null); }, icona: LayoutDashboard },
@@ -328,17 +348,19 @@ function Palette() {
     azione: () => window.dispatchEvent(new CustomEvent('guardian:chiedi', { detail: q.trim() })) }] : trovate;
   const esegui = (v?: Voce) => { if (!v) return; setPalette(false); segnalaRichiesta(); v.azione(); };
   const tasti = (e: KE) => {
+    if (e.key === 'Tab' && contenitore.current?.contains(document.activeElement)) { e.preventDefault(); input.current?.focus(); }
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(s + 1, tutte.length - 1)); }
     if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
     if (e.key === 'Enter') { e.preventDefault(); esegui(tutte[sel]); }
-    if (e.key === 'Escape') { e.preventDefault(); setPalette(false); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPalette(false); }
   };
   let gruppo = '';
   return (<>
     <div className="scrim" style={{ zIndex: 69 }} onClick={() => setPalette(false)} aria-hidden />
-    <div className="palette" role="dialog" aria-modal="true" aria-label="Cerca e comandi">
-      <input ref={input} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={tasti} placeholder="Cerca agenti, task, aziende… o scrivi una domanda"
-        role="combobox" aria-expanded="true" aria-controls="palette-lista" aria-activedescendant={`pv-${sel}`} />
+    <div ref={contenitore} className="palette" role="dialog" aria-modal="true" aria-label="Cerca e comandi" onKeyDown={tasti}>
+      <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} placeholder="Cerca agenti, task, aziende… o scrivi una domanda"
+        role="combobox" aria-label="Cerca agenti, task, aziende o scrivi una domanda" aria-expanded="true" aria-controls="palette-lista"
+        aria-activedescendant={tutte[sel] ? `pv-${sel}` : undefined} />
       <ul id="palette-lista" role="listbox">
         {tutte.length === 0 && <li className="dim">Nessun risultato</li>}
         {tutte.map((v, i) => {

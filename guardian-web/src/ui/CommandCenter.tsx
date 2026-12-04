@@ -34,11 +34,11 @@ function UsoPc() {
     const pc = snap?.devices.find((d) => d.id === a.device_id);
     if (!pc || statoDispositivo(pc, ora) === 'offline') return [];
     const { breve, lunga } = quoteCorrenti(a.usage, ora);
-    const quote = [breve, lunga].filter((q) => q !== undefined);
-    return quote.length ? [{ id: a.id, testo: `${pc.nome} · ${a.nome} · quota usata ${Math.round(Math.max(...quote))}%` }] : [];
+    const f = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
+    return breve === undefined && lunga === undefined ? [] : [{ id: a.id, testo: `${pc.nome} ${a.nome} ${f(breve)} / ${f(lunga)}` }];
   });
   if (!righe.length) return null;
-  return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC">{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
+  return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC: 5 ore / settimana"><li aria-hidden="true">uso 5 h / settimana</li>{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
 }
 
 export function CommandCenter() {
@@ -81,7 +81,7 @@ export function CommandCenter() {
             <a className="btn ghost sm" href="#titolo-pianeti-nexo"><Orbit size={14} aria-hidden /> Pianeti NEXO</a>
           </div>
           <div className="stellar-status" aria-label="Stato dei collegamenti">
-            <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${Math.max(4, snap.devices.length)}` : '—'}</button>
+            <button type="button" onClick={() => apri({ p: 'dispositivi' })}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${snap.devices.length}` : '—'}</button>
           </div>
           <UsoPc />
           {errore && <p className="err" role="alert">{errore}</p>}

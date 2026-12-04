@@ -191,6 +191,8 @@ export class LocaleTrascrittore implements Trascrittore {
 export class ParlatoreLocale implements Parlatore {
   readonly nome = 'Voce di Guardian (locale)';
   private audio: HTMLAudioElement | null = null; private url: string | null = null;
+  private richiesta: AbortController | null = null;
+  private conclusione: (() => void) | null = null;
   static async disponibile(): Promise<boolean> {
     try {
       const c = new AbortController(); const t = setTimeout(() => c.abort(), 800);
@@ -200,12 +202,34 @@ export class ParlatoreLocale implements Parlatore {
   }
   async parla(frase: string): Promise<void> {
     this.zitto();
-    const r = await LocaleTrascrittore.richiesta('/parla', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: frase }) });
-    if (!r.ok) throw new Error('voce locale non disponibile');
-    this.url = URL.createObjectURL(await r.blob()); const au = new Audio(this.url); this.audio = au;
-    await new Promise<void>((ok) => { au.onended = () => ok(); au.onerror = () => ok(); void au.play().catch(() => ok()); });
+    const richiesta = new AbortController();
+    this.richiesta = richiesta;
+    try {
+      const r = await LocaleTrascrittore.richiesta('/parla', { method: 'POST', signal: richiesta.signal,
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testo: frase }) });
+      if (!r.ok) throw new Error('Voce locale non disponibile.');
+      const blob = await r.blob();
+      if (richiesta.signal.aborted) return;
+      this.url = URL.createObjectURL(blob);
+      const audio = new Audio(this.url);
+      this.audio = audio;
+      await new Promise<void>((ok) => {
+        this.conclusione = ok;
+        audio.onended = audio.onerror = () => ok();
+        void audio.play().catch(() => ok());
+      });
+    } catch (e) {
+      if (!richiesta.signal.aborted) throw e;
+    } finally {
+      if (this.richiesta === richiesta) this.zitto();
+    }
   }
-  zitto() { this.audio?.pause(); this.audio = null; if (this.url) { URL.revokeObjectURL(this.url); this.url = null; } }
+  zitto() {
+    this.richiesta?.abort(); this.richiesta = null;
+    this.audio?.pause(); this.audio = null;
+    this.conclusione?.(); this.conclusione = null;
+    if (this.url) { URL.revokeObjectURL(this.url); this.url = null; }
+  }
 }
 
 export class ParlatoreWeb implements Parlatore {

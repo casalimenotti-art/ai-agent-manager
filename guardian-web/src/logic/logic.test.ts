@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Agent, Snapshot, Task } from '../types';
 import { suggerisci } from './assign';
 import { attivitaPerGiorno, completatiOggi, durataMediaOre, tassoCompletamento } from './metrics';
-import { DOMANDE_ESEMPIO, rispondi } from './intents';
+import { chiedeRiepilogoOggi, DOMANDE_ESEMPIO, rispondi } from './intents';
 import { report } from './report';
 import { statoAgente, statoDispositivo } from './status';
 
@@ -81,7 +81,7 @@ describe('metriche', () => {
 });
 
 describe('router di intenti senza AI', () => {
-  it('risponde alle 6 domande d\'esempio con una fonte', () => {
+  it('risponde alle domande di esempio con una fonte', () => {
     const s = snap({ agents: [agente({ nome: 'Claude' })], tasks: [task({ stato: 'blocked', titolo: 'Sito' })],
       approvals: [{ id: 1, action: 'Email', status: 'richiesta', action_type: 'email', created_at: iso(1) }] });
     for (const d of DOMANDE_ESEMPIO) {
@@ -92,6 +92,14 @@ describe('router di intenti senza AI', () => {
     expect(rispondi('Quanti agenti sono attivi?', s, ORA)!.testo).toContain('1 agenti al lavoro');
     expect(rispondi('Cosa è bloccato?', s, ORA)!.testo).toContain('#1 Sito');
     expect(rispondi('Scrivimi una poesia', s, ORA)).toBeNull();
+  });
+
+  it('distingue il riepilogo da un ordine e conta i PC dai battiti', () => {
+    expect(chiedeRiepilogoOggi('Guardian, fammi un riepilogo della giornata.')).toBe(true);
+    expect(chiedeRiepilogoOggi('Crea un riepilogo della giornata per il cliente')).toBe(false);
+    const pc = { id: 1, nome: 'Mac', user_id: 'niko', stato: 'online', limit_reached: false };
+    const s = snap({ devices: [{ ...pc, last_seen: iso(1) }, { ...pc, id: 2, user_id: 'altri', last_seen: iso(3) }] });
+    expect(rispondi('Quanti PC sono online?', s, ORA)?.testo).toBe('1 PC online su 2 registrati: niko.');
   });
 });
 

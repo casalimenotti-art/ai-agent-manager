@@ -21,7 +21,7 @@ describe('squadra', () => {
   });
 
   it('sintesi: quanti accesi e a chi va il lavoro', () => {
-    expect(sintesi(righe)).toBe('2 PC accesi su 3: il lavoro va a Menotti.');
+    expect(sintesi(righe)).toBe('2 PC accesi su 3. PC liberi per Menotti.');
     expect(sintesi(righe.map((r) => ({ ...r, stato: 'offline' as const })))).toBe('Nessun PC acceso su 3: i lavori aspettano.');
     expect(sintesi([])).toMatch(/Nessun PC registrato/);
   });

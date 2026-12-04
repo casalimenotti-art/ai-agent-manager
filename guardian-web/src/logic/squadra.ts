@@ -62,8 +62,8 @@ export function sintesi(righe: RigaPc[]): string {
   const accesi = righe.filter((r) => r.stato !== 'offline');
   if (!accesi.length) return `Nessun PC acceso su ${righe.length}: i lavori aspettano.`;
   const liberi = accesi.filter((r) => r.stato === 'libero').map((r) => r.persona);
-  const dove = liberi.length ? `il lavoro va a ${[...new Set(liberi)].join(', ')}` : 'tutti occupati, il lavoro va in coda';
-  return `${accesi.length} PC ${accesi.length === 1 ? 'acceso' : 'accesi'} su ${righe.length}: ${dove}.`;
+  const disponibilita = liberi.length ? `PC liberi per ${[...new Set(liberi)].join(', ')}.` : 'Nessun PC disponibile ora.';
+  return `${accesi.length} PC ${accesi.length === 1 ? 'acceso' : 'accesi'} su ${righe.length}. ${disponibilita}`;
 }
 
 /** PC che erano accesi al giro prima e ora sono offline (per l'avviso). */

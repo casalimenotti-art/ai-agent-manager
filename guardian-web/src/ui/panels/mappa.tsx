@@ -54,7 +54,7 @@ export function MappaPanel() {
         ))}
       </svg>
       <ul className="mappa-lista" aria-label="Mappa operativa in elenco">
-        {m.nodi.filter((n) => n.tipo !== 'stanza').map((n) => {
+        {m.nodi.map((n) => {
           const verso = m.archi.filter((a) => a.da === n.id).map((a) => pos.get(a.a)!.etichetta);
           return <li key={n.id}><button className="btn ghost sm" onClick={() => vai(n)}>{n.etichetta}</button>
             {n.sotto && <span className="dim"> · {n.sotto}</span>}{verso.length > 0 && <span className="dim"> → {verso.join(', ')}</span>}</li>;

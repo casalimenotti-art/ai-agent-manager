@@ -720,6 +720,10 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
 
   return (
     <div className="three-brain" ref={host} data-stato={stato}>
+      <svg className="hud-anelli" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+        <circle className="hud-a" r="96" />
+        <circle className="hud-b" r="86" />
+      </svg>
       {!pannelloAperto && onApriStanza && createPortal(<div className="brain-zones" role="group" aria-label="Stanze sulla corteccia">
         {zone.map((st, i) => st && <button key={st.id} type="button" className="brain-zone"
           ref={(el) => { bottoniZone.current[i] = el; }}
@@ -732,7 +736,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
       {stazione && machineData[stazione.i]?.id != null && <StazioneSpaziale posto={machineData[stazione.i]} task={task} ridotto={ridotto} origine={stazione.origine}
         chiudi={() => chiudiStazione()} apriDettagli={() => { const id = machineData[stazione.i].id; chiudiStazione(false); onApriDispositivi?.(id); }} />}
       {scheda && createPortal(<SchedaOrbita scheda={scheda} chiudi={() => setScheda(null)} />, document.body)}
-      {createPortal(<div className="machine-stars" role="group" aria-label="Dispositivi collegati">
+      {!pannelloAperto && createPortal(<div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {
           const label = machine.id === null ? `${machine.nome}, da collegare. Registra un PC` : `${machine.nome}, ${statoMacchinaVisuale(machine)}, ${machine.agenti.length} ${machine.agenti.length === 1 ? "agente" : "agenti"}. Apri la stazione`;
           return <button key={machine.id ?? `slot-${i}`} className={`machine-star${machine.id === null ? ' is-empty' : ''}`}

@@ -20,6 +20,12 @@ Ogni agente attivo è raggiungibile anche tramite DOM/accessibile. Animazioni e 
 ## Pannelli di vetro
 Dettagli e sezioni si aprono sopra la scena in pannelli scuri traslucidi, leggibili e limitati al pannello; il nucleo resta visibile. Riutilizzare i pannelli esistenti. Supportare Esc, tastiera, focus contenuto e ritorno del focus; su telefono usare un foglio inferiore. Rispetta `prefers-reduced-motion`.
 
+**Lezioni (errori veri, 03/12/2026 — non ripeterli):**
+- Con un pannello, tendina, chat o menu aperto, gli elementi interattivi della scena (stelle dei PC, stanze, etichette) NON vanno renderizzati sopra: si leggevano e si cliccavano attraverso la tendina. Ogni portale su `document.body` della scena va condizionato a `!pannelloAperto`.
+- Lo sfondo con un pannello aperto si scurisce poco (scrim ~0.3) e resta visibile e in movimento; il pannello è vetro scuro leggibile. Mai `backdrop-filter` su uno scrim a schermo intero: rallenta molto il telefono.
+- Su telefono nulla (barra chat, fumetto di stato) deve coprire il contenuto del pannello: lasciare spazio in fondo.
+- Un lavoro sull'interfaccia è finito solo dopo la verifica sul sito vero (guardian-nexo.pages.dev) a 1512px e a 390px (iframe largo 390px nella pagina), con un pannello aperto.
+
 ## Email
 Finché non esiste un’integrazione, mostrare “Email non collegata” e uno stato vuoto esplicito per collegare Gmail. Non inventare messaggi né fingere invii. Tipizzare bozza, approvazione, invio, inviata ed errore; inviare richiede sempre approvazione.
 
