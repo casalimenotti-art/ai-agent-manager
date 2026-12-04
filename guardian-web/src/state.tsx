@@ -11,7 +11,7 @@ const CHAT = 'guardian:chat';
 export interface Pannello { p: string; id?: string; filtro?: string }
 /** `inCorso`: la risposta sta ancora arrivando; `stato`: cosa sta facendo Guardian adesso («Sto ragionando…»). */
 export interface Messaggio { id?: number; da: 'user' | 'guardian'; testo: string; fonte?: string; inCorso?: boolean; stato?: string }
-interface Toast { id: number; testo: string; errore?: boolean }
+interface Toast { id: number; testo: string; errore?: boolean; annulla?: () => void }
 
 interface Ctx {
   source: DataSource; user: User; snap: Snapshot | null; errore: string | null; caricato: number | null;
@@ -19,6 +19,8 @@ interface Ctx {
   ricarica: () => Promise<void>;
   esegui: <T>(fn: () => Promise<T>, ok?: string) => Promise<T | undefined>;
   toasts: Toast[]; toast: (testo: string, errore?: boolean) => void;
+  /** proposta 17: l'azione distruttiva parte dopo 5 s, finché c'è «Annulla» */
+  rimanda: (testo: string, fn: () => void) => void;
   pannello: Pannello | null; traccia: Pannello[]; apri: (p: Pannello, sostituisci?: boolean) => void; indietro: () => void; chiudi: () => void;
   messaggi: Messaggio[]; aggiungiMessaggio: (m: Messaggio) => void; aggiornaMessaggio: (id: number, m: Partial<Messaggio>) => void; pensa: boolean; setPensa: (v: boolean) => void;
   voce: 'ascolto' | 'parla' | null; setVoce: (v: 'ascolto' | 'parla' | null) => void;
@@ -71,8 +73,13 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
 
   const toast = useCallback((testo: string, err = false) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-3), { id, testo, errore: err }]);
+    setToasts((t) => [...t.slice(-2), { id, testo, errore: err }]); // al massimo 3 avvisi uno sopra l'altro
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), err ? 7000 : 3500);
+  }, []);
+  const rimanda = useCallback((testo: string, fn: () => void) => {
+    const id = Date.now() + Math.random(); const via = () => setToasts((t) => t.filter((x) => x.id !== id));
+    const timer = setTimeout(() => { via(); fn(); }, 5000);
+    setToasts((t) => [...t.slice(-2), { id, testo, annulla: () => { clearTimeout(timer); via(); } }]);
   }, []);
 
   const ricarica = useCallback(async () => {
@@ -142,9 +149,9 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
   const aggiornaMessaggio = useCallback((id: number, m: Partial<Messaggio>) => setMessaggi((x) => x.map((v) => (v.id === id ? { ...v, ...m } : v))), []);
 
   const v = useMemo<Ctx>(() => ({
-    source, user, snap, errore, caricato, diretta, pingMs: ping.ms, pingOk: ping.ok, pingAl: ping.al, ricarica, esegui, toasts, toast,
+    source, user, snap, errore, caricato, diretta, pingMs: ping.ms, pingOk: ping.ok, pingAl: ping.al, ricarica, esegui, toasts, toast, rimanda,
     pannello, traccia, apri, indietro, chiudi, messaggi, aggiungiMessaggio, aggiornaMessaggio, pensa, setPensa, voce, setVoce, paletteAperta, setPalette, esci: () => { try { localStorage.removeItem(CHAT); } catch { /* niente */ } onEsci(); }, stanza, apriStanza, ottimistico, presenti, parete, setParete,
-  }), [source, user, snap, errore, caricato, diretta, ping, ricarica, esegui, toasts, toast, pannello, traccia, apri, indietro, chiudi,
+  }), [source, user, snap, errore, caricato, diretta, ping, ricarica, esegui, toasts, toast, rimanda, pannello, traccia, apri, indietro, chiudi,
     messaggi, aggiungiMessaggio, pensa, voce, paletteAperta, onEsci, stanza, ottimistico, presenti, parete]);
   return <C.Provider value={v}>{children}</C.Provider>;
 }

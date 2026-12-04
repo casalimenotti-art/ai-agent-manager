@@ -9,7 +9,7 @@ import { STATO } from '../../data/source';
 import { Sezione, Vuoto } from '../kit';
 
 export function WorkflowPanel() {
-  const { snap, source, user } = useG();
+  const { snap, source, user, rimanda } = useG();
   const [testo, setTesto] = useState('');
   const [piano, setPiano] = useState<PianoWorkflow | null>(null);
   const [lavoro, setLavoro] = useState('');   // cosa sta facendo Guardian ora
@@ -95,7 +95,7 @@ export function WorkflowPanel() {
           <button className="btn sm" type="button" onClick={() => void cambia(() => source.impostaWorkflow?.(w.id, !w.attivo))}>
             {w.attivo ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}{w.attivo ? 'Pausa' : 'Riprendi'}</button>
           {elimina === w.id
-            ? <button className="btn sm danger" type="button" onClick={() => { setElimina(null); void cambia(() => source.eliminaWorkflow?.(w.id)); }}>Conferma elimina</button>
+            ? <button className="btn sm danger" type="button" onClick={() => { setElimina(null); rimanda(`Elimino «${w.titolo}» tra 5 secondi`, () => void cambia(() => source.eliminaWorkflow?.(w.id))); }}>Conferma elimina</button>
             : <button className="btn sm" type="button" aria-label={`Elimina ${w.titolo}`} onClick={() => setElimina(w.id)}><Trash2 size={14} aria-hidden />Elimina</button>}
         </>}
       </div>)}</div>}

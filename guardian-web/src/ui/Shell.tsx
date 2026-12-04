@@ -509,7 +509,8 @@ function Annunci() {
 
 function Toasts() {
   const { toasts } = useG();
-  return <div className="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`toast ${t.errore ? 'err' : ''}`}>{t.testo}</div>)}</div>;
+  return <div className="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`toast ${t.errore ? 'err' : ''}`}>{t.testo}
+    {t.annulla && <button type="button" className="btn sm" onClick={t.annulla}>Annulla</button>}</div>)}</div>;
 }
 
 export function Shell() {

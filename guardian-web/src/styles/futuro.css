@@ -176,3 +176,5 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
   /* la scritta "assegnato automaticamente" non schiaccia il titolo del task */
   .task-lato .pill.auto { display: none; }
 }
+/* Proposta 17: avviso con Annulla, cliccabile */
+.toast:has(button) { display: flex; align-items: center; gap: 12px; justify-content: space-between; pointer-events: auto; }

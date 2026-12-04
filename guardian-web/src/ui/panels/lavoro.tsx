@@ -155,7 +155,7 @@ export function TasksPanel({ filtro }: Pannello) {
 }
 
 export function TaskPanel({ id }: Pannello) {
-  const { snap, source, esegui, user, apri } = useG();
+  const { snap, source, esegui, user, apri, rimanda } = useG();
   const t = snap?.tasks.find((x) => String(x.id) === id);
   const [m, setM] = useState({ stato: t?.stato, priorita: t?.priorita, agente: t?.assigned_agent_id ?? '', next: t?.next_step ?? '' });
   const [mem, setMem] = useState<Memory[] | null>(null);
@@ -172,7 +172,7 @@ export function TaskPanel({ id }: Pannello) {
       {assegnatoAuto(t) && <span className="pill auto">assegnato automaticamente</span>}
       {!TASK_TERMINALI.includes(t.stato) && (user.id === t.responsabile || user.id === t.created_by) &&
         <button className="btn danger" type="button" onClick={() => {
-          void esegui(() => source.fermaTask(t.id, user.id), 'Arresto richiesto');
+          rimanda(`Fermo il task #${t.id} tra 5 secondi`, () => void esegui(() => source.fermaTask(t.id, user.id), 'Arresto richiesto'));
         }}>Ferma task</button>}
       {t.project_id && <button className="pill accent" style={{ border: 0, cursor: 'pointer' }} onClick={() => apri({ p: 'azienda', id: String(t.project_id) })}>
         {snap.projects.find((p) => p.id === t.project_id)?.nome}</button>}</div>
