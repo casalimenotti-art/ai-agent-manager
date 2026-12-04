@@ -25,7 +25,7 @@ function DecisioniVeloci({ chiudi }: { chiudi: () => void }) {
   const attese = (snap?.approvals ?? []).filter((a) => a.status === 'richiesta' && (!a.comando_dispositivo_id || a.comando_proprietario === user.id)).slice(0, 4);
   const decidi = (id: number, esito: 'approvata' | 'rifiutata') => void esegui(() => source.decidiApprovazione(id, esito, user.id), esito === 'approvata' ? 'Approvata' : 'Rifiutata');
   return (
-    <div className="decisioni-veloci" role="dialog" aria-label="Decisioni per te">
+    <div className="decisioni-veloci" role="group" aria-label="Decisioni per te">
       {attese.length === 0 ? <p className="dim" style={{ margin: 0 }}>Niente che puoi decidere tu adesso.</p> : attese.map((a) => (
         <div key={a.id} className="decisione">
           <span className="pill">{ETICHETTE_AZIONE[a.action_type]}</span>
