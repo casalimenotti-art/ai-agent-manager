@@ -30,8 +30,9 @@ function indiciAlternati(elementi: number, vertici = 1): Uint16Array {
 }
 
 const PALETTE: Record<StatoNucleo, number> = {
+  // proposta 20: la sfera respira con lo stato vero; tinte quasi bianche di DESIGN-GUARDIAN (riposo azzurro, lavoro ciano, decisione ambra, fatto verde)
   offline: 0x8a93a6, error: 0xffb4a8, listening: 0xdceBff, speaking: 0xdceBff,
-  thinking: 0xf2f6ff, approval: 0xff2bd6, working: 0xf2f6ff, completed: 0xf2f6ff, idle: 0xf2f6ff,
+  thinking: 0x9fe8f5, approval: 0xffd9a0, working: 0x9fe8f5, completed: 0xc8f5d8, idle: 0xdceBff,
 };
 
 /** Cervello Three.js caricato solo quando Atlas è già visibile; il Canvas 2D resta il fallback. */
