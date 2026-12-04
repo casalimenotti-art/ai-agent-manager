@@ -255,9 +255,16 @@ function Bolla({ m, nuova, domanda, chiedi }: { m: Messaggio; nuova: boolean; do
   );
 }
 
+function useLargo() { // portale fuori dalla barra: .dock ha transform, che sposterebbe un position:fixed
+  const [l, setL] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => { const m = matchMedia('(min-width: 1024px)'); const f = () => setL(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return l;
+}
+
 function Dock() {
   const { pannello, messaggi, stanza, snap, pensa, apri } = useG();
   const [selCmd, setSelCmd] = useState(0);
+  const largo = useLargo(); const laterale = largo && !pannello; // proposta 4: su PC la conversazione è un pannello a destra
   const voce = useVoce();
   const [testo, setTesto] = useState('');
   const [aperta, setAperta] = useState(false);
@@ -312,15 +319,16 @@ function Dock() {
     window.addEventListener('guardian:chiedi', f); return () => window.removeEventListener('guardian:chiedi', f);
   });
 
+  const convo = (
+    <div className={`convo${laterale ? ' laterale' : ''}`} role="log" aria-label="Conversazione con Guardian">
+      {messaggi.map((m, i) => <Bolla key={m.id ?? i} m={m} nuova={(m.id ?? 0) > apertoAlle.current} chiedi={(q) => void chiedi(q)}
+        domanda={m.da === 'guardian' ? messaggi.slice(0, i).reverse().find((x) => x.da === 'user')?.testo : undefined} />)}
+      <div ref={fine} />
+    </div>);
   return (
     <div className="dock">
       <BarraConversazione />
-      {aperta && messaggi.length > 0 && (
-        <div className={`convo${pannello ? '' : ' laterale'}`} role="log" aria-label="Conversazione con Guardian">
-          {messaggi.map((m, i) => <Bolla key={m.id ?? i} m={m} nuova={(m.id ?? 0) > apertoAlle.current} chiedi={(q) => void chiedi(q)}
-            domanda={m.da === 'guardian' ? messaggi.slice(0, i).reverse().find((x) => x.da === 'user')?.testo : undefined} />)}
-          <div ref={fine} />
-        </div>)}
+      {aperta && messaggi.length > 0 && (laterale ? createPortal(convo, document.body) : convo)}
       <div className={`dock-state${evento ? ` sev-${evento.severity}` : ''}`} role="status" aria-live={prioritario ? 'polite' : 'off'} title={statoComando}>{statoComando}</div>
       {proposti.length > 0 && <ul className="comandi-chat" id="comandi-chat" role="listbox" aria-label="Comandi rapidi">
         {proposti.map((c, i) => <li key={c.nome} id={`cmd-${c.nome.slice(1)}`} role="option" aria-selected={i === Math.min(selCmd, proposti.length - 1)}
