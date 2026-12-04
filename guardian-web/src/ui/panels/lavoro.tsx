@@ -134,7 +134,7 @@ export function TasksPanel({ filtro }: Pannello) {
     {nuovo && <NuovoTask onFatto={() => setNuovo(false)} />}
     {stessaCausa(lista, snap.events).map((g) => <p key={g.motivo} className="avviso-causa" role="status">
       <b>{g.ids.length} lavori fermi per lo stesso motivo:</b> {g.motivo} <span className="dim">({g.ids.map((i) => `#${i}`).join(', ')})</span></p>)}
-    {lista.length === 0 ? <Vuoto icona={ListTodo}>Nessun task in questo filtro.</Vuoto> : (
+    {lista.length === 0 ? <Vuoto icona={ListTodo} passo={f === 'attivi' ? { testo: 'Nuovo lavoro', p: 'lavoro' } : { testo: 'Vedi tutti', p: 'tasks', filtro: 'tutti' }}>Nessun task in questo filtro.</Vuoto> : (
       <div className="list">{lista.map((t) => {
         const fase = faseTask(t); const riga = t.stato === 'running' ? ultimaRiga(t, snap.logs) : undefined;
         const motivo = motivoBlocco(t, snap.events); const ag = snap.agents.find((a) => a.id === t.assigned_agent_id);
@@ -266,7 +266,7 @@ export function ApprovalsPanel({ filtro }: Pannello) {
     <div className="row"><button className="btn" onClick={() => setNuova((n) => !n)} aria-expanded={nuova}><Plus size={16} aria-hidden />Richiedi approvazione</button></div>
     {nuova && <NuovaApprovazione taskId={taskId} onFatto={() => setNuova(false)} />}
     <h3 className="section-title">In attesa <span className="count">{attese.length + taskFermi.length}</span></h3>
-    {attese.length + taskFermi.length === 0 ? <Vuoto icona={ShieldCheck}>Niente da approvare.</Vuoto> : <div className="list">{attese.map(riga)}
+    {attese.length + taskFermi.length === 0 ? <Vuoto icona={ShieldCheck} passo={{ testo: 'Vedi i lavori', p: 'tasks' }}>Niente da approvare. Qui arrivano spese, pubblicazioni e comandi che gli agenti non possono fare da soli.</Vuoto> : <div className="list">{attese.map(riga)}
       {taskFermi.map((t) => <button key={`t${t.id}`} className="item" onClick={() => apri({ p: 'task', id: String(t.id) })}><ListTodo size={16} aria-hidden color="var(--warn)" />
         <div style={{ flex: 1 }}><div className="t">#{t.id} {t.titolo}</div><div className="s">Lavoro fermo in attesa di approvazione · {fa(t.updated_at ?? t.created_at)}</div></div>
         <span className="pill warn">task</span></button>)}</div>}

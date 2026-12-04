@@ -154,7 +154,7 @@ export function CommandCenter() {
 
       <Sezione titolo="Task attivi" icona={ListTodo} conta={snap?.tasks.filter((t) => !TASK_TERMINALI.includes(t.stato)).length} className="col-7"
         azione={<button className="btn ghost sm" onClick={() => apri({ p: 'tasks' })}>Vedi tutti</button>}>
-        {!snap ? <Scheletro /> : taskImportanti(snap.tasks).length === 0 ? <Vuoto icona={ListTodo}>Nessun task attivo.</Vuoto> : (
+        {!snap ? <Scheletro /> : taskImportanti(snap.tasks).length === 0 ? <Vuoto icona={ListTodo} passo={{ testo: 'Nuovo lavoro', p: 'lavoro' }}>Nessun lavoro attivo. Scrivi cosa serve e Guardian lo divide tra i PC liberi.</Vuoto> : (
           <div className="list">
             {taskImportanti(snap.tasks).map((t) => (
               <button key={t.id} className="item" onClick={() => apri({ p: 'task', id: String(t.id) })}>
@@ -170,7 +170,7 @@ export function CommandCenter() {
 
       <Sezione titolo="Approvazioni in attesa" icona={ShieldCheck} conta={r?.approvazioni} className="col-5"
         azione={<button className="btn ghost sm" onClick={() => apri({ p: 'approvazioni' })}>Centro approvazioni</button>}>
-        {!snap ? <Scheletro /> : !snap.approvals.some((a) => a.status === 'richiesta') ? <Vuoto icona={ShieldCheck}>Niente da approvare.</Vuoto> : (
+        {!snap ? <Scheletro /> : !snap.approvals.some((a) => a.status === 'richiesta') ? <Vuoto icona={ShieldCheck}>Niente da approvare. Qui arrivano spese, pubblicazioni e comandi che gli agenti non possono fare da soli.</Vuoto> : (
           <div className="list">
             {snap.approvals.filter((a) => a.status === 'richiesta').slice(0, 5).map((a) => (
               <button key={a.id} className="item" onClick={() => apri({ p: 'approvazione', id: String(a.id) })}>
@@ -195,7 +195,7 @@ export function CommandCenter() {
 
       <Sezione titolo="Aziende" icona={Building2} conta={snap?.projects.length} className="col-5"
         azione={<button className="btn ghost sm" onClick={() => apri({ p: 'aziende' })}>Gestisci</button>}>
-        {!snap ? <Scheletro /> : snap.projects.length === 0 ? <Vuoto icona={Building2}>Nessuna azienda. Creane una da «Gestisci».</Vuoto> : (
+        {!snap ? <Scheletro /> : snap.projects.length === 0 ? <Vuoto icona={Building2} passo={{ testo: 'Aggiungi azienda', p: 'aziende' }}>Nessuna azienda. Ogni lavoro può essere legato a un cliente.</Vuoto> : (
           <div className="list">
             {snap.projects.filter((p) => p.stato === 'attivo').map((p) => {
               const ts = snap.tasks.filter((t) => t.project_id === p.id);

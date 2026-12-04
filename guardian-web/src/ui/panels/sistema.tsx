@@ -92,7 +92,7 @@ export function AziendePanel() {
   if (!snap) return <Scheletro />;
   return (<>
     <p className="note">Le aziende sono i progetti di Nova. Ricavi, spese e clienti non hanno ancora una fonte reale nel database: non vengono mostrati.</p>
-    {snap.projects.length === 0 ? <Vuoto icona={Building2}>Nessuna azienda.</Vuoto> : <div className="list">{snap.projects.map((p) => (
+    {snap.projects.length === 0 ? <Vuoto icona={Building2}>Nessuna azienda. Aggiungila con il modulo di questo pannello: i lavori potranno essere legati a lei.</Vuoto> : <div className="list">{snap.projects.map((p) => (
       <button key={p.id} className="item" onClick={() => apri({ p: 'azienda', id: String(p.id) })}><Building2 size={16} aria-hidden />
         <div style={{ flex: 1 }}><div className="t">{p.nome}</div><div className="s">{p.stato} · {snap.tasks.filter((t) => t.project_id === p.id && !TASK_TERMINALI.includes(t.stato)).length} task aperti</div></div></button>))}</div>}
     <form className="card stack" onSubmit={async (e) => { e.preventDefault();
