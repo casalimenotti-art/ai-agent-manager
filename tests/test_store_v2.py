@@ -19,7 +19,7 @@ def s():
 
 
 def test_duplicati_solo_tra_aperti(s):
-    p = s.create_project("Nexo")
+    p = s.create_project("Nova")
     s.create_task("Sito Bellini", project_id=p["id"])
     with pytest.raises(ValidazioneError, match="Esiste già"):
         s.create_task("sito bellini", project_id=p["id"])
@@ -28,7 +28,7 @@ def test_duplicati_solo_tra_aperti(s):
     s.update_task(t["id"], stato="cancelled")
     s.create_task("Sito Bellini", project_id=p["id"])  # il vecchio è chiuso: ammesso
     with pytest.raises(ValidazioneError, match="progetto"):
-        s.create_project("NEXO")
+        s.create_project("Nova")
 
 
 def test_dipendenze(s):

@@ -34,3 +34,70 @@
   .nexo-pianeta { min-height: 62px; padding-inline: var(--s-3); }
 }
 @media (prefers-reduced-motion: reduce) { .nexo-pianeta-intro .nexo-globo { animation: none; } }
+
+.cc .nexo-mappa { position: absolute; inset: max(186px, 26%) 3% 30%; z-index: 3; pointer-events: none; }
+.nexo-mappa ul { position: absolute; inset: 0; list-style: none; padding: 0; margin: 0; }
+.nexo-mappa li { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); }
+.nexo-traiettorie { position: absolute; inset: 8% 12% -2%; }
+.nexo-traiettorie i { position: absolute; inset: 9% 0; border: 1px solid rgba(164, 199, 222, .31); border-radius: 50%; transform: rotate(-9deg); }
+.nexo-traiettorie i + i { inset: 21% 13%; border-color: rgba(164, 199, 222, .21); transform: rotate(12deg); }
+.nexo-nodo { pointer-events: auto; display: grid; justify-items: center; gap: 5px; place-content: center; min-width: 46px; min-height: 48px;
+  padding: 3px; border: 0; border-radius: 12px; background: transparent; color: #f2f6ff; text-align: center; cursor: pointer; touch-action: manipulation; }
+.nexo-nodo > span:last-child { padding: 3px 8px; border-radius: 6px; background: #101725; color: #f2f6ff; border: 1px solid #536274;
+  font-size: var(--fs-xs); font-weight: 650; line-height: 1.15; white-space: nowrap; }
+.nexo-nodo:hover > span:last-child, .nexo-nodo:focus-visible > span:last-child { border-color: #b6eafb; background: #223b52; }
+.nexo-nodo:focus-visible { outline: 2px solid #b6eafb; outline-offset: 3px; }
+.nexo-nodo .nexo-globo { width: 36px; height: 36px; }
+.nexo-nodo[data-pilota="true"] .nexo-globo { width: 48px; height: 48px; }
+.nexo-nodo[data-pilota="true"] > span:last-child { border-color: #adc8db; }
+.calma:not(.calma-visibile) .cc .hero-comandi { opacity: 1; pointer-events: auto; }
+.scena-sotto .cc .hero-comandi, .shell.con-pannello .cc .hero-comandi { visibility: hidden; }
+@keyframes nexo-orbita-lenta {
+  0%, 100% { transform: translate(-50%, -50%); }
+  25% { transform: translate(calc(-50% + 6px), calc(-50% - 3px)); }
+  75% { transform: translate(calc(-50% - 6px), calc(-50% + 3px)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nexo-mappa li { animation: nexo-orbita-lenta 24s ease-in-out infinite var(--sfasamento); }
+  .nexo-mappa:is(:hover, :focus-within) li { animation-play-state: paused; }
+}
+@media (max-width: 720px) {
+  .cc .nexo-mappa { inset: max(214px, 32%) 3% 30%; }
+  .cc .hero-comandi { top: 164px; }
+  .nexo-mappa li { left: clamp(49px, var(--x), calc(100% - 49px)); }
+  .nexo-nodo > span:last-child { font-size: 11px; padding-inline: 5px; }
+  .nexo-nodo .nexo-globo { width: 29px; height: 29px; }
+  .nexo-nodo[data-pilota="true"] .nexo-globo { width: 38px; height: 38px; }
+  .nexo-nodo .nexo-globo::after { inset-block: 10px; }
+}
+@media (max-width: 480px) {
+  .cc .nexo-mappa { inset: max(238px, 36%) 2% 25%; }
+  .nexo-mappa li:nth-child(5) { --y: 69% !important; }
+  .nexo-mappa li:nth-child(6) { --y: 69% !important; }
+  .nexo-mappa li:nth-child(7) { --x: 25% !important; }
+  .nexo-mappa li:nth-child(9) { --x: 75% !important; }
+}
+.nexo-casi-metriche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); gap: 12px; margin: 0; }
+.nexo-casi-metriche div { border-left: 1px solid var(--border-1); padding-inline: 10px; }
+.nexo-casi-metriche dt { color: var(--text-2); font-size: var(--fs-xs); }
+.nexo-casi-metriche dd { margin: 3px 0 0; font-size: var(--fs-xl); font-variant-numeric: tabular-nums; }
+.nexo-caso-form { padding: var(--s-3); background: var(--bg-1); border-radius: var(--r-2); }
+.nexo-caso-campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: var(--s-2); }
+.nexo-casi-lista { list-style: none; padding: 0; margin: 0; }
+.nexo-casi-lista li { display: grid; gap: 6px; margin-block: 8px; }
+.nexo-casi-lista li > a { justify-self: start; white-space: normal; }
+.nexo-caso-riga { display: flex; flex-wrap: wrap; justify-content: flex-start; text-align: left; min-height: 44px; }
+.nexo-caso-riga span:last-child { margin-left: auto; }
+.nexo-pilota { border: 1px solid var(--border-1); border-radius: var(--r-2); padding: 0 var(--s-3) var(--s-3); }
+.nexo-pilota:not([open]) { padding-bottom: 0; }
+.nexo-pilota summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 650; }
+.nexo-pilota-passi { display: flex; gap: 8px; flex-wrap: wrap; padding: 0; list-style: none; margin-block: 12px; }
+.nexo-pilota-passi button { min-width: 44px; min-height: 44px; }
+.nexo-pilota-passi button[aria-current="step"] { border-color: var(--accent-2); color: var(--accent-2); }
+.nexo-pilota-passo { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; padding: 12px 0; }
+.nexo-pilota-passo h3 { margin: 0 0 4px; font-size: var(--fs-md); }
+.nexo-pilota-passo p { margin: 0 0 8px; }
+@media (prefers-reduced-motion: no-preference) { .nexo-pilota-passo { animation: nexo-atterraggio 220ms ease-out; } }
+.nexo-fonti { padding-inline-start: 1.4rem; }
+.nexo-fonti li { margin-block: 8px; }
+.nexo-fonti a { color: var(--accent-2); text-decoration: underline; }

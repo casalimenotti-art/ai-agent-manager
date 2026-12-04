@@ -1,8 +1,8 @@
 import type { Project, Task } from '../types';
 
 export const PIANETI_NEXO = [
-  { id: 'icaller', nome: 'iCaller', descrizione: 'Telefonate, receptionist AI e appuntamenti.', colore: 'cyan',
-    flusso: ['Mappa chiamate e domande frequenti', 'Prepara e prova il copione vocale', 'Controlla appuntamenti e passaggio a un operatore'],
+  { id: 'icaller', nome: 'AI Caller Assistant', descrizione: 'Chiamate in arrivo e perse, prenotazioni e Google Calendar.', colore: 'cyan',
+    flusso: ['Rileva chiamate e richieste di appuntamento', 'Verifica disponibilità e passa i casi delicati a una persona', 'Conferma dal calendario e misura le prenotazioni recuperate'],
     esempio: 'Prepara un copione per rispondere alle chiamate e fissare appuntamenti.' },
   { id: 'radar-clienti', nome: 'Radar clienti', descrizione: 'Trova nuove aziende e verifica le opportunità.', colore: 'blue',
     flusso: ['Scegli settore e zona', 'Verifica attività, sito e fonti pubbliche', 'Ordina i prospect per priorità commerciale'],
@@ -10,12 +10,12 @@ export const PIANETI_NEXO = [
   { id: 'recupero-clienti', nome: 'Recupero clienti', descrizione: 'Riapri trattative e riattiva clienti inattivi.', colore: 'violet',
     flusso: ['Individua richieste inevase e trattative ferme', 'Prepara follow-up e proposte di riattivazione', 'Misura risposte, appuntamenti e ritorni'],
     esempio: 'Prepara un piano di riattivazione per le richieste rimaste senza risposta, usando dati aggregati.' },
-  { id: 'recupero-incassi', nome: 'Recupero incassi', descrizione: 'Individua ricavi persi e importi da verificare.', colore: 'gold',
-    flusso: ['Stima le perdite da prenotazioni mancate e preventivi fermi', 'Verifica scadenze e importi aperti', 'Distingui incassi effettivi e stime'],
+  { id: 'recupero-incassi', nome: 'Recupero incassi', descrizione: 'Fatture, preventivi, prenotazioni mancate e tempo perso.', colore: 'gold',
+    flusso: ['Rileva la perdita e registra fonte, valore e tempo', 'Definisci il prossimo passo e fai verificare i ricontatti', 'Registra risposta, prenotazione e incasso confermati'],
     esempio: 'Prepara un prospetto aggregato degli incassi da verificare e separa le stime dagli importi confermati.' },
-  { id: 'problem-solving', nome: 'Problem solving', descrizione: 'Correggi i processi che fanno perdere lavoro alle aziende.', colore: 'teal',
-    flusso: ['Verifica dove si perdono richieste, clienti o tempo', 'Definisci un pilota con il titolare', 'Confronta i risultati prima e dopo'],
-    esempio: 'Imposta un audit delle richieste perse e proponi un pilota con una misura di partenza.' },
+  { id: 'contatto-clienti', nome: 'Contatto clienti', descrizione: 'Bozze e approvazioni per email, WhatsApp e Instagram.', colore: 'teal',
+    flusso: ['Scegli il canale con il responsabile', 'Prepara la bozza e richiedi la verifica', 'Registra l’esito dopo il contatto umano'],
+    esempio: 'Prepara tre bozze di ricontatto e chiedimi quale canale utilizzare e quale bozza approvare.' },
   { id: 'amministrazione', nome: 'Amministrazione', descrizione: 'Burocrazia, documenti, costi e scadenze NEXO.', colore: 'silver',
     flusso: ['Raccogli ciò che serve per ogni pratica', 'Assegna il responsabile e la scadenza', 'Verifica completamento e documenti'],
     esempio: 'Prepara la checklist delle pratiche NEXO da verificare, con responsabili e scadenze.' },
@@ -31,7 +31,13 @@ export const PIANETI_NEXO = [
 ] as const;
 
 export type PianetaNexo = (typeof PIANETI_NEXO)[number];
-export const pianetaNexo = (id?: string) => PIANETI_NEXO.find((pianeta) => pianeta.id === id);
+export const pianetaNexo = (id?: string) => PIANETI_NEXO.find((pianeta) => pianeta.id === (id === 'problem-solving' ? 'recupero-incassi' : id));
+
+function nomiPianeta(pianeta: PianetaNexo): string[] {
+  if (pianeta.id === 'icaller') return [pianeta.nome, 'iCaller'];
+  if (pianeta.id === 'recupero-incassi') return [pianeta.nome, 'Problem solving'];
+  return [pianeta.nome];
+}
 
 export function titoloTaskPianeta(pianeta: PianetaNexo, titolo: string): string {
   const prefisso = `[${pianeta.nome}] `;
@@ -39,17 +45,19 @@ export function titoloTaskPianeta(pianeta: PianetaNexo, titolo: string): string 
 }
 
 export function progettoPianeta(pianeta: PianetaNexo, progetti: Project[]): Project | undefined {
-  return progetti.find((progetto) => progetto.nome.trim().toLocaleLowerCase('it-IT') === pianeta.nome.toLocaleLowerCase('it-IT'));
+  return progetti.find((progetto) => nomiPianeta(pianeta).some((n) => progetto.nome.trim().toLocaleLowerCase('it-IT') === n.toLocaleLowerCase('it-IT')));
 }
 
 export function taskDelPianeta(pianeta: PianetaNexo, tasks: Task[], progetti: Project[]): Task[] {
-  const progetto = progettoPianeta(pianeta, progetti);
-  const prefisso = `[${pianeta.nome}] `;
-  return tasks.filter((task) => task.titolo.startsWith(prefisso) ||
-    (progetto && task.project_id === progetto.id && !PIANETI_NEXO.some((altro) => task.titolo.startsWith(`[${altro.nome}] `))));
+  const nomi = nomiPianeta(pianeta);
+  const progettiAffini = new Set(progetti.filter((p) => nomi.some((n) => p.nome.trim().toLowerCase() === n.toLowerCase())).map((p) => p.id));
+  const selezionati = new Set(tasks.filter((task) => nomi.some((n) => task.titolo.startsWith(`[${n}] `)) ||
+    (task.project_id != null && progettiAffini.has(task.project_id) &&
+      !PIANETI_NEXO.some((altro) => nomiPianeta(altro).some((n) => task.titolo.startsWith(`[${n}] `))))).map((t) => t.id));
+  return tasks.filter((t) => selezionati.has(t.id) || selezionati.has(Number(t.titolo.match(/ · #(\d+)$/)?.[1])));
 }
 
 export function nomeTaskPianeta(pianeta: PianetaNexo, titolo: string): string {
-  const prefisso = `[${pianeta.nome}] `;
-  return titolo.startsWith(prefisso) ? titolo.slice(prefisso.length) : titolo;
+  const prefisso = nomiPianeta(pianeta).map((n) => `[${n}] `).find((p) => titolo.startsWith(p));
+  return prefisso ? titolo.slice(prefisso.length) : titolo;
 }

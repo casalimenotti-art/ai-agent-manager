@@ -6,11 +6,12 @@ import type { Snapshot, User } from './types';
 
 export const POLLING_MS = 20_000;
 const PING_MS = 30_000;
+const CHAT = 'guardian:chat';
 
 export interface Pannello { p: string; id?: string; filtro?: string }
 /** `inCorso`: la risposta sta ancora arrivando; `stato`: cosa sta facendo Guardian adesso («Sto ragionando…»). */
 export interface Messaggio { id?: number; da: 'user' | 'guardian'; testo: string; fonte?: string; inCorso?: boolean; stato?: string }
-interface Toast { id: number; testo: string; errore?: boolean }
+interface Toast { id: number; testo: string; errore?: boolean; annulla?: () => void }
 
 interface Ctx {
   source: DataSource; user: User; snap: Snapshot | null; errore: string | null; caricato: number | null;
@@ -18,7 +19,9 @@ interface Ctx {
   ricarica: () => Promise<void>;
   esegui: <T>(fn: () => Promise<T>, ok?: string) => Promise<T | undefined>;
   toasts: Toast[]; toast: (testo: string, errore?: boolean) => void;
-  pannello: Pannello | null; traccia: Pannello[]; apri: (p: Pannello) => void; indietro: () => void; chiudi: () => void;
+  /** proposta 17: l'azione distruttiva parte dopo 5 s, finché c'è «Annulla» */
+  rimanda: (testo: string, fn: () => void) => void;
+  pannello: Pannello | null; traccia: Pannello[]; apri: (p: Pannello, sostituisci?: boolean) => void; indietro: () => void; chiudi: () => void;
   messaggi: Messaggio[]; aggiungiMessaggio: (m: Messaggio) => void; aggiornaMessaggio: (id: number, m: Partial<Messaggio>) => void; pensa: boolean; setPensa: (v: boolean) => void;
   voce: 'ascolto' | 'parla' | null; setVoce: (v: 'ascolto' | 'parla' | null) => void;
   paletteAperta: boolean; setPalette: (v: boolean) => void; esci: () => void;
@@ -53,7 +56,11 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
   const [ping, setPing] = useState<{ ms: number | null; ok: boolean | null; al: number | null }>({ ms: null, ok: null, al: null });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [traccia, setTraccia] = useState<Pannello[]>(() => { const p = leggiUrl(); return p ? [p] : []; });
-  const [messaggi, setMessaggi] = useState<Messaggio[]>([]);
+  // la conversazione resta tra una visita e l'altra (proposta 4), solo in questo browser; si cancella uscendo
+  const [messaggi, setMessaggi] = useState<Messaggio[]>(() => {
+    try { return (JSON.parse(localStorage.getItem(CHAT) ?? '[]') as Messaggio[]).filter((m) => !m.inCorso && m.testo).slice(-40); } catch { return []; }
+  });
+  useEffect(() => { try { localStorage.setItem(CHAT, JSON.stringify(messaggi.filter((m) => !m.inCorso).slice(-40))); } catch { /* spazio pieno: pazienza */ } }, [messaggi]);
   const [pensa, setPensa] = useState(false);
   const [voce, setVoce] = useState<'ascolto' | 'parla' | null>(null);
   const [paletteAperta, setPalette] = useState(false);
@@ -66,8 +73,13 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
 
   const toast = useCallback((testo: string, err = false) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-3), { id, testo, errore: err }]);
+    setToasts((t) => [...t.slice(-2), { id, testo, errore: err }]); // al massimo 3 avvisi uno sopra l'altro
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), err ? 7000 : 3500);
+  }, []);
+  const rimanda = useCallback((testo: string, fn: () => void) => {
+    const id = Date.now() + Math.random(); const via = () => setToasts((t) => t.filter((x) => x.id !== id));
+    const timer = setTimeout(() => { via(); fn(); }, 5000);
+    setToasts((t) => [...t.slice(-2), { id, testo, annulla: () => { clearTimeout(timer); via(); } }]);
   }, []);
 
   const ricarica = useCallback(async () => {
@@ -126,10 +138,10 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
 
   const pannello = traccia.length ? traccia[traccia.length - 1] : null;
   useEffect(() => { scriviUrl(pannello, stanza, parete); }, [pannello, stanza, parete]);
-  const apri = useCallback((p: Pannello) => setTraccia((t) => {
+  const apri = useCallback((p: Pannello, sostituisci?: boolean) => setTraccia((t) => {
     const ultimo = t[t.length - 1];
     if (ultimo && ultimo.p === p.p && ultimo.id === p.id && ultimo.filtro === p.filtro) return t;
-    return [...t.slice(-5), p];
+    return sostituisci ? [p] : [...t.slice(-5), p];
   }), []);
   const indietro = useCallback(() => setTraccia((t) => t.slice(0, -1)), []);
   const chiudi = useCallback(() => setTraccia([]), []);
@@ -137,18 +149,18 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
   const aggiornaMessaggio = useCallback((id: number, m: Partial<Messaggio>) => setMessaggi((x) => x.map((v) => (v.id === id ? { ...v, ...m } : v))), []);
 
   const v = useMemo<Ctx>(() => ({
-    source, user, snap, errore, caricato, diretta, pingMs: ping.ms, pingOk: ping.ok, pingAl: ping.al, ricarica, esegui, toasts, toast,
-    pannello, traccia, apri, indietro, chiudi, messaggi, aggiungiMessaggio, aggiornaMessaggio, pensa, setPensa, voce, setVoce, paletteAperta, setPalette, esci: onEsci, stanza, apriStanza, ottimistico, presenti, parete, setParete,
-  }), [source, user, snap, errore, caricato, diretta, ping, ricarica, esegui, toasts, toast, pannello, traccia, apri, indietro, chiudi,
+    source, user, snap, errore, caricato, diretta, pingMs: ping.ms, pingOk: ping.ok, pingAl: ping.al, ricarica, esegui, toasts, toast, rimanda,
+    pannello, traccia, apri, indietro, chiudi, messaggi, aggiungiMessaggio, aggiornaMessaggio, pensa, setPensa, voce, setVoce, paletteAperta, setPalette, esci: () => { try { localStorage.removeItem(CHAT); } catch { /* niente */ } onEsci(); }, stanza, apriStanza, ottimistico, presenti, parete, setParete,
+  }), [source, user, snap, errore, caricato, diretta, ping, ricarica, esegui, toasts, toast, rimanda, pannello, traccia, apri, indietro, chiudi,
     messaggi, aggiungiMessaggio, pensa, voce, paletteAperta, onEsci, stanza, ottimistico, presenti, parete]);
   return <C.Provider value={v}>{children}</C.Provider>;
 }
 
 /** Preferenze personali (solo interfaccia): localStorage, con fallback se non disponibile. */
 export interface Preferenze { voce: boolean; livello: 'silenzio' | 'critici' | 'importanti' | 'tutti'; silenzioDa: string; silenzioA: string; animazioni: boolean; coloriStanze: 'accesa' | 'soft'; suoni: boolean;
-  /** volto di NEXO Sentinel come sfondo: animato (WebGL), immagine ferma o spento */ volto: 'acceso' | 'immagine' | 'spento'; /** sfondo del Centro: Atlas (costellazione) o Volto */ sfondo: 'atlas' | 'volto'; vetro: 'forte' | 'leggero' | 'spento';
-  /** tendina dei numeri del Centro: chiusa all'avvio */ numeriAperti: boolean; dettagliAperti: boolean }
-const PREF_DEFAULT: Preferenze = { voce: false, livello: 'critici', silenzioDa: '22:00', silenzioA: '08:00', animazioni: true, coloriStanze: 'accesa', suoni: false, volto: 'acceso', sfondo: 'atlas', vetro: 'leggero', numeriAperti: false, dettagliAperti: false };
+  /** volto di Nova Sentinel come sfondo: animato (WebGL), immagine ferma o spento */ volto: 'acceso' | 'immagine' | 'spento'; /** sfondo del Centro: Atlas (costellazione) o Volto */ sfondo: 'atlas' | 'volto'; vetro: 'forte' | 'leggero' | 'spento';
+  /** tendina dei numeri del Centro: chiusa all'avvio */ numeriAperti: boolean; dettagliAperti: boolean; /** proposta 23 */ riassuntoSera: boolean }
+const PREF_DEFAULT: Preferenze = { voce: false, livello: 'critici', silenzioDa: '22:00', silenzioA: '08:00', animazioni: true, coloriStanze: 'accesa', suoni: false, volto: 'acceso', sfondo: 'atlas', vetro: 'leggero', numeriAperti: false, dettagliAperti: false, riassuntoSera: true };
 export function leggiPreferenze(): Preferenze {
   try { return { ...PREF_DEFAULT, ...JSON.parse(localStorage.getItem('guardian.pref') || '{}') }; } catch { return PREF_DEFAULT; }
 }

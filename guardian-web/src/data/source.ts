@@ -1,4 +1,5 @@
 import type { Cambio } from '../logic/live';
+import type { NuovoWorkflow, Workflow } from '../logic/workflow';
 import type { AgentLog, Approval, Costo, Scadenza, Vendita, Memory, Priorita, Snapshot, Task, TaskStato, User } from '../types';
 
 export type Diretta = 'live' | 'polling' | 'off';
@@ -12,7 +13,7 @@ export interface NuovoTask {
   expected_result?: string; completion_criteria?: string; next_step?: string;
 }
 export type ModificaTask = Partial<Pick<Task, 'stato' | 'priorita' | 'assigned_agent_id' | 'responsabile' | 'next_step' |
-  'project_id' | 'result' | 'error' | 'depends_on'>>;
+  'project_id' | 'result' | 'error' | 'depends_on' | 'descrizione'>>;
 
 /** Unica porta d'accesso ai dati per la UI. SupabaseSource in produzione; DemoSource solo in locale (VITE_DEMO=1). */
 export interface DataSource {
@@ -31,7 +32,7 @@ export interface DataSource {
   /** Annuncia la propria presenza nell'HQ e riceve l'elenco di chi c'è. */
   presenza(u: User, onPresenti: (p: Presente[]) => void): Presenza;
   creaTask(t: NuovoTask, by: string): Promise<Task>;
-  modificaTask(id: number, campi: ModificaTask, by: string): Promise<Task>;
+  modificaTask(id: number, campi: ModificaTask, by: string, versione?: string): Promise<Task>;
   fermaTask(id: number, by: string): Promise<void>;
   decidiApprovazione(id: number, stato: 'approvata' | 'rifiutata', by: string): Promise<void>;
   richiediApprovazione(a: Pick<Approval, 'action' | 'action_type'> & Partial<Approval>, by: string): Promise<void>;
@@ -56,6 +57,11 @@ export interface DataSource {
   revocaPc(id: number, nuovoHash: string, by: string, nome: string): Promise<void>;
   /** Domanda al cervello sul PC del titolare: restituisce le frasi della risposta mentre arrivano (le righe con STATO sono stati, non testo). */
   chiediCervello(userId: string, testo: string, contesto: Record<string, unknown>, attesaMs?: number): AsyncIterable<string>;
+  /** Workflow ricorrenti (migrazione 014). Facoltativi: assenti = database senza la migrazione. */
+  listaWorkflow?(): Promise<Workflow[]>;
+  creaWorkflow?(w: NuovoWorkflow): Promise<void>;
+  impostaWorkflow?(id: number, attivo: boolean): Promise<void>;
+  eliminaWorkflow?(id: number): Promise<void>;
   /** Ultimo battito del cervello letto ora dal database (lo snapshot può essere vecchio). Facoltativo. */
   battitoCervello?(): Promise<string | null>;
   /** Motore che ha appena risposto (il bridge lo segna prima della risposta). Facoltativo. */

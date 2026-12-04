@@ -21,7 +21,7 @@ def s():
 
 
 def test_memoria_fonte_ricerca_e_sostituzione(s):
-    p = s.create_project("Nexo")
+    p = s.create_project("Nova")
     a = s.add_memory("decisione", "Usiamo Supabase come backend condiviso", "GUARDIAN_DECISIONS.md", p["id"], None, "menotti")
     with pytest.raises(ValidazioneError, match="fonte"):
         s.add_memory("decisione", "senza fonte", "")

@@ -8,6 +8,12 @@ Fondo `#000000` (massimo `#02030A`), luce stellare `#F2F6FF`; tinte stanza quasi
 
 I pulsanti secondari sono pillole chiare e discrete (`rgba(242,246,255,.04)`, bordo bianco al 22%, testo `#F2F6FF`, alone lieve); i primari hanno fondo `rgba(242,246,255,.92)` e testo scuro. Focus evidente, transizioni brevi e contrasto AA. Testo ordinario almeno 14 px (mai sotto 12 px).
 
+## Regola delle sovrapposizioni (titolare, 03/12, obbligatoria)
+Quando due oggetti si sovrappongono si vede SOLO quello in primo piano: quello che sta sotto non deve trasparire né spuntare sopra.
+- Pannelli, schede, drawer, fumetti e testi hanno fondo opaco e coprono la scena 3D, le etichette dei PC, i pianeti e i pulsanti del Centro.
+- Gli overlay della scena (stelle dei PC, pianeti, pulsanti del Centro, chip, HUD) si nascondono quando sopra c'è un pannello, oppure quando si scorre sotto la scena.
+- Controllo obbligatorio prima di ogni consegna: a 1512px e a 390px, scorrendo ogni pagina e aprendo ogni pannello fino in fondo, nessun testo deve avere qualcosa disegnato sopra.
+
 ## Cervello 3D
 Il nucleo Guardian è una geometria 3D reale con prospettiva, luce, guscio di punti, anelli, filamenti e particelle. Ruota e respira lentamente; trascinamento, zoom e reset da tastiera sono accessibili. I suoi stati derivano esclusivamente dallo stato reale di Guardian e della voce. Conservare l’Atlas Canvas 2D come fallback WebGL.
 
@@ -27,7 +33,7 @@ Dettagli e sezioni si aprono sopra la scena in pannelli scuri traslucidi, leggib
 - Un lavoro sull'interfaccia è finito solo dopo la verifica sul sito vero (guardian-nexo.pages.dev) a 1512px e a 390px (iframe largo 390px nella pagina), con un pannello aperto.
 
 ## Email
-Finché non esiste un’integrazione, mostrare “Email non collegata” e uno stato vuoto esplicito per collegare Gmail. Non inventare messaggi né fingere invii. Tipizzare bozza, approvazione, invio, inviata ed errore; inviare richiede sempre approvazione.
+La sezione Email è stata tolta (03/12/2026): senza integrazione Gmail era solo un segnaposto. Quando esisterà, mostrare solo messaggi veri e inviare sempre con approvazione.
 
 ## Dati, accessibilità e prestazioni
 Numeri, macchine, stati e attività provengono dallo snapshot reale. Stelle e polvere sono decorative e dichiarate tali nel riepilogo accessibile; ogni informazione della scena è disponibile anche nei controlli DOM. Usare semantica, nomi accessibili, focus visibile, contrasto AA, target comodi, navigazione da tastiera e regioni live appropriate.
@@ -36,3 +42,4 @@ Usare un solo ciclo di rendering, sospenderlo a scheda nascosta, limitare DPR e 
 
 ## Funzionalità e linee guida
 Preservare autenticazione, dati Supabase, realtime, stanze, agenti, task, approvazioni, dispositivi, voce, navigazione e logica dei pannelli esistenti. Ogni modifica frontend deve applicare le Vercel Web Interface Guidelines e la skill `web-design-guidelines` quando disponibile.
+- **Più sessioni nello stesso worktree (errore vero, 03/12/2026):** `git add guardian-web/src` ha messo nel commit e nel deploy il lavoro a metà di un'altra sessione. Fai sempre `git add` con i nomi dei file che hai toccato tu e guarda `git diff --cached --stat` prima di fare commit.

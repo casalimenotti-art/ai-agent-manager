@@ -1,6 +1,6 @@
-# NEXO Sentinel: il volto 3D di Guardian
+# Nova Sentinel: il volto 3D di Guardian
 
-Il robot è un design **originale** di NEXO: una testa da mech con un grande occhio-nucleo blu, la scritta «NEXO SRL»
+Il robot è un design **originale** di Nova: una testa da mech con un grande occhio-nucleo blu, la scritta «Nova SRL»
 consumata sulla fronte e la matricola «NX-7472». Non copia personaggi esistenti.
 Lo script lo costruisce **da zero**: geometria, materiali consumati, luci e render.
 

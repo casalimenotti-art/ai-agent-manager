@@ -56,10 +56,15 @@ export function smettiDiAscoltare() {
 export function parla(testo: string) {
   if (!supportoParlato) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(testo.slice(0, 400));
-  u.lang = 'it-IT';
-  u.onstart = () => set({ parla: true }); u.onend = () => set({ parla: false }); u.onerror = () => set({ parla: false });
-  window.speechSynthesis.speak(u);
+  const blocchi = testo.slice(0, 2400).match(/[^\n.!?]{1,250}[.!?]?/g)?.map((b) => b.trim()).filter(Boolean) ?? [];
+  blocchi.forEach((blocco, i) => {
+    const u = new SpeechSynthesisUtterance(blocco);
+    u.lang = 'it-IT';
+    u.onstart = () => set({ parla: true });
+    u.onend = () => { if (i === blocchi.length - 1) set({ parla: false }); };
+    u.onerror = () => set({ parla: false });
+    window.speechSynthesis.speak(u);
+  });
 }
 export function zitto() { if (supportoParlato) window.speechSynthesis.cancel(); set({ parla: false }); }
 

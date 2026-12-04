@@ -60,7 +60,7 @@ Cloudflare Pages (consigliato), Vercel o Netlify: le impostazioni sono le stesse
 9. Schermo grande in ufficio: `https://indirizzo-del-sito/?parete=1`.
 
 ## Il volto di Guardian (sfondo vivo)
-Lo sfondo dell'HQ è il volto di **NEXO Sentinel**: un robot originale, renderizzato in Blender con
+Lo sfondo dell'HQ è il volto di **Nova Sentinel**: un robot originale, renderizzato in Blender con
 `tools/volto3d/strati.py` e composto dal vivo da uno shader WebGL2 (`src/volto/`).
 - **Si anima solo con cose vere.** Si sveglia a ogni richiesta (chat, voce, palette). Gli anelli girano mentre pensa;
   l'occhio e la griglia pulsano mentre parla; l'iride si apre mentre ascolta. Un evento nuovo produce un lampo; se lo

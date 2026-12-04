@@ -6,8 +6,8 @@
 .machine-stars .machine-star[data-i='2'], .machine-stars .agent-star[data-i='2'] { --x: 21%; --y: 74%; }
 .machine-stars .machine-star[data-i='3'], .machine-stars .agent-star[data-i='3'] { --x: 79%; --y: 74%; }
 @media (max-width: 599px) {
-  .machine-stars .machine-star[data-i='0'], .machine-stars .agent-star[data-i='0'] { --x: 22%; --y: max(32%, 164px); }
-  .machine-stars .machine-star[data-i='1'], .machine-stars .agent-star[data-i='1'] { --x: 78%; --y: max(32%, 164px); }
+  .machine-stars .machine-star[data-i='0'], .machine-stars .agent-star[data-i='0'] { --x: 22%; --y: max(36%, 304px); }
+  .machine-stars .machine-star[data-i='1'], .machine-stars .agent-star[data-i='1'] { --x: 78%; --y: max(36%, 304px); }
   .machine-stars .machine-star[data-i='2'], .machine-stars .agent-star[data-i='2'] { --x: 22%; --y: calc(100% - 270px - env(safe-area-inset-bottom)); }
   .machine-stars .machine-star[data-i='3'], .machine-stars .agent-star[data-i='3'] { --x: 78%; --y: calc(100% - 270px - env(safe-area-inset-bottom)); }
 }

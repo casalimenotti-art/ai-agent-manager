@@ -10,7 +10,7 @@ function ConTabella({ titolo, tabella, children }: { titolo: string; tabella: Re
   return (
     <figure style={{ margin: 0 }} aria-label={titolo}>
       <div className="row between" style={{ marginBottom: 8 }}>
-        <figcaption style={{ fontSize: 13, fontWeight: 600 }}>{titolo}</figcaption>
+        <figcaption style={{ fontSize: 14, fontWeight: 600 }}>{titolo}</figcaption>
         <button className="btn ghost sm" onClick={() => setVista((v) => (v === 'grafico' ? 'tabella' : 'grafico'))} aria-pressed={vista === 'tabella'}>
           {vista === 'grafico' ? 'Vista tabella' : 'Vista grafico'}</button>
       </div>

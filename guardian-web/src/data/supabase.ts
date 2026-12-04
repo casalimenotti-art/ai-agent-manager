@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AgentLog, Memory, Snapshot, Task, User } from '../types';
 import { eventiModificaTask } from './eventi';
 import type { Cambio } from '../logic/live';
+import type { NuovoWorkflow, Workflow } from '../logic/workflow';
 import { controllaFonte, controllaTesto, senzaDatiPersonali, STATO, type DataSource, type Diretta, type Presente, type Presenza, ErroreDati, messaggioVincolo, type ModificaTask, type NuovoTask } from './source';
 
 const COLONNE_DEVICES = 'id,user_id,nome,agent_name,model,stato,current_task_id,error,limit_reached,last_seen,last_checkpoint,created_at,telemetria';
@@ -127,9 +128,11 @@ export class SupabaseSource implements DataSource {
     return creato;
   }
 
-  async modificaTask(id: number, campi: ModificaTask, by: string): Promise<Task> {
+  async modificaTask(id: number, campi: ModificaTask, by: string, versione?: string): Promise<Task> {
     const [prima] = await this.q<Task[]>(this.c.from('tasks').select('*').eq('id', id));
     if (!prima) throw new ErroreDati('Task inesistente.');
+    if (versione && versione !== prima.updated_at) throw new ErroreDati('Il task è cambiato. Riaprilo e riprova.');
+    if (campi.descrizione !== undefined) campi.descrizione = controllaTesto(campi.descrizione, 'descrizione') || null;
     if (campi.next_step !== undefined) campi.next_step = controllaTesto(campi.next_step, 'prossimo passo', 1000) || null;
     if (prima.stato === 'running' && campi.assigned_agent_id !== undefined && campi.assigned_agent_id !== prima.assigned_agent_id)
       throw new ErroreDati('Il task è in corso. L’assegnazione può cambiare quando l’agente ha finito.');
@@ -154,6 +157,7 @@ export class SupabaseSource implements DataSource {
 
   async richiediApprovazione(a: Parameters<DataSource['richiediApprovazione']>[0], by: string) {
     const riga = { action: controllaTesto(a.action, 'azione', 200), action_type: a.action_type, task_id: a.task_id ?? null,
+      description: controllaTesto(a.description, 'descrizione', 1500) || null,
       reason: controllaTesto(a.reason, 'motivo', 1000) || null, impact: controllaTesto(a.impact, 'impatto', 1000) || null,
       data_involved: controllaTesto(a.data_involved, 'dati coinvolti', 1000) || null, agent_id: a.agent_id ?? null, requested_by: by };
     if (!riga.action) throw new ErroreDati("Descrivi l'azione da approvare.");
@@ -260,6 +264,17 @@ export class SupabaseSource implements DataSource {
   async approvaMemoria(id: number) {
     await this.q(this.c.from('memory').update({ stato: 'attiva' }).eq('id', id).eq('stato', 'proposta'));
   }
+
+  async listaWorkflow(): Promise<Workflow[]> {
+    return this.q<Workflow[]>(this.c.from('workflows').select('*').order('created_at', { ascending: false }));
+  }
+
+  async creaWorkflow(w: NuovoWorkflow) {
+    await this.q(this.c.from('workflows').insert({ ...w, titolo: controllaTesto(w.titolo, 'titolo', 200), descrizione: controllaTesto(w.descrizione, 'descrizione', 900) }));
+  }
+
+  async impostaWorkflow(id: number, attivo: boolean) { await this.q(this.c.from('workflows').update({ attivo }).eq('id', id)); }
+  async eliminaWorkflow(id: number) { await this.q(this.c.from('workflows').delete().eq('id', id)); }
 
   async modelloCervello(): Promise<string | null> {
     const { data } = await this.c.from('guardian_cervello').select('modello').limit(1);

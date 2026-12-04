@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Guardian — Command Center web di NEXO (React + Supabase)",
+  "description": "Guardian — Command Center web di Nova (React + Supabase)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

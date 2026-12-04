@@ -54,7 +54,7 @@ export function SquadraAdesso() {
                   {r.codex && <span className="squadra-codex">
                     <b>Codex</b>
                     {[r.codex.breve, r.codex.lunga].filter((quota) => quota !== undefined)
-                      .map((quota, i) => <span key={i}>Quota {durata(quota.minuti)} {NUMERI.format(quota.pct)}% usata</span>)}
+                      .map((quota, i) => <span key={i}>Quota {durata(quota.minuti)} {NUMERI.format(100 - quota.pct)}% residua</span>)}
                     {!r.codex.breve && !r.codex.lunga && <span>Quote in attesa di dati</span>}
                     {r.codex.tokens !== undefined && <span>{NUMERI.format(r.codex.tokens)} token ultima sessione</span>}
                   </span>}

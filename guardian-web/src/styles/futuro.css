@@ -82,7 +82,7 @@
 
 /* telemetria al bordo (solo PC): valori veri, mono 11 px */
 .telemetria { position: fixed; left: calc(var(--rail-w) + 16px); bottom: 16px; z-index: var(--z-dock); display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
-  font: 500 11px/1 var(--font-mono); color: rgba(234, 246, 255, .62); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+  font: 500 12px/1 var(--font-mono); color: rgba(234, 246, 255, .62); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
 .telemetria b { color: var(--neon-ciano); font-weight: 600; }
 .telemetria .punto { width: 6px; height: 6px; border-radius: 50%; background: var(--neon-acido); box-shadow: 0 0 8px var(--neon-acido); align-self: center;
   animation: battito 2s ease-in-out infinite; }
@@ -102,3 +102,98 @@
   .drawer { background-image: none; background-color: #05070d; }
 }
 body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display: none; } /* con un pannello aperto la chat si sposta sopra la telemetria */
+
+/* Proposta 4: su PC la conversazione è un pannello a destra largo 420px, opaco (regola delle sovrapposizioni); la scena resta a sinistra */
+@media (min-width: 1024px) {
+  .convo.laterale { position: fixed; top: 104px; right: 16px; bottom: 92px; width: 420px; max-height: none; margin: 0; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px; background: rgb(4 7 14); border: 1px solid rgba(242,246,255,.14); border-radius: 16px;
+    box-shadow: 0 18px 50px rgb(0 0 0 / 55%); overscroll-behavior: contain; scrollbar-width: thin;
+    z-index: calc(var(--z-drawer) + 2); pointer-events: auto; overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
+  .convo.laterale .msg { max-width: 100%; box-shadow: none; }
+  .convo.laterale .msg.guardian { background: rgb(12 18 30); }
+  .convo.laterale .msg.user { background: rgb(10 44 58); }
+}
+.md p { margin: 0 0 6px; } .md p:last-child { margin-bottom: 0; }
+.md ul, .md ol { margin: 4px 0 6px; padding-left: 20px; } .md li { margin: 2px 0; }
+.md code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92em; background: rgba(242,246,255,.08); border-radius: 4px; padding: 0 4px; }
+.msg.guardian:has(.md) { white-space: normal; }
+/* Proposte 4 e 22: azioni sotto ogni risposta */
+.msg-azioni { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip-azione { font: inherit; font-size: 12px; min-height: 28px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(242,246,255,.22); background: rgba(242,246,255,.04); color: #f2f6ff; touch-action: manipulation; }
+.chip-azione:hover { background: rgba(242,246,255,.1); }
+.chip-azione:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
+/* Proposta 5: menu dei comandi con "/" sopra la barra della chat (opaco) */
+.comandi-chat { list-style: none; margin: 0 0 8px; padding: 6px; background: rgb(4 7 14 / 98%); border: 1px solid rgba(242,246,255,.16);
+  border-radius: 14px; box-shadow: 0 12px 36px rgb(0 0 0 / 50%); display: grid; gap: 2px; }
+.comandi-chat li { display: flex; gap: 12px; align-items: baseline; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; color: #f2f6ff; }
+.comandi-chat li b { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; min-width: 88px; }
+.comandi-chat li span { color: rgba(242,246,255,.7); min-width: 0; }
+.comandi-chat li[aria-selected="true"], .comandi-chat li:hover { background: rgba(242,246,255,.1); }
+/* Proposta 6: il colore del fumetto segue la gravità dell'evento (la parola resta nel testo: mai solo colore) */
+.dock-state.sev-warning { color: #ffd9a0; border-left: 3px solid #ffd9a0; }
+.dock-state.sev-error, .dock-state.sev-critical { color: #ffb4a8; border-left: 3px solid #ffb4a8; }
+/* Proposte 7 e 8: lavori in diretta con le fasi e il motivo del blocco */
+.task-vivo { display: flex; gap: 10px; align-items: flex-start; }
+.task-apri { flex: 1; min-width: 0; display: grid; gap: 4px; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+.task-apri:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; border-radius: 6px; }
+.task-apri .t { overflow-wrap: anywhere; }
+.task-lato { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.fasi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 2px; max-width: 360px; }
+.fasi span { font-size: 12px; color: rgba(242,246,255,.55); border-top: 3px solid rgba(242,246,255,.14); padding-top: 3px; }
+.fasi .fatta { border-top-color: rgba(159,232,245,.75); color: rgba(242,246,255,.8); }
+.fasi .ora { border-top-color: #9fe8f5; color: #f2f6ff; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .fasi .ora { animation: fase-ora 2.4s ease-in-out 3; } }
+@keyframes fase-ora { 50% { border-top-color: rgba(159,232,245,.45); } }
+.riga-registro { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.motivo-blocco { font-size: 14px; color: #ffd9a0; overflow-wrap: anywhere; }
+.avviso-causa { margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,217,160,.4); background: rgba(255,217,160,.08); font-size: 14px; }
+/* il fumetto non copre il menu dei comandi (regola delle sovrapposizioni) */
+.dock:has(.comandi-chat) .dock-state { display: none; }
+/* Proposta 9: la giornata di oggi */
+.giornata { margin: 0; display: grid; gap: 4px; }
+.giornata-riga { position: relative; height: 26px; border-radius: 8px; background: rgba(242,246,255,.05); border: 1px solid rgba(242,246,255,.1); }
+.giornata-segno { position: absolute; top: 5px; bottom: 5px; width: 3px; margin-left: -1px; border-radius: 2px; background: #9fe8f5; }
+.giornata-segno.sev-warning { background: #ffd9a0; } .giornata-segno.sev-error, .giornata-segno.sev-critical { background: #ffb4a8; width: 4px; }
+.giornata-ora { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #f2f6ff; opacity: .7; }
+.giornata-ore { display: flex; justify-content: space-between; font: 12px "JetBrains Mono", ui-monospace, monospace; color: rgba(242,246,255,.55); font-variant-numeric: tabular-nums; }
+/* Proposta 13: su PC la barra laterale ha 6 voci con il nome sempre scritto sotto l'icona */
+@media (min-width: 721px) {
+  .rail, .rail:hover, .rail:focus-within { width: 64px; padding-inline: 4px; box-shadow: none; background: rgba(0,0,0,.72); }
+  .rail button, .rail:hover button, .rail:focus-within button { flex-direction: column; justify-content: center; align-items: center; width: 56px; min-height: 54px; gap: 3px; padding: 6px 2px; font-size: 12px; }
+  .rail button span, .rail:hover button span, .rail:focus-within button span { width: auto; max-width: 100%; opacity: 1; overflow: hidden; text-overflow: ellipsis; }
+  :root { --rail-w: 64px; } .shell { grid-template-columns: var(--rail-w) 1fr; }
+}
+/* Proposta 24: telefono con pannello aperto → la chat è un bottone tondo in basso a destra; il pannello resta tutto leggibile */
+.dock-tondo { display: none; }
+@media (max-width: 599px) {
+  .dock.compattabile { left: auto; right: 16px; width: auto; transform: none; }
+  .dock.compattabile > :not(.dock-tondo) { display: none !important; }
+  .dock-tondo { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(242,246,255,.22);
+    background: rgb(6 10 18); color: #f2f6ff; box-shadow: 0 10px 28px rgb(0 0 0 / 55%); cursor: pointer; touch-action: manipulation; }
+  .dock-tondo:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
+  .shell.con-pannello .drawer .body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* la scritta "assegnato automaticamente" non schiaccia il titolo del task */
+  .task-lato .pill.auto { display: none; }
+}
+/* Proposta 17: avviso con Annulla, cliccabile */
+.toast:has(button) { display: flex; align-items: center; gap: 12px; justify-content: space-between; pointer-events: auto; }
+/* Proposta 18: domande pronte, solo mentre scrivi (campo attivo); il fumetto si toglie per non sovrapporsi */
+.suggerimenti-chat { display: none; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.dock:focus-within .suggerimenti-chat { display: flex; }
+.dock:focus-within:has(.suggerimenti-chat) .dock-state { display: none; }
+.suggerimenti-chat .chip-azione { background: rgb(6 10 18 / 94%); }
+/* Proposta 21: decisioni veloci sotto la riga di stato, opache (regola delle sovrapposizioni) */
+.decisioni-veloci { position: fixed; top: calc(var(--header-h) + 84px); left: 50%; transform: translateX(-50%); z-index: calc(var(--z-drawer) + 3);
+  width: min(560px, calc(100vw - 24px)); display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: rgb(4 7 14 / 98%);
+  border: 1px solid rgba(255,217,160,.35); box-shadow: 0 18px 50px rgb(0 0 0 / 60%); }
+.decisione { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: rgba(242,246,255,.04); }
+.decisione-testo { flex: 1 1 200px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; display: grid; gap: 2px; }
+.decisione-testo code { font-size: 12px; color: rgba(242,246,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1023px) { .decisioni-veloci { top: calc(var(--header-h) + 110px); } }
+/* Proposta 22: risposta lunga chiusa in un riquadro da aprire; fonti come etichette */
+.msg-testo.chiusa { display: block; max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.src.fonti { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+/* Proposta 25: il segno dell'agente (motore al centro, persona nell'anello), uguale alla scena */
+.segno-agente { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: -1px;
+  background: var(--m); box-shadow: 0 0 0 2px rgb(4 7 14), 0 0 0 3.5px var(--p); }

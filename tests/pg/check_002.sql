@@ -42,7 +42,7 @@ select set_config('request.jwt.claims','{"email":"n@x.it"}',false);
 do $$ begin
   assert (select count(*) from notifications) = (select count(*) from notifications where user_id='amico1'), 'solo proprie notifiche';
   assert (select count(*) from projects) = 0;
-  insert into projects (nome) values ('Nexo');
+  insert into projects (nome) values ('Nova');
   insert into memory (kind, content, source) values ('decisione', 'Usiamo Supabase come backend', 'GUARDIAN_DECISIONS.md');
   assert (select count(*) from memory where ricerca @@ plainto_tsquery('italian','supabase')) = 1, 'ricerca memoria';
   update devices set nome='hack' where user_id='menotti';

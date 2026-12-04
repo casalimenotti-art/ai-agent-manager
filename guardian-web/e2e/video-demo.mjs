@@ -36,17 +36,17 @@ const scrivi = async (sel, testo) => { await clic(sel, 200); await p.locator(sel
 
 // --- inizio
 await p.goto('http://localhost:4173/?voce=finta&cervello=finto');
-await titolo('Guardian · NEXO HQ', 'Bozza della dashboard — dati di esempio, nessun dato reale', 3000);
-await dici('Si entra con il proprio account', 'Solo i 3 collaboratori di NEXO possono vedere i dati');
+await titolo('Guardian · Nova HQ', 'Bozza della dashboard — dati di esempio, nessun dato reale', 3000);
+await dici('Si entra con il proprio account', 'Solo i 3 collaboratori di Nova possono vedere i dati');
 await scrivi('input', 'menotti'); await clic('button[type=submit]', 1200);
 await dici('Il centro: Guardian e le tre stanze', 'Sviluppo & Siti (Menotti · Claude Code) · Vendite (Niko · Codex) · Amministrazione (Francesco · Codex)', 4200);
-await vai('.kpi >> nth=0'); await dici('Numeri dal vivo', 'Agenti al lavoro, task in corso, approvazioni, completati oggi', 3000);
+await vai('.riga-parte >> nth=0'); await dici('Numeri dal vivo', 'Agenti al lavoro, task in corso, approvazioni, completati oggi', 3000);
 await vai('text=Prossime azioni'); await dici('Prossime azioni', 'Guardian ti dice cosa fare adesso: approvazioni, task bloccati, scadenze', 3000);
 
 // --- il volto
 await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' })); await pausa(600);
-await titolo('Il volto di Guardian', 'NEXO Sentinel: si anima solo con cose vere, non segue il mouse');
-await dici('A riposo: l\'occhio è fioco e respira piano', 'Lo sfondo è un render 3D: lamiera, ruggine, NEXO SRL consumato', 3200);
+await titolo('Il volto di Guardian', 'Nova Sentinel: si anima solo con cose vere, non segue il mouse');
+await dici('A riposo: l\'occhio è fioco e respira piano', 'Lo sfondo è un render 3D: lamiera, ruggine, Nova SRL consumato', 3200);
 await scrivi('.dock input', 'Quanti agenti sono attivi?'); await p.keyboard.press('Enter');
 await dici('Arriva una richiesta: si sveglia', 'L\'occhio si accende e la testa si alza appena', 2800);
 await clic('.dock button:has-text("Nascondi")', 300).catch(() => {});
@@ -114,9 +114,9 @@ await vai('[aria-label="Costi"]'); await pausa(1500);
 await p.keyboard.press('Escape'); await pausa(600);
 
 // --- statistiche e mappa
-await titolo('4. Statistiche e mappa', 'Solo numeri calcolati dai dati, con la fonte');
-await clic('.rail button:has-text("Statistiche")', 1500);
-await dici('Statistiche', 'Attività per giorno, carico per agente, tasso di completamento', 3600);
+await titolo('4. Attività e mappa', 'Solo numeri calcolati dai dati, con la fonte');
+await clic('.rail button:has-text("Attività")', 1500);
+await dici('Attività', 'Eventi reali di agenti e task, filtrabili', 3600);
 await p.locator('.drawer .body').evaluate((e) => e.scrollBy({ top: 500, behavior: 'smooth' })); await pausa(1800);
 await clic('.rail button:has-text("Mappa")', 1500);
 await dici('Mappa operativa', 'Persone → agenti → task → stanze. Pulsa ciò che si è appena mosso', 3800);
@@ -150,5 +150,5 @@ await dici('Ctrl+K: cerca e apri tutto', 'Stanze, agenti, task, aziende', 2400);
 await p.keyboard.press('Escape'); await pausa(400);
 await p.goto('http://localhost:4173/?parete=1'); await p.fill('input', 'menotti'); await p.click('button[type=submit]'); await p.waitForSelector('.parete'); await pausa(500);
 await dici('Modalità parete per lo schermo in ufficio', 'Scritte grandi, solo lettura, si aggiorna da sola', 3800);
-await titolo('Guardian · NEXO HQ', 'Bozza: dati di esempio. Online servono Supabase e Cloudflare Pages (guida nel repo)', 3200);
+await titolo('Guardian · Nova HQ', 'Bozza: dati di esempio. Online servono Supabase e Cloudflare Pages (guida nel repo)', 3200);
 await ctx.close(); await b.close();

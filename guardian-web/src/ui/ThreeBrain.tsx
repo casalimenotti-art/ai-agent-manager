@@ -5,11 +5,12 @@ import type { StatoNucleo } from '../logic/guardian';
 import { puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
 import type { ActivityEvent, Agent, Device, Project, Stanza, Task } from '../types';
 import { COLORI_ATLAS } from '../logic/atlas';
-import { PIANETI, scenaOrbite, type Navicella, type Pianeta } from '../logic/orbite';
+import { PIANETI, scenaOrbite, testoSuggerimento, type Navicella, type Pianeta } from '../logic/orbite';
 import type { AgentLog, User } from '../types';
 import { creaOrbite } from './orbite3d';
 import { postiPC } from '../logic/stazione';
 import { StazioneSpaziale } from './StazioneSpaziale';
+import { suona } from './suoni';
 
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
 
@@ -29,8 +30,9 @@ function indiciAlternati(elementi: number, vertici = 1): Uint16Array {
 }
 
 const PALETTE: Record<StatoNucleo, number> = {
+  // proposta 20: la sfera respira con lo stato vero; tinte quasi bianche di DESIGN-GUARDIAN (riposo azzurro, lavoro ciano, decisione ambra, fatto verde)
   offline: 0x8a93a6, error: 0xffb4a8, listening: 0xdceBff, speaking: 0xdceBff,
-  thinking: 0xf2f6ff, approval: 0xff2bd6, working: 0xf2f6ff, completed: 0xf2f6ff, idle: 0xf2f6ff,
+  thinking: 0x9fe8f5, approval: 0xffd9a0, working: 0x9fe8f5, completed: 0xc8f5d8, idle: 0xdceBff,
 };
 
 /** Cervello Three.js caricato solo quando Atlas è già visibile; il Canvas 2D resta il fallback. */
@@ -47,6 +49,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
   const pannelloRef = useRef(pannelloAperto); pannelloRef.current = pannelloAperto;
   const ridisegna = useRef<() => void>(() => {});
   const bottoniZone = useRef<(HTMLButtonElement | null)[]>([]);
+  const tip = useRef<HTMLDivElement>(null); // suggerimento su pianeti e navicelle (proposta 3): aggiornato a mano, senza render React
   const machineData = useMemo(() => postiPC(dispositivi, agenti), [dispositivi, agenti]);
   const datiRef = useRef({ machineData, eventi, stanze, progetti, task, agenti, logs, utenti });
   datiRef.current = { machineData, eventi, stanze, progetti, task, agenti, logs, utenti };
@@ -91,7 +94,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
         camera.position.z = 7.2;
         renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-        const rapportoPixel = Math.min(1.5, window.devicePixelRatio || 1);
+        const rapportoPixel = Math.min(innerWidth < 600 ? 1 : 1.5, window.devicePixelRatio || 1); // telefono: DPR 1
         renderer.setPixelRatio(rapportoPixel);
         renderer.setClearColor(0x000000, 0);
         renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -120,6 +123,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         let apertura = 0; let giro = 0; let tPrima = 0;
         const orbite3d = creaOrbite(THREE, root); // pianeti degli strumenti e navicelle degli agenti
         let orbite = scenaOrbite({ agents: [], logs: [], events: [] }); let orbiteCalcolate = -1e9;
+        let viviPrima: Set<Pianeta> | null = null; // per i suoni: un pianeta che nasce, uno che fa il lampo
         const fuoco = new THREE.Vector3(); const raggio = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let clicDa: { x: number; y: number } | null = null;
 
         const piccolo = innerWidth < 600;
@@ -250,7 +254,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           orbit.rotation.x = index * 0.62; node.add(orbit);
           const luce = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending });
           node.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), luce));
-          return { path, orbita: orbit.material, luce, node, linea };
+          return { path, orbita: orbit.material, anello: orbit, luce, node, linea, fermo: true };
         });
         // porta ogni PC 3D sotto il puntino della sua etichetta: così il filo finisce sulla stella giusta a ogni larghezza
         const allineaPC = (w: number, h: number) => {
@@ -289,7 +293,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             allineaPC(larghezza, altezza);
             dati.machineData.forEach((macchina, index) => {
               const { path, orbita, luce } = nodiPC[index];
-              const inLavoro = statoMacchinaVisuale(macchina) === 'Al lavoro';
+              const inLavoro = statoMacchinaVisuale(macchina) === 'Al lavoro'; nodiPC[index].fermo = !inLavoro;
               const tinta = macchina.stato === 'online' ? 0xf2f6ff : 0x8a93a6;
               path.color.setHex(inLavoro ? 0xdceBff : 0xb3c1d8);
               path.opacity = inLavoro ? 0.34 : 0.13;
@@ -297,6 +301,9 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
               luce.color.setHex(tinta); luce.opacity = macchina.id === null ? 0.3 : 0.8;
             });
           }
+          // proposta 19: in Calma l'anello dei PC fermi sparisce, resta solo la lucina
+          const cl = document.documentElement.classList; const calma = cl.contains('calma') && !cl.contains('calma-visibile');
+          nodiPC.forEach((n) => { n.anello.visible = !(calma && n.fermo); });
           if (eventiVisti === dati.eventi) return;
           const precedenti = idVisti;
           eventiVisti = dati.eventi;
@@ -474,11 +481,26 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const move = (event: PointerEvent) => {
           pointerX = (event.clientX / Math.max(1, innerWidth) - 0.5) * 2;
           pointerY = (event.clientY / Math.max(1, innerHeight) - 0.5) * 2;
-          if (!drag) return;
+          if (!drag) { suggerisci(event); return; }
           if (!free(event.target)) { drag = null; return; }
           yaw += (event.clientX - drag.x) * 0.006; pitch = Math.max(-0.75, Math.min(0.75, pitch + (event.clientY - drag.y) * 0.004));
           drag = { x: event.clientX, y: event.clientY };
           if (!animando) ridisegna.current();
+        };
+        let ultimoTip = 0;
+        const suggerisci = (event: PointerEvent) => {
+          const el = tip.current; if (!el || !host.current || event.pointerType === 'touch') return;
+          const ora = performance.now(); if (ora - ultimoTip < 80) return; ultimoTip = ora;
+          const r = host.current.getBoundingClientRect();
+          let testo: string | null = null;
+          if (!pannelloRef.current && free(event.target)) {
+            mouse.set(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1);
+            raggio.setFromCamera(mouse, camera);
+            const colpo = raggio.intersectObjects(orbite3d.cliccabili(), false)[0];
+            if (colpo) testo = testoSuggerimento(colpo.object.userData, orbite);
+          }
+          el.hidden = !testo; host.current.style.cursor = testo ? 'pointer' : '';
+          if (testo) { el.textContent = testo; el.style.transform = `translate(${event.clientX + 14}px, ${event.clientY + 14}px)`; }
         };
         const up = (event: PointerEvent) => {
           drag = null;
@@ -629,6 +651,12 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           }
           if (now - orbiteCalcolate > 1000) { // la scena delle orbite si ricalcola una volta al secondo, non a ogni frame
             const d = datiRef.current; orbite = scenaOrbite({ agents: d.agenti, logs: d.logs, events: d.eventi, users: d.utenti, tasks: d.task }); orbiteCalcolate = now;
+            const vivi = new Set(orbite.pianeti.filter((p) => !p.morente).map((p) => p.id));
+            if (viviPrima) { // il primo calcolo non suona: i pianeti già vivi all'apertura non sono "nati" adesso
+              if ([...vivi].some((p) => !viviPrima!.has(p))) suona('pianeta');
+              else if ([...viviPrima].some((p) => !vivi.has(p))) suona('lampo');
+            }
+            viviPrima = vivi;
           }
           orbite3d.anima(now, t, ridotto, orbite.pianeti, orbite.navicelle);
           renderer?.render(scene, camera);
@@ -636,7 +664,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const draw = (now: number) => {
           frame = requestAnimationFrame(draw);
           if (now + 1 < prossimoFrame) return;
-          prossimoFrame = Math.max(prossimoFrame + INTERVALLO_FRAME, now + 1);
+          prossimoFrame = Math.max(prossimoFrame + (innerWidth < 600 ? 1000 / 30 : INTERVALLO_FRAME), now + 1);
           start ||= now; fpsStart ||= now;
           render(now, (now - start) / 1000, false);
           const durata = now - fpsStart;
@@ -664,8 +692,11 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           if (!animando && !document.hidden) render(performance.now(), 0, true);
         };
         ridisegna.current = drawStill;
+        let inVista = true;
         const visibility = () => {
-          const vai = !contestoPerso && !document.hidden && !ridottoRef.current && !stazioneRef.current;
+          // proposta 11: ferma anche quando un pannello copre più del 60% o la scena è fuori dallo schermo
+          const coperto = pannelloRef.current && (document.querySelector('.drawer')?.getBoundingClientRect().width ?? 0) > innerWidth * 0.6;
+          const vai = !contestoPerso && !document.hidden && !ridottoRef.current && !stazioneRef.current && !coperto && inVista;
           if (vai && !animando) {
             animando = true; prossimoFrame = 0; fpsStart = 0; count = 0; msLenti = 0;
             frame = requestAnimationFrame(draw);
@@ -682,10 +713,12 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           if (i === null) { fuoco.set(0, 0, 0); zoom = 7.2; } else { fuoco.copy(machinePositions[i]); zoom = 4.6; }
           if (!animando) ridisegna.current();
         };
+        const vista = new IntersectionObserver(([e]) => { inVista = e.isIntersecting; visibility(); });
+        vista.observe(host.current);
         document.addEventListener('visibilitychange', visibility);
         visibility();
         stop = () => {
-          cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); orbite3d.chiudi();
+          cancelAnimationFrame(frame); observer.disconnect(); vista.disconnect(); document.removeEventListener('visibilitychange', visibility); orbite3d.chiudi();
           renderer?.domElement.removeEventListener('webglcontextlost', contextLost); window.removeEventListener('pointerdown', down);
           window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', up); window.removeEventListener('wheel', wheel); window.removeEventListener('keydown', key);
@@ -717,6 +750,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
     return () => clearTimeout(id);
   }, [stazione]);
   useEffect(() => { ridisegna.current(); }, [stato, pannelloAperto, machineData, eventi, stanze, onApriStanza]);
+  useEffect(() => { if (pannelloAperto && tip.current) tip.current.hidden = true; }, [pannelloAperto]);
+  useEffect(() => { const id = setTimeout(() => aggiornaMoto.current(), 300); return () => clearTimeout(id); }, [pannelloAperto]); // dopo l'apertura del pannello // regola delle sovrapposizioni
 
   return (
     <div className="three-brain" ref={host} data-stato={stato}>
@@ -735,6 +770,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
       </div>, document.body)}
       {stazione && machineData[stazione.i]?.id != null && <StazioneSpaziale posto={machineData[stazione.i]} task={task} ridotto={ridotto} origine={stazione.origine}
         chiudi={() => chiudiStazione()} apriDettagli={() => { const id = machineData[stazione.i].id; chiudiStazione(false); onApriDispositivi?.(id); }} />}
+      {createPortal(<div ref={tip} className="orbita-tip" role="tooltip" hidden />, document.body)}
       {scheda && createPortal(<SchedaOrbita scheda={scheda} chiudi={() => setScheda(null)} />, document.body)}
       {!pannelloAperto && createPortal(<div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {

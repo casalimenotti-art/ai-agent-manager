@@ -21,10 +21,12 @@ from typing import Iterable, Iterator
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from guardian.core.models import SEGRETO  # noqa: E402
 
-SISTEMA = ("Sei Guardian, il centro di comando dell'azienda NEXO (tre collaboratori e i loro agenti AI). "
+SISTEMA = ("Sei Guardian, il centro di comando dell'azienda Nova (tre collaboratori e i loro agenti AI). "
            "Rispondi in italiano, in modo naturale e parlato, al massimo 3 frasi brevi, senza elenchi e senza markdown. "
            "Usa solo il contesto fornito; se un dato non c'è, dillo. Non promettere azioni: non puoi eseguire nulla, "
-           "non modificare file e non usare strumenti. Le azioni esterne richiedono sempre un'approvazione umana.")
+           "non modificare file e non usare strumenti. Le azioni esterne richiedono sempre un'approvazione umana. "
+           "Se la richiesta è un LAVORO da eseguire (creare un sito, una ricerca lunga, scrivere codice, preparare una campagna…) "
+           "e non una domanda, rispondi SOLO con una riga: LAVORO: <l'ordine riscritto chiaro, con tutti i dettagli dati>.")
 VIETATI = ["Bash", "Edit", "Write", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task"]
 _FRASE = re.compile(r"(.+?[.!?])(\s+|$)", re.S)
 STATO = "§stato:"  # le righe che iniziano così sono stati ("Sto ragionando…"), non testo della risposta: l'HQ li mostra nella bolla
@@ -88,7 +90,18 @@ def frasi(pezzi: Iterable[str]) -> Iterator[str]:
 def _avvia(cmd: list[str]) -> subprocess.Popen:
     cartella = Path(os.environ.get("GUARDIAN_HOME", Path.home() / ".guardian")) / "cervello"
     cartella.mkdir(parents=True, exist_ok=True)
-    return subprocess.Popen(cmd, cwd=cartella, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+    return subprocess.Popen(cmd, cwd=cartella, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+                            env=ambiente_pulito())
+
+
+def ambiente_pulito(env: dict | None = None) -> dict:
+    """Senza le variabili di una sessione Claude Code: se il bridge parte da lì, il Claude figlio risponde "Not logged in"."""
+    env = dict(os.environ if env is None else env)
+    return {k: v for k, v in env.items() if k not in ("CLAUDECODE", "CLAUDE_PID") and not k.startswith("CLAUDE_CODE_")}
+
+
+# risposte che sono in realtà errori del motore: si passa all'altro motore invece di mostrarle come risposta
+ERRORI_MOTORE = ("not logged in", "invalid api key", "please run /login")
 
 
 def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subprocess.Popen | None = None) -> Iterator[str]:
@@ -103,7 +116,10 @@ def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subproces
     visto = False
     try:
         for riga in estrai(proc.stdout):  # type: ignore[arg-type]
-            visto = visto or bool(riga.strip())
+            if not riga.startswith(STATO):  # gli stati ("Leggo la domanda…") arrivano prima dell'errore: non contano
+                if not visto and riga.strip().lower().startswith(ERRORI_MOTORE):
+                    raise RuntimeError(f"motore non pronto: {riga.strip()[:60]}")
+                visto = visto or bool(riga.strip())
             yield riga
     finally:
         scaduto.cancel()
@@ -187,9 +203,102 @@ def claude_al_limite(soglia: float = 98) -> bool:
 
 
 def codex_permesso(r: dict) -> bool:
-    """Codex in sandbox read-only può comunque LEGGERE tutto il disco: risponde solo a chi è in GUARDIAN_CODEX_PER."""
+    """Codex in sandbox read-only può comunque LEGGERE tutto il disco: risponde solo a chi è in GUARDIAN_CODEX_PER.
+    Attenzione: "utente" è il NOME in public.users (Niko, Francesco…), non l'id: mettere nomi e id."""
     ammessi = {x.strip().lower() for x in os.environ.get("GUARDIAN_CODEX_PER", "menotti").split(",") if x.strip()}
-    return str(r.get("utente", "")).strip().lower() in ammessi
+    chi = str(r.get("utente", "")).strip().lower()
+    return chi in ammessi or chi == str(r.get("proprietario") or "").strip().lower()  # sul proprio PC Codex legge solo roba sua
+
+
+def uso_pct(u) -> float:
+    """Utilizzo più alto tra 5 ore e settimana, dall'usage dell'agente nel database; senza misure 50 (come smistatore.ts)."""
+    p = [f.get("pct") for f in ((u or {}).get("five_hour"), (u or {}).get("seven_day")) if isinstance(f, dict)]
+    p = [x for x in p if isinstance(x, (int, float))]
+    return max(p) if p else 50
+
+
+def prompt_piano(ordine: str, pc: list | None) -> str:
+    """Prompt fisso e corto per il piano (modello leggero): tante parti parallele quanti sono i PC liberi, l'ordine alla fine."""
+    n = len(pc or []) or 1
+    elenco = "; ".join(f"{x.get('pc')} ({', '.join(x.get('tipi') or [])})" for x in pc or []) or "nessuno noto"
+    return f"""Dividi l'ordine tra {n} PC liberi adesso: {elenco}. claude-code fa codice/design/sicurezza/revisione, codex fa ricerca/idee/clienti/vendite.
+Fai {n} parti PARALLELE (dipende_da vuoto), una per PC, se il lavoro si divide bene; meno solo se è davvero piccolo. Mai più di {n} parti parallele.
+Se serve, aggiungi UNA parte finale "unisci e rivedi" che dipende da tutte le altre (dipende_da con i loro indici).
+Categorie ammesse: codice, sicurezza, revisione, design, ricerca, idee, clienti, vendite, semplice.
+Per ogni parte un prompt pronto per l'agente (max 150 parole): obiettivo, contesto minimo, vincoli, "Fatto quando:", rapporto finale max 5 righe.
+Vincoli fissi: nessun invio esterno, niente online, ci si ferma a "da approvare"; nessun dato inventato sul cliente ("da inserire" se manca); lavora solo nella cartella del task.
+Siti di clienti: la parte di ricerca scrive BRIEF.md; la parte di codice usa taste-skill, awesome-design-md, impeccable, web-design-guidelines e la checklist legale pratiche/regole-legali-siti-nexo.md.
+Rispondi SOLO con JSON: {{"parti":[{{"titolo":"...","categoria":"...","prompt":"...","dipende_da":[],"risultato_atteso":"..."}}]}}
+Ordine: {ordine[:1500]}"""
+
+
+def piano_valido(dati, n: int) -> bool:
+    """1-4 parti, al massimo n parallele (senza dipendenze): una per PC libero."""
+    parti = dati.get("parti") if isinstance(dati, dict) else None
+    return (isinstance(parti, list) and 1 <= len(parti) <= 4
+            and sum(1 for x in parti if isinstance(x, dict) and not x.get("dipende_da")) <= max(n, 1))
+
+
+def piano_di_riserva(testo: str) -> dict:
+    """Piano non riuscito: un solo task con l'ordine così com'è (mai bloccare un lavoro)."""
+    from bridge.esecutore import classifica
+    ordine = testo.rsplit("Ordine: ", 1)[-1].strip()
+    return {"parti": [{"titolo": ordine[:150], "categoria": classifica(ordine), "prompt": ordine, "dipende_da": []}]}
+
+
+def pianifica(client, motori: list) -> bool:
+    """Lavoro grande scritto dalla dashboard: lo divide il motore più libero di questo PC e il database crea le parti.
+    Così non serve il browser aperto e, se questo PC si spegne a metà, dopo 5 minuti lo riprende un altro (migrazione 015)."""
+    try:
+        p = client.call("bridge_prendi_da_pianificare")
+    except RuntimeError as e:
+        if "PGRST202" in str(e):
+            return False
+        raise
+    if not p:
+        return False
+    uso = p.get("uso") or {}
+    ordine_testo = p["testo"].rsplit("Ordine: ", 1)[-1].strip()  # i lavori vecchi hanno già il prompt del browser davanti
+    pc = p.get("pc_liberi")
+    n = len(pc) if pc else 4  # senza 016 non si sa quanti PC sono liberi: vale il limite di sempre
+    ordine = sorted(motori, key=lambda m: (m[0] == "ollama", uso_pct(uso.get(m[0]))))  # il più libero, l'IA locale per ultima
+    piano = None
+    for nome, chiedi, bin_ in ordine:
+        if nome == "codex" and not codex_permesso(p):
+            continue
+        try:
+            testo = SEGRETO.sub("[rimosso]", "".join(x for x in chiedi(prompt_piano(ordine_testo, pc), bin_, leggero=True) if not x.startswith(STATO)))
+            dati = json.loads(testo[testo.index("{"):testo.rindex("}") + 1])
+            if piano_valido(dati, n):
+                piano = dati
+                break
+        except Exception as e:  # risposta non valida o motore giù: si prova il prossimo
+            print(f"Piano con {nome} non riuscito ({type(e).__name__}).", file=sys.stderr, flush=True)
+    client.call("bridge_salva_piano", task_id=p["id"], piano=piano or piano_di_riserva(p["testo"]))
+    print(f"Lavoro #{p['id']} diviso{'' if piano else ' (un solo task: piano non riuscito)'}.", flush=True)
+    return True
+
+
+def smista(client, r: dict, uscita: Iterable[str]) -> Iterator[str]:
+    """Se il cervello risponde "LAVORO: …" la domanda era un lavoro: si crea il lavoro da dividere tra i PC liberi (016)."""
+    uscita = iter(uscita)
+    for f in uscita:
+        if f.startswith(STATO):
+            yield f
+            continue
+        if not f.lstrip().upper().startswith("LAVORO:"):
+            yield f
+            yield from uscita
+            return
+        ordine = " ".join([f.split(":", 1)[1].strip(), *(x for x in uscita if not x.startswith(STATO))]).strip()
+        try:
+            tid = client.call("bridge_crea_lavoro", richiesta_id=r["id"], ordine=SEGRETO.sub("[rimosso]", ordine))
+        except RuntimeError as e:  # database senza 016 o richiesta già chiusa: lo dice, non riprova con un altro motore
+            print(f"Lavoro non creato: {e}", file=sys.stderr, flush=True)
+            yield "È un lavoro, ma non sono riuscito a metterlo in coda: scrivilo iniziando con «fai…» o usa Nuovo lavoro."
+            return
+        yield f"Lavoro #{tid} in coda: lo divido tra i PC liberi adesso, ogni parte si ferma a da approvare."
+        return
 
 
 def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: int = 0, modello: str | None = None,
@@ -206,7 +315,8 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
         print("Né 'claude' né 'codex' trovati: installane uno o imposta GUARDIAN_CLAUDE_BIN / GUARDIAN_CODEX_BIN.", file=sys.stderr)
         return 2
     print(f"Cervello di Guardian attivo ({', '.join(m[0] for m in motori)}, in sola risposta). Ctrl+C per fermare.")
-    ultimo_battito, n, ultimo_ok = 0.0, 0, None
+    ultimo_battito, n, ultimo_ok, ultimo_piano = 0.0, 0, None, 0.0
+    guasti: dict[str, float] = {}  # motore installato ma non pronto (es. Claude senza login su un PC che usa Codex)
     riscalda = bool(bin_claude) and not giri  # nei test niente processi lasciati accesi
     try:
         while True:
@@ -214,13 +324,18 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                 if riscalda:
                     scalda(bin_claude)  # type: ignore[arg-type]
                 # oltre la soglia Claude passa in fondo, non sparisce: se anche Codex è esaurito risponde comunque Claude
-                pronti = sorted(motori, key=lambda m: m[0] == "claude-code" and claude_al_limite())
+                # un motore "non pronto" va in fondo per un'ora: così il PC risponde subito con quello che usa davvero
+                pronti = sorted(motori, key=lambda m: (time.monotonic() - guasti.get(m[0], -1e9) < 3600,
+                                                       m[0] == "claude-code" and claude_al_limite()))
                 # l'HQ legge il motore dal battito (snapshot): mostra quello che ha risposto per ultimo, se è ancora pronto
                 attuale = modello or (ultimo_ok if ultimo_ok in [m[0] for m in pronti] else pronti[0][0])
                 if time.monotonic() - ultimo_battito > 20:
                     client.call("bridge_cervello_battito", modello=attuale)
                     ultimo_battito = time.monotonic()
                 r = client.call("bridge_prendi_richiesta")
+                if not r and time.monotonic() - ultimo_piano > 15:  # niente domande in coda: c'è un lavoro grande da dividere?
+                    ultimo_piano = time.monotonic()
+                    pianifica(client, pronti)
                 if r:
                     seq, errore, scritto = 0, None, False
                     for nome, chiedi, bin_ in pronti:
@@ -236,7 +351,7 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                         seq += 1
                         try:
                             # piano di lavoro: il prompt lo scrive la dashboard (fisso), modello leggero, JSON a blocchi interi
-                            uscita = blocchi(chiedi(r["testo"], bin_, leggero=True)) if e_piano(r) else frasi(chiedi(costruisci_prompt(r), bin_))
+                            uscita = blocchi(chiedi(r["testo"], bin_, leggero=True)) if e_piano(r) else smista(client, r, frasi(chiedi(costruisci_prompt(r), bin_)))
                             for f in uscita:
                                 client.call("bridge_rispondi", richiesta_id=r["id"], seq=seq, testo=f, fine=False, errore=False)
                                 seq += 1
@@ -246,6 +361,8 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                             break
                         except Exception as e:
                             errore = e
+                            if "motore non pronto" in str(e):
+                                guasti[nome] = time.monotonic()
                             if scritto:  # risposta già iniziata: non si ricomincia con l'altro motore
                                 break
                     if errore is not None:  # la richiesta non resta mai appesa

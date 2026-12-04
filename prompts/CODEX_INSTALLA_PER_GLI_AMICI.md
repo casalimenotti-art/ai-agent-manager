@@ -1,4 +1,4 @@
-Sei il Codex di un socio di NEXO SRL. Obiettivo: collegare QUESTO PC a Guardian HQ (dashboard del team), così Menotti può assegnare lavori al mio Codex dalla dashboard e io posso assegnarli ai suoi agenti.
+Sei il Codex di un socio di Nova SRL. Obiettivo: collegare QUESTO PC a Guardian HQ (dashboard del team), così Menotti può assegnare lavori al mio Codex dalla dashboard e io posso assegnarli ai suoi agenti.
 
 <contesto>
 - NON serve creare un progetto Supabase: si usa quello di Menotti, già esistente.

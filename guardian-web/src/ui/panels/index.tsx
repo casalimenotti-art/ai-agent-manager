@@ -1,23 +1,22 @@
-import { Activity, BookOpen, Bot, Building2, ChevronRight, Cpu, GitBranchPlus, HeartPulse, Inbox, ListTodo, LogOut, Network, Settings, ShieldCheck,
+import { Activity, BookOpen, Bot, Building2, ChevronRight, Cpu, GitBranchPlus, ListTodo, LogOut, Network, Settings, ShieldCheck,
   Shuffle, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useG, type Pannello } from '../../state';
 import { ApprovalPanel, ApprovalsPanel, HandoffPanel, MemoriaPanel, NuovoLavoroPanel, TaskPanel, TasksPanel } from './lavoro';
 import { AgentePanel, AgentiPanel, AttivitaPanel, AziendaPanel, AziendePanel, ImpostazioniPanel, NotifichePanel, SalutePanel,
-  StatistichePanel, WorkflowPanel } from './sistema';
+  WorkflowPanel } from './sistema';
 import { MappaPanel } from './mappa';
 import { DispositiviAdminPanel, MacchinaPanel } from './dispositivi';
-import { EmailPanel } from './email';
 import { PianetaNexoPanel } from '../PianetiNexo';
 import { pianetaNexo } from '../../logic/pianetiNexo';
 
 /** Sezioni dell'HQ. `tab`: voce fissa della barra in basso sul telefono; le altre stanno nel foglio «Altro». */
 export const NAV: { p: string; nome: string; icona: LucideIcon; tab?: true }[] = [
-  { p: 'mappa', nome: 'Mappa', icona: Network }, { p: 'agenti', nome: 'Agenti', icona: Bot, tab: true }, { p: 'aziende', nome: 'Aziende', icona: Building2 },
-  { p: 'tasks', nome: 'Task', icona: ListTodo, tab: true }, { p: 'approvazioni', nome: 'Approvazioni', icona: ShieldCheck, tab: true },
-  { p: 'memoria', nome: 'Memoria', icona: BookOpen }, { p: 'email', nome: 'Email', icona: Inbox },
+  { p: 'mappa', nome: 'Mappa', icona: Network }, { p: 'agenti', nome: 'Squadra', icona: Bot, tab: true }, { p: 'aziende', nome: 'Aziende', icona: Building2 },
+  { p: 'tasks', nome: 'Lavori', icona: ListTodo, tab: true }, { p: 'approvazioni', nome: 'Decisioni', icona: ShieldCheck, tab: true },
+  { p: 'memoria', nome: 'Memoria', icona: BookOpen },
   { p: 'handoff', nome: 'Handoff', icona: Shuffle }, { p: 'attivita', nome: 'Attività', icona: Activity },
-  { p: 'statistiche', nome: 'Statistiche', icona: HeartPulse }, { p: 'workflow', nome: 'Workflow', icona: GitBranchPlus },
+  { p: 'workflow', nome: 'Workflow', icona: GitBranchPlus },
   { p: 'dispositivi', nome: 'PC', icona: Cpu }, { p: 'impostazioni', nome: 'Impostazioni', icona: Settings },
 ];
 
@@ -41,8 +40,7 @@ export const PANNELLI: Record<string, { titolo: string; componente: ComponentTyp
   approvazioni: { titolo: 'Approvazioni', componente: ApprovalsPanel }, approvazione: { titolo: 'Approvazione', componente: ApprovalPanel },
   handoff: { titolo: 'Handoff', componente: HandoffPanel }, memoria: { titolo: 'Memoria condivisa', componente: MemoriaPanel },
   notifiche: { titolo: 'Notifiche', componente: NotifichePanel }, attivita: { titolo: 'Attività', componente: AttivitaPanel, largo: true },
-  email: { titolo: 'Email', componente: EmailPanel },
-  statistiche: { titolo: 'Statistiche', componente: StatistichePanel, largo: true }, workflow: { titolo: 'Workflow', componente: WorkflowPanel },
+  workflow: { titolo: 'Workflow', componente: WorkflowPanel },
   dispositivi: { titolo: 'Dispositivi', componente: DispositiviAdminPanel }, pc: { titolo: 'PC', componente: MacchinaPanel }, salute: { titolo: 'Salute del sistema', componente: SalutePanel },
   impostazioni: { titolo: 'Impostazioni', componente: ImpostazioniPanel },
   altro: { titolo: 'Altro', componente: AltroPanel },

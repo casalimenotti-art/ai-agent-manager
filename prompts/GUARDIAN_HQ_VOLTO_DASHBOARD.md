@@ -1,4 +1,4 @@
-# GUARDIAN HQ — IL VOLTO DI NEXO SENTINEL DENTRO LA DASHBOARD
+# GUARDIAN HQ — IL VOLTO DI Nova SENTINEL DENTRO LA DASHBOARD
 ### Prompt di implementazione per Claude Code · repo `casalimenotti-art/ai-agent-manager` · `guardian-web/` + `tools/volto3d/`
 
 > Incolla questo prompt in Claude Code sul repository. Lavora **a fasi**. Alla fine di ognuna:
@@ -15,7 +15,7 @@
 ## 0. Obiettivo, decisioni già prese, regole
 
 ### 0.1 Cosa vuole il titolare
-- Il volto del robot **NEXO Sentinel** è lo **sfondo vivo** dell'HQ:
+- Il volto del robot **Nova Sentinel** è lo **sfondo vivo** dell'HQ:
   - parte dalla variante **A** (scura) di `tools/volto3d/concept/sentinel-A.png`;
   - deve essere **ancora più rovinato e realistico**;
   - la scena è **molto scura**;
@@ -45,7 +45,7 @@ telefono. Quindi:
 Risultato: qualità da render, pochi MB, gira ovunque. È l'approccio da usare, non three.js con texture cotte.
 
 ### 0.3 Regole che non si discutono
-- **Originalità.** NEXO Sentinel è un design originale di NEXO. Non deve somigliare a BT-7274 né ad altri personaggi:
+- **Originalità.** Nova Sentinel è un design originale di Nova. Non deve somigliare a BT-7274 né ad altri personaggi:
   niente nomi, sagome o dettagli riconoscibili. Non usare il nome "JARVIS".
 - **Onestà.** Il volto mostra solo stati **reali**:
   - la `Fase` del motore vocale (`src/voce/motore.ts`);
@@ -99,7 +99,7 @@ Aggiungi alla variante A, con parametri ripetibili (seme fisso `7472`):
 3. **Dettagli del tempo**:
    - un **bullone mancante** con il foro arrugginito;
    - **vetro dell'occhio incrinato** (crepe come maschera di rugosità e normale, non opache);
-   - stencil «NEXO SRL» ancora più consumato ma leggibile.
+   - stencil «Nova SRL» ancora più consumato ma leggibile.
 4. **Scena più scura**:
    - parete quasi nera;
    - luci più basse e radenti, così i rivetti fanno ombre lunghe;

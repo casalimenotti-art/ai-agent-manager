@@ -3,6 +3,16 @@ import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, Loader2, PauseCi
   type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AgentStato, Severita, TaskStato } from '../types';
+import { useG } from '../state';
+import { COLORE_MOTORE, colorePersona } from '../logic/orbite';
+import { motoreDi } from '../logic/smistatore';
+import type { Agent } from '../types';
+
+/** Proposta 25: ogni agente ha lo stesso segno ovunque, come nella scena: pallino del motore, anello della persona. */
+export function SegnoAgente({ a }: { a: Agent }) {
+  const m = motoreDi(a);
+  return <span className="segno-agente" aria-hidden="true" style={{ '--m': m ? COLORE_MOTORE[m] : '#8a93a6', '--p': colorePersona(a.user_id ?? a.id) } as React.CSSProperties} />;
+}
 
 export const ETICHETTE_TASK: Record<TaskStato, string> = { backlog: 'Da fare', planned: 'Pianificato', ready: 'Pronto', running: 'In esecuzione',
   waiting: 'In attesa', blocked: 'Bloccato', needs_approval: 'Da approvare', completed: 'Completato', failed: 'Fallito', cancelled: 'Annullato' };
@@ -27,8 +37,11 @@ export function Gravita({ s }: { s: Severita }) {
   const c = s === 'warning' ? 'warn' : 'crit';
   return <span className={`pill ${c}`}><AlertTriangle aria-hidden />{s === 'warning' ? 'attenzione' : s === 'error' ? 'errore' : 'critico'}</span>;
 }
-export function Vuoto({ icona: I = CircleDashed, children }: { icona?: LucideIcon; children: ReactNode }) {
-  return <div className="empty" role="status"><I size={22} aria-hidden /><div>{children}</div></div>;
+/** Stato vuoto: cosa manca e (proposta 16) il primo passo per riempirlo. */
+export function Vuoto({ icona: I = CircleDashed, children, passo }: { icona?: LucideIcon; children: ReactNode; passo?: { testo: string; p: string; filtro?: string } }) {
+  const { apri } = useG();
+  return <div className="empty" role="status"><I size={22} aria-hidden /><div>{children}</div>
+    {passo && <button type="button" className="btn sm" onClick={() => apri({ p: passo.p, filtro: passo.filtro })}>{passo.testo}</button>}</div>;
 }
 export function Scheletro({ righe = 3 }: { righe?: number }) {
   return <div className="stack" aria-busy="true" aria-label="Caricamento">{Array.from({ length: righe }, (_, i) => <div key={i} className="skeleton" style={{ width: `${90 - i * 12}%` }} />)}</div>;

@@ -10,7 +10,7 @@ Ogni prompt va incollato come primo messaggio a Claude Code o Codex nella radice
 ## Prompt 1 — Messa online e collaudo dal vivo
 
 ```
-Agisci come DevOps e Senior Python Engineer sul repository ai-agent-manager (Guardian, ecosistema NEXO).
+Agisci come DevOps e Senior Python Engineer sul repository ai-agent-manager (Guardian, ecosistema Nova).
 Parti in Plan mode. Leggi AGENTS.md, GUARDIAN_STATUS.md, GUARDIAN_HANDOFF.md e docs/guardian-setup.md.
 Non rileggere file già riassunti in quei documenti se non serve.
 
@@ -84,11 +84,11 @@ nessuna modifica a ~/.claude o ~/.codex senza conferma esplicita; non usare né 
 ## Prompt 3 — Aziende, metriche reali e report
 
 ```
-Agisci come Product Engineer e Data Engineer sul repository ai-agent-manager (Guardian, ecosistema NEXO).
+Agisci come Product Engineer e Data Engineer sul repository ai-agent-manager (Guardian, ecosistema Nova).
 Parti in Plan mode. Leggi AGENTS.md, i file GUARDIAN_*.md, supabase/migrations/, guardian/core/ e guardian/planner/report.py.
 Se disponibile, usa la skill di data visualization ed eseguine il validatore di palette.
 
-Obiettivo: trasformare i "progetti" in vere "aziende" di NEXO, con metriche reali e un report giornaliero affidabile.
+Obiettivo: trasformare i "progetti" in vere "aziende" di Nova, con metriche reali e un report giornaliero affidabile.
 
 1. Modello dati (migrazione 005, additiva e rieseguibile, provata con tests/pg/run.sh):
    - projects.tipo (es. agenzia AI, siti web, receptionist AI, automazioni: lista configurabile, non fissa nel codice);

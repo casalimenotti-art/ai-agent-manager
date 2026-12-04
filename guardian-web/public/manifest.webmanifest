@@ -1,7 +1,7 @@
 {
-  "name": "Guardian · NEXO Command Center",
+  "name": "Guardian · Nova Command Center",
   "short_name": "Guardian",
-  "description": "Centro di comando di NEXO: agenti, task, stanze e conversazione con Guardian.",
+  "description": "Centro di comando di Nova: agenti, task, stanze e conversazione con Guardian.",
   "lang": "it",
   "start_url": "/",
   "scope": "/",

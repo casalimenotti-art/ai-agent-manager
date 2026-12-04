@@ -1,4 +1,4 @@
-// Il volto di NEXO Sentinel mostra SOLO stati reali: fase della conversazione, stato del nucleo, "sta pensando",
+// Il volto di Nova Sentinel mostra SOLO stati reali: fase della conversazione, stato del nucleo, "sta pensando",
 // livello del microfono, ampiezza della voce, richieste ed eventi appena arrivati. Funzioni pure e testate.
 import type { StatoNucleo } from '../logic/guardian';
 import type { Fase } from '../voce/motore';

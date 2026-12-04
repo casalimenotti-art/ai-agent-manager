@@ -21,7 +21,7 @@ const centroVisibile = (p) => p.locator('.hero').isVisible();
 
 // 1. vista centrale e nessun errore
 let { p, errori } = await entra();
-ok(await p.locator('.kpi').count() === 4, 'vista centrale con 4 KPI');
+ok(await p.locator('.riga-parte').count() === 3, 'riga di stato con 3 pezzi');
 ok((await p.locator('.hero .stato').textContent()).includes('Coordino 1 agente'), 'testo di stato derivato dai dati');
 
 // 2. cinque pannelli in sequenza senza perdere centro, input e conversazione
@@ -29,7 +29,7 @@ await p.fill('.dock input', 'Quanti agenti sono attivi?'); await p.press('.dock 
 await p.waitForSelector('.msg.guardian');
 ok((await p.locator('.msg.guardian').first().textContent()).includes('agenti al lavoro'), 'chat: risposta dai dati con fonte');
 await p.fill('.dock input', 'bozza non inviata');
-for (const [voce, titolo] of [['Agenti', 'Agenti'], ['Task', 'Task'], ['Approvazioni', 'Approvazioni'], ['Memoria', 'Memoria condivisa'], ['Statistiche', 'Statistiche']]) {
+for (const [voce, titolo] of [['Agenti', 'Agenti'], ['Task', 'Task'], ['Approvazioni', 'Approvazioni'], ['Memoria', 'Memoria condivisa'], ['Attività', 'Attività']]) {
   await p.click(`.rail button:has-text("${voce}")`); await p.waitForSelector('.drawer');
   ok((await titoloDrawer(p)) === titolo && await centroVisibile(p), `pannello ${titolo} aperto, centro visibile`);
 }
@@ -38,13 +38,13 @@ ok(await p.locator('.msg').count() >= 2, 'conversazione conservata tra i pannell
 await p.keyboard.press('Escape'); ok(await p.locator('.drawer').count() === 0, 'Esc chiude il pannello');
 
 // 3. ogni voce della rail apre il suo pannello
-for (const voce of ['Agenti', 'Aziende', 'Task', 'Approvazioni', 'Memoria', 'Handoff', 'Attività', 'Statistiche', 'Workflow', 'PC', 'Impostazioni']) {
+for (const voce of ['Agenti', 'Aziende', 'Task', 'Approvazioni', 'Memoria', 'Handoff', 'Attività', 'Workflow', 'PC', 'Impostazioni']) {
   await p.click(`.rail button:has-text("${voce}")`); ok(await p.locator('.drawer').count() === 1, `rail: ${voce}`);
 }
 await p.click('.rail button:has-text("Centro")'); ok(await p.locator('.drawer').count() === 0, 'rail: Centro chiude i pannelli');
 
 // 4. KPI, prossime azioni, salute, notifiche
-await p.click('.kpi:has-text("Da approvare")'); ok((await titoloDrawer(p)) === 'Approvazioni', 'KPI approvazioni');
+await p.click('.riga-parte:has-text("decision")'); ok((await titoloDrawer(p)) === 'Approvazioni', 'riga: approvazioni');
 await p.click('.item:has-text("Decidi l\'approvazione #1")'); ok((await titoloDrawer(p)) === 'Approvazione #1', 'prossima azione → approvazione');
 await p.click('button:has-text("Database")'); ok((await titoloDrawer(p)) === 'Salute del sistema', 'pillola salute');
 await p.click('button[aria-label^="Notifiche"]'); ok((await titoloDrawer(p)) === 'Notifiche', 'campanella notifiche');
@@ -77,11 +77,6 @@ await p.click('.item:has-text("Sito demo Ottica Ungari") >> nth=0').catch(() => 
 await p.click('.rail button:has-text("Task")'); await p.click('.drawer button:has-text("Tutti")'); await p.click('.drawer .item:has-text("#4 Pubblicazione")');
 await p.fill('.dock input', 'perché questo task è fermo?'); await p.press('.dock input', 'Enter'); await p.waitForTimeout(200);
 ok((await p.locator('.msg.guardian').last().textContent()).includes('dipende dal task #1'), 'chat con contesto del pannello');
-
-// 8. statistiche: vista tabella
-await p.click('.rail button:has-text("Statistiche")'); await p.click('.drawer button:has-text("Vista tabella") >> nth=0');
-ok(await p.locator('.drawer table.data').count() >= 1, 'grafico → vista tabella');
-
 
 // 8b. stanze dell'HQ (pagina nuova: dati demo freschi)
 {
@@ -300,7 +295,7 @@ for (const [w, h] of [[390, 844], [768, 1024], [1280, 900], [1920, 1080]]) {
   const swS = await r.p.evaluate(() => document.documentElement.scrollWidth);
   ok(swS <= w, `${w}px: stanza senza scroll orizzontale (${swS})`);
   await r.p.keyboard.press('Escape');
-  await r.p.click('.kpi >> nth=1'); await r.p.waitForSelector('.drawer'); await r.p.waitForTimeout(500); await r.p.screenshot({ path: `${OUT}pannello-${w}.png` });
+  await r.p.click('.riga-parte >> nth=0'); await r.p.waitForSelector('.drawer'); await r.p.waitForTimeout(500); await r.p.screenshot({ path: `${OUT}pannello-${w}.png` });
   const sw = await r.p.evaluate(() => document.documentElement.scrollWidth);
   ok(sw <= w && r.errori.length === 0, `${w}px: nessuno scroll orizzontale (${sw}) e nessun errore`);
   await r.p.close();

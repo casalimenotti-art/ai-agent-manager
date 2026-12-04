@@ -2,7 +2,8 @@
 import { useCallback } from 'react';
 import { chiedeRiepilogoOggi, comandoStanza, DOMANDE_ESEMPIO, rispondi, rispondiConContesto } from '../logic/intents';
 import { report } from '../logic/report';
-import { creaTaskDaPiano, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
+import { chiedePuntoSituazione, puntoSituazione } from '../logic/automazioni';
+import { creaTaskDaPiano, pcLiberi, PIANIFICA, pianoDiRiserva, promptPiano, validaPiano } from '../logic/pianificatore';
 import { PIANETI_NEXO, pianetaNexo, progettoPianeta, taskDelPianeta, titoloTaskPianeta } from '../logic/pianetiNexo';
 import { cervelloOnline, statoAgente, statoDispositivo } from '../logic/status';
 import { quoteCorrenti } from '../logic/telemetria';
@@ -28,6 +29,7 @@ export function useRispondi() {
       return { id, stato: (s: string) => aggiornaMessaggio(id, { stato: s }), fine: (testo: string, fonte?: string) => { aggiornaMessaggio(id, { testo, fonte, inCorso: false, stato: undefined }); return testo; } };
     };
     if (!snap) return di('I dati non sono ancora caricati: riprova tra un istante.');
+    if (!lavoro && chiedePuntoSituazione(domanda)) return di(puntoSituazione(snap), 'Squadra, attività, scadenze e decisioni');
     const pianeta = pianetaNexo(lavoro?.pianeta ?? (pannello?.p === 'pianeta' ? pannello.id : undefined));
     const datiContesto = pianeta ? { ...snap, tasks: taskDelPianeta(pianeta, snap.tasks, snap.projects) } : snap;
     if (!lavoro && chiedeRiepilogoOggi(domanda)) {
@@ -54,6 +56,15 @@ export function useRispondi() {
       const b = bolla('Preparo un piano di lavoro…');
       try {
         const ordine = pianeta ? `Lavora solo su ${pianeta.nome}. ${domanda}` : domanda;
+        const progetto = pianeta ? progettoPianeta(pianeta, snap.projects)?.id : lavoro?.progetto;
+        if (source.modo === 'supabase') { // lo divide il cervello di un PC acceso (migrazione 015): la pagina si può chiudere
+          // il prompt del piano lo scrive il cervello del PC (016), quando sa quanti PC sono liberi
+          const t = await source.creaTask({ titolo: pianeta ? titoloTaskPianeta(pianeta, domanda) : domanda.slice(0, 200),
+            descrizione: `${PIANIFICA}${ordine}`, priorita: 'media', stato: 'backlog', project_id: progetto }, user.id);
+          const n = pcLiberi(snap.agents, snap.devices);
+          return b.fine(n ? `Lavoro #${t.id} in coda. Lo divido tra ${n === 1 ? 'il PC libero' : `i ${n} PC liberi`} adesso, anche se chiudi la pagina; ogni parte si ferma a «da approvare».`
+            : `Lavoro #${t.id} in coda. Nessun PC libero adesso: lo divido appena se ne libera uno.`, 'smistatore');
+        }
         let piano = pianoDiRiserva(domanda);
         if (pianeta) piano.parti[0].prompt = ordine;
         if (cervelloOnline(snap.cervello) || cervelloOnline({ ultimo_battito: await source.battitoCervello?.().catch(() => null) })) {
@@ -67,7 +78,6 @@ export function useRispondi() {
           piano = validaPiano(testo) ?? piano;
         }
         b.stato(`Creo ${piano.parti.length === 1 ? 'il task' : `${piano.parti.length} task`} e li assegno agli specialisti…`);
-        const progetto = pianeta ? progettoPianeta(pianeta, snap.projects)?.id : lavoro?.progetto;
         const righe = await creaTaskDaPiano(piano, snap.agents, snap.devices, (t) => source.creaTask(
           pianeta ? { ...t, titolo: titoloTaskPianeta(pianeta, t.titolo) } : t, user.id), undefined,
           (id, n) => source.modificaTask(id, { next_step: n }, user.id), progetto);

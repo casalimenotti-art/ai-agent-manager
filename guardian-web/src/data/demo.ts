@@ -1,6 +1,7 @@
 // DemoSource: dati di esempio IN MEMORIA, solo con VITE_DEMO=1 (sviluppo locale e test E2E).
 // Non scrive mai su Supabase. L'interfaccia mostra sempre il banner "Dati di esempio — solo locale".
 // Applica gli stessi vincoli del DB (titoli unici tra gli aperti, un running per agente, dipendenze, needs_approval).
+import type { NuovoWorkflow, Workflow } from '../logic/workflow';
 import type { Agent, AgentLog, Approval, Costo, Memory, Scadenza, Snapshot, Stanza, Task, User, Vendita } from '../types';
 import { TASK_TERMINALI } from '../types';
 import { eventiModificaTask } from './eventi';
@@ -39,7 +40,8 @@ function seme(): Snapshot & { logs: AgentLog[]; memory: Memory[] } {
     t({ id: 1, titolo: 'Sito demo Ottica Ungari', stato: 'running', priorita: 'alta', project_id: 1, assigned_agent_id: 'menotti-claude',
       next_step: 'Rifinire il footer e i contatti', expected_result: 'Bozza pronta per la visita', updated_at: min(4) }),
     t({ id: 2, titolo: 'Bozze contatto 30 clienti', stato: 'ready', priorita: 'urgente', project_id: 2, responsabile: 'amico1' }),
-    t({ id: 3, titolo: 'Invio preventivo a Bellini B&B', stato: 'needs_approval', project_id: 2, responsabile: 'amico1', assigned_agent_id: 'amico1-codex' }),
+    t({ id: 3, titolo: 'Invio preventivo a Bellini B&B', stato: 'needs_approval', project_id: 2, responsabile: 'amico1', assigned_agent_id: 'amico1-codex',
+      descrizione: 'Categoria: vendite\nPrepara il preventivo dal verbale della visita.' }), // creato dal pianificatore
     t({ id: 4, titolo: 'Pubblicazione siti demo', stato: 'planned', project_id: 1, depends_on: [1] }),
     t({ id: 5, titolo: 'Apertura partita IVA della SRL', stato: 'blocked', project_id: 3, responsabile: 'amico2', error: 'Manca la firma del notaio' }),
     t({ id: 6, titolo: 'Test dashboard su telefono', stato: 'completed', project_id: 1, updated_at: min(90) }),
@@ -91,6 +93,7 @@ function seme(): Snapshot & { logs: AgentLog[]; memory: Memory[] } {
       ev(4, 'checkpoint', 'Handoff salvato. Prossimo passo: Rifinire il footer e i contatti', 40, { task_id: 1, agent_id: 'menotti-claude' }),
       ev(5, 'task_updated', 'Task #5 running → blocked', 120, { task_id: 5, user_id: 'amico2', severity: 'warning' }),
       ev(6, 'agent_connected', 'Codex: unknown → idle', 25, { agent_id: 'amico1-codex', user_id: 'amico1' }),
+      ev(7, 'repo_push', 'Push del task #6 sul branch guardian/task-6', 0.2, { task_id: 6, agent_id: 'menotti-claude' }),
     ],
     approvals: [{ id: 1, task_id: 3, action: 'Invio preventivo a Bellini B&B', action_type: 'email', status: 'richiesta', requested_by: 'amico1',
       agent_id: 'amico1-codex', reason: 'Il cliente ha chiesto il preventivo in visita', impact: '1 email al cliente',
@@ -179,10 +182,11 @@ export class DemoSource implements DataSource {
     return structuredClone(t);
   }
 
-  async modificaTask(id: number, campi: ModificaTask, by: string) {
+  async modificaTask(id: number, campi: ModificaTask, by: string, versione?: string) {
     const i = this.d.tasks.findIndex((t) => t.id === id);
     if (i < 0) throw new ErroreDati('Task inesistente.');
     const prima = this.d.tasks[i];
+    if (versione && versione !== prima.updated_at) throw new ErroreDati('Il task è cambiato. Riaprilo e riprova.');
     if (prima.stato === 'running' && campi.assigned_agent_id !== undefined && campi.assigned_agent_id !== prima.assigned_agent_id)
       throw new ErroreDati('Il task è in corso. L’assegnazione può cambiare quando l’agente ha finito.');
     const dopo: Task = { ...prima, ...campi, updated_at: new Date().toISOString() };
@@ -220,6 +224,7 @@ export class DemoSource implements DataSource {
     if (!action) throw new ErroreDati("Descrivi l'azione da approvare.");
     const id = this.nid(this.d.approvals);
     const riga: Approval = { id, action, action_type: a.action_type, status: 'richiesta', requested_by: by, created_at: new Date().toISOString(),
+      description: controllaTesto(a.description, 'descrizione', 1500) || null,
       task_id: a.task_id ?? null, reason: a.reason ?? null, impact: a.impact ?? null, data_involved: a.data_involved ?? null, agent_id: a.agent_id ?? null };
     this.d.approvals.unshift(riga);
     const t = this.d.tasks.find((x) => x.id === riga.task_id);
@@ -228,6 +233,14 @@ export class DemoSource implements DataSource {
     this.notifica(null, 'approval_requested', `Da approvare: ${action}`, 'approvals', id);
     this.cambiato();
   }
+
+  private workflows: Workflow[] = [];
+  async listaWorkflow() { return structuredClone(this.workflows); }
+  async creaWorkflow(w: NuovoWorkflow) {
+    this.workflows.unshift({ id: this.nid(this.workflows), user_id: this.loggato?.id ?? 'menotti', giorno_sett: null, ultimo_giorno: null, ...w, attivo: true, created_at: new Date().toISOString() });
+  }
+  async impostaWorkflow(id: number, attivo: boolean) { const w = this.workflows.find((x) => x.id === id); if (w) w.attivo = attivo; }
+  async eliminaWorkflow(id: number) { this.workflows = this.workflows.filter((x) => x.id !== id); }
 
   async segnaLetta(userId: string, id?: number) {
     for (const n of this.d.notifications) if (n.user_id === userId && (!id || n.id === id) && !n.read_at) n.read_at = new Date().toISOString();
@@ -340,6 +353,14 @@ export class DemoSource implements DataSource {
 
   async *chiediCervello(_userId: string, testo: string, contesto: Record<string, unknown>): AsyncIterable<string> {
     if (!CERVELLO_FINTO) { yield 'Il cervello non è collegato.'; return; }
+    if (contesto.workflow) { // piano di workflow di prova, solo demo
+      yield JSON.stringify({ riassunto: '10 reel al giorno per Meta Ads (demo)', spiegazione: 'Ogni giorno un agente cerca 10 idee, un altro prepara le bozze dei reel. Niente viene pubblicato: tu controlli le bozze e decidi.',
+        frequenza: 'giorno', ora: 8, giorno_sett: null, parti: [
+          { titolo: 'Idee per i reel (demo)', categoria: 'idee', prompt: 'Scrivi 10 idee di reel. Fatto quando: elenco con gancio e testo.', dipende_da: [], risultato_atteso: 'idee.md' },
+          { titolo: 'Bozze dei reel (demo)', categoria: 'design', prompt: 'Per ogni idea prepara script e sequenza scene. Fatto quando: 10 bozze.', dipende_da: [0], risultato_atteso: 'bozze.md' }],
+        persone: [{ titolo: 'Pubblicare i reel su Meta Ads', tipo: 'pubblicazione', motivo: 'Serve il tuo account e la spesa pubblicitaria va decisa da te.' }] });
+      return;
+    }
     if (contesto.tipo === 'piano') { // piano di prova dichiarato, solo demo: per vedere lo smistamento in parti
       yield JSON.stringify({ parti: [
         { titolo: 'Ricerca sul cliente (demo)', categoria: 'ricerca', prompt: 'Raccogli dati pubblici sul cliente. Fatto quando: scheda con fonti.', dipende_da: [], risultato_atteso: 'scheda' },

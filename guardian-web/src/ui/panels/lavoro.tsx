@@ -3,12 +3,14 @@ import { BookOpen, ListTodo, Plus, ShieldCheck, Shuffle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { suggerisci } from '../../logic/assign';
 import { classificaParte, scegliAgente } from '../../logic/smistatore';
+import { assegnatoAuto } from '../../logic/pianificatore';
+import { FASI, faseTask, motivoBlocco, stessaCausa, ultimaRiga } from '../../logic/avanzamento';
 import { fa } from '../../logic/status';
 import { pianetaNexo } from '../../logic/pianetiNexo';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
 import { useRispondi } from '../useRispondi';
-import { ETICHETTE_TASK, Scheletro, StatoTask, Vuoto } from '../kit';
+import { ETICHETTE_TASK, Scheletro, SegnoAgente, StatoTask, Vuoto } from '../kit';
 
 export const ETICHETTE_AZIONE: Record<ActionType, string> = { email: 'Invio email', pubblicazione: 'Pubblicazione', contatto_cliente: 'Contatto con clienti',
   spesa: 'Spesa', pagamento: 'Pagamento', irreversibile: 'Modifica irreversibile', account_esterno: 'Account esterno',
@@ -114,8 +116,15 @@ const FILTRI: Record<string, { nome: string; stati: TaskStato[] }> = {
   coda: { nome: 'In coda', stati: ['backlog', 'planned', 'ready'] }, chiusi: { nome: 'Chiusi', stati: ['completed', 'failed', 'cancelled'] },
   tutti: { nome: 'Tutti', stati: [...TASK_STATI] } };
 
+// proposta 12: la memoria di un task parte al passaggio del mouse, così all'apertura è già pronta (si usa una volta sola, poi si rilegge)
+const memoriaTask = new Map<number, Promise<Memory[]>>();
+const leggiMemoria = (source: ReturnType<typeof useG>['source'], id: number) => {
+  if (!memoriaTask.has(id)) memoriaTask.set(id, source.memoria({ task_id: id }).catch(() => { memoriaTask.delete(id); return []; }));
+  return memoriaTask.get(id)!;
+};
+
 export function TasksPanel({ filtro }: Pannello) {
-  const { snap, apri } = useG();
+  const { snap, apri, source } = useG();
   const [f, setF] = useState(filtro && FILTRI[filtro] ? filtro : 'attivi');
   const [nuovo, setNuovo] = useState(filtro === 'nuovo');
   const [azienda, setAzienda] = useState('');
@@ -131,21 +140,35 @@ export function TasksPanel({ filtro }: Pannello) {
       <button className="btn" onClick={() => setNuovo((n) => !n)} aria-expanded={nuovo}><Plus size={16} aria-hidden />Nuovo task</button>
     </div>
     {nuovo && <NuovoTask onFatto={() => setNuovo(false)} />}
-    {lista.length === 0 ? <Vuoto icona={ListTodo}>Nessun task in questo filtro.</Vuoto> : (
-      <div className="list">{lista.map((t) => (
-        <button key={t.id} className="item" onClick={() => apri({ p: 'task', id: String(t.id) })}>
-          <div style={{ flex: 1 }}><div className="t">#{t.id} {t.titolo}</div><div className="s">{t.priorita} · {fa(t.updated_at)}</div></div><StatoTask s={t.stato} />
-        </button>))}</div>)}
+    {stessaCausa(lista, snap.events).map((g) => <p key={g.motivo} className="avviso-causa" role="status">
+      <b>{g.ids.length} lavori fermi per lo stesso motivo:</b> {g.motivo} <span className="dim">({g.ids.map((i) => `#${i}`).join(', ')})</span></p>)}
+    {lista.length === 0 ? <Vuoto icona={ListTodo} passo={f === 'attivi' ? { testo: 'Nuovo lavoro', p: 'lavoro' } : { testo: 'Vedi tutti', p: 'tasks', filtro: 'tutti' }}>Nessun task in questo filtro.</Vuoto> : (
+      <div className="list">{lista.map((t) => {
+        const fase = faseTask(t); const riga = t.stato === 'running' ? ultimaRiga(t, snap.logs) : undefined;
+        const motivo = motivoBlocco(t, snap.events); const ag = snap.agents.find((a) => a.id === t.assigned_agent_id);
+        return (
+        <div key={t.id} className="item task-vivo">
+          <button type="button" className="task-apri" onPointerEnter={() => void leggiMemoria(source, t.id)} onFocus={() => void leggiMemoria(source, t.id)} onClick={() => apri({ p: 'task', id: String(t.id) })}>
+            <span className="t">#{t.id} {t.titolo}</span>
+            <span className="s">{ag && <><SegnoAgente a={ag} />{ag.nome} · </>}{t.priorita} · {fa(t.updated_at)}</span>
+            {fase >= 0 && <span className="fasi" role="img" aria-label={`Fase: ${FASI[fase]} (${fase + 1} di 4)`}>
+              {FASI.map((f, i) => <span key={f} className={i < fase ? 'fatta' : i === fase ? 'ora' : ''} aria-hidden="true">{f}</span>)}</span>}
+            {riga && <span className="s mono riga-registro">{riga.message.replace(/^Strumento: /, '')} · {fa(riga.ts)}</span>}
+            {motivo && <span className="motivo-blocco">Fermo: {motivo}</span>}
+          </button>
+          <span className="task-lato">{assegnatoAuto(t) && <span className="pill auto" title="Smistato dal pianificatore all'agente più adatto e scarico">assegnato automaticamente</span>}<StatoTask s={t.stato} />
+            {motivo && <button type="button" className="btn sm" onClick={() => apri({ p: 'task', id: String(t.id) })}>Sblocca</button>}</span>
+        </div>); })}</div>)}
   </>);
 }
 
 export function TaskPanel({ id }: Pannello) {
-  const { snap, source, esegui, user, apri } = useG();
+  const { snap, source, esegui, user, apri, rimanda } = useG();
   const t = snap?.tasks.find((x) => String(x.id) === id);
   const [m, setM] = useState({ stato: t?.stato, priorita: t?.priorita, agente: t?.assigned_agent_id ?? '', next: t?.next_step ?? '' });
   const [mem, setMem] = useState<Memory[] | null>(null);
   useEffect(() => { if (t) setM({ stato: t.stato, priorita: t.priorita, agente: t.assigned_agent_id ?? '', next: t.next_step ?? '' }); }, [t?.id, t?.updated_at]); // eslint-disable-line
-  useEffect(() => { if (t) void source.memoria({ task_id: t.id }).then(setMem).catch(() => setMem([])); }, [source, t?.id]); // eslint-disable-line
+  useEffect(() => { if (t) { void leggiMemoria(source, t.id).then(setMem); memoriaTask.delete(t.id); } }, [source, t?.id]); // eslint-disable-line
   if (!snap) return <Scheletro />;
   if (!t) return <Vuoto>Task non trovato (forse è stato eliminato o non hai accesso).</Vuoto>;
   const nome = (uid?: string | null) => snap.users.find((u) => u.id === uid)?.nome ?? uid ?? '—';
@@ -154,9 +177,10 @@ export function TaskPanel({ id }: Pannello) {
   const appr = snap.approvals.filter((a) => a.task_id === t.id);
   return (<>
     <div className="row"><StatoTask s={t.stato} /><span className="pill">{t.priorita}</span>
+      {assegnatoAuto(t) && <span className="pill auto">assegnato automaticamente</span>}
       {!TASK_TERMINALI.includes(t.stato) && (user.id === t.responsabile || user.id === t.created_by) &&
         <button className="btn danger" type="button" onClick={() => {
-          void esegui(() => source.fermaTask(t.id, user.id), 'Arresto richiesto');
+          rimanda(`Fermo il task #${t.id} tra 5 secondi`, () => void esegui(() => source.fermaTask(t.id, user.id), 'Arresto richiesto'));
         }}>Ferma task</button>}
       {t.project_id && <button className="pill accent" style={{ border: 0, cursor: 'pointer' }} onClick={() => apri({ p: 'azienda', id: String(t.project_id) })}>
         {snap.projects.find((p) => p.id === t.project_id)?.nome}</button>}</div>
@@ -204,7 +228,7 @@ export function TaskPanel({ id }: Pannello) {
         <div><div className="t">{a.action}</div><div className="s">{a.status}</div></div></button>))}</div>}
     <div className="stack"><h3 className="section-title">Memoria del task</h3>
       {mem === null ? <Scheletro righe={2} /> : mem.length === 0 ? <Vuoto icona={BookOpen}>Nessuna voce.</Vuoto> :
-        mem.map((x) => <div key={x.id} className="item static"><div><div className="t">{x.kind}</div><div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{x.content}</div>
+        mem.map((x) => <div key={x.id} className="item static"><div><div className="t">{x.kind}</div><div style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>{x.content}</div>
           <div className="s">Fonte: {x.source} · {fa(x.created_at)}</div></div></div>)}</div>
     {handoff.length > 0 && <div className="stack"><h3 className="section-title">Handoff</h3>{handoff.map((h) => (
       <div key={h.id} className="item static"><Shuffle size={16} aria-hidden /><div><div className="t">{h.agent_name} → {h.to_agent_id ?? 'chiunque'} ({h.stato})</div>
@@ -215,9 +239,11 @@ export function TaskPanel({ id }: Pannello) {
   </>);
 }
 
-function NuovaApprovazione({ taskId, onFatto }: { taskId?: number; onFatto: () => void }) {
+function NuovaApprovazione({ taskId, contatto, onFatto }: { taskId?: number; contatto: boolean; onFatto: () => void }) {
   const { snap, source, esegui, user } = useG();
-  const [f, setF] = useState({ action: '', action_type: 'email' as ActionType, reason: '', impact: '', data_involved: '', task_id: taskId ? String(taskId) : '', agent_id: '' });
+  const [f, setF] = useState({ action: '', action_type: (contatto ? 'contatto_cliente' : 'email') as ActionType, reason: '', impact: '', data_involved: '', task_id: taskId ? String(taskId) : '', agent_id: '' });
+  const [canale, setCanale] = useState('');
+  const [bozza, setBozza] = useState('');
   const [invio, setInvio] = useState(false);
   if (!snap) return null;
   return (
@@ -225,23 +251,31 @@ function NuovaApprovazione({ taskId, onFatto }: { taskId?: number; onFatto: () =
       if (invio) return;
       setInvio(true);
       const ok = await esegui(async () => {
-        await source.richiediApprovazione({ ...f, task_id: f.task_id ? Number(f.task_id) : null, agent_id: f.agent_id || null }, user.id);
+        await source.richiediApprovazione({ ...f, task_id: f.task_id ? Number(f.task_id) : null, agent_id: f.agent_id || null,
+          ...(contatto ? { action: `${canale} · ${f.action}`, description: bozza, action_type: 'contatto_cliente' as const, task_id: null } : {}) }, user.id);
         return true;
       }, 'Richiesta registrata');
       setInvio(false);
       if (ok) onFatto(); }}>
       <label className="field">Azione proposta *<input className="input" required value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} /></label>
+      {contatto && <>
+        <label className="field">Canale<select className="input" required value={canale} onChange={(e) => setCanale(e.target.value)}>
+          <option value="">Scegli il canale</option>{['Email', 'WhatsApp', 'Instagram', 'Telefono'].map((c) => <option key={c}>{c}</option>)}
+        </select></label>
+        <label className="field">Bozza da verificare<textarea className="input" required maxLength={1500} value={bozza}
+          placeholder="Testo da verificare con un socio. Usa un riferimento interno per il destinatario." onChange={(e) => setBozza(e.target.value)} /></label>
+      </>}
       <div className="grid2">
-        <label className="field">Tipo<select className="input" value={f.action_type} onChange={(e) => setF({ ...f, action_type: e.target.value as ActionType })}>
-          {ACTION_TYPES.map((a) => <option key={a} value={a}>{ETICHETTE_AZIONE[a]}</option>)}</select></label>
+        {!contatto && <label className="field">Tipo<select className="input" value={f.action_type} onChange={(e) => setF({ ...f, action_type: e.target.value as ActionType })}>
+          {ACTION_TYPES.map((a) => <option key={a} value={a}>{ETICHETTE_AZIONE[a]}</option>)}</select></label>}
         <label className="field">Agente che la propone<select className="input" value={f.agent_id} onChange={(e) => setF({ ...f, agent_id: e.target.value })}>
           <option value="">— (persona)</option>{snap.agents.map((a) => <option key={a.id} value={a.id}>{a.nome} · {a.id}</option>)}</select></label>
       </div>
       <label className="field">Motivo<input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
       <label className="field">Impatto previsto<input className="input" value={f.impact} onChange={(e) => setF({ ...f, impact: e.target.value })} /></label>
       <label className="field">Dati coinvolti (descrivili, non incollarli)<input className="input" value={f.data_involved} onChange={(e) => setF({ ...f, data_involved: e.target.value })} /></label>
-      <label className="field">Task collegato<select className="input" value={f.task_id} onChange={(e) => setF({ ...f, task_id: e.target.value })}>
-        <option value="">—</option>{snap.tasks.filter((t) => !TASK_TERMINALI.includes(t.stato)).map((t) => <option key={t.id} value={t.id}>#{t.id} {t.titolo}</option>)}</select></label>
+      {!contatto && <label className="field">Task collegato<select className="input" value={f.task_id} onChange={(e) => setF({ ...f, task_id: e.target.value })}>
+        <option value="">—</option>{snap.tasks.filter((t) => !TASK_TERMINALI.includes(t.stato)).map((t) => <option key={t.id} value={t.id}>#{t.id} {t.titolo}</option>)}</select></label>}
       <button className="btn primary" type="submit" disabled={invio}>{invio ? 'Invio in corso…' : 'Invia richiesta'}</button>
     </form>
   );
@@ -249,7 +283,8 @@ function NuovaApprovazione({ taskId, onFatto }: { taskId?: number; onFatto: () =
 
 export function ApprovalsPanel({ filtro }: Pannello) {
   const { snap, apri } = useG();
-  const taskId = filtro?.startsWith('nuova-') ? Number(filtro.slice(6)) : undefined;
+  const idTask = filtro?.match(/^nuova-(\d+)$/)?.[1];
+  const taskId = idTask ? Number(idTask) : undefined;
   const [nuova, setNuova] = useState(!!filtro?.startsWith('nuova'));
   if (!snap) return <Scheletro />;
   const attese = snap.approvals.filter((a) => a.status === 'richiesta'); const storico = snap.approvals.filter((a) => a.status !== 'richiesta');
@@ -262,9 +297,9 @@ export function ApprovalsPanel({ filtro }: Pannello) {
   return (<>
     <p className="note">Le azioni esterne richiedono una decisione. I comandi sul PC spettano al suo proprietario.</p>
     <div className="row"><button className="btn" onClick={() => setNuova((n) => !n)} aria-expanded={nuova}><Plus size={16} aria-hidden />Richiedi approvazione</button></div>
-    {nuova && <NuovaApprovazione taskId={taskId} onFatto={() => setNuova(false)} />}
+    {nuova && <NuovaApprovazione taskId={taskId} contatto={filtro === 'nuova-contatto'} onFatto={() => setNuova(false)} />}
     <h3 className="section-title">In attesa <span className="count">{attese.length + taskFermi.length}</span></h3>
-    {attese.length + taskFermi.length === 0 ? <Vuoto icona={ShieldCheck}>Niente da approvare.</Vuoto> : <div className="list">{attese.map(riga)}
+    {attese.length + taskFermi.length === 0 ? <Vuoto icona={ShieldCheck} passo={{ testo: 'Vedi i lavori', p: 'tasks' }}>Niente da approvare. Qui arrivano spese, pubblicazioni e comandi che gli agenti non possono fare da soli.</Vuoto> : <div className="list">{attese.map(riga)}
       {taskFermi.map((t) => <button key={`t${t.id}`} className="item" onClick={() => apri({ p: 'task', id: String(t.id) })}><ListTodo size={16} aria-hidden color="var(--warn)" />
         <div style={{ flex: 1 }}><div className="t">#{t.id} {t.titolo}</div><div className="s">Lavoro fermo in attesa di approvazione · {fa(t.updated_at ?? t.created_at)}</div></div>
         <span className="pill warn">task</span></button>)}</div>}
@@ -283,7 +318,7 @@ export function ApprovalPanel({ id }: Pannello) {
   return (<>
     <div className="row"><span className={`pill ${a.status === 'richiesta' ? 'warn' : a.status === 'approvata' ? 'ok' : 'crit'}`}>{a.status}</span>
       <span className="pill">{ETICHETTE_AZIONE[a.action_type]}</span></div>
-    <h3 style={{ margin: 0, fontSize: 18 }}>{a.action}</h3>
+    <h3 style={{ margin: 0, fontSize: 17 }}>{a.action}</h3>
     {a.comando_dispositivo_id && <div className="stack">
       <code style={{ overflowWrap: 'anywhere' }}>{a.description}</code>
       <span>Cartella: {a.impact}</span>
@@ -361,7 +396,7 @@ export function MemoriaPanel() {
     {err && <div className="err">{err}</div>}
     {voci === null ? <Scheletro /> : voci.length === 0 ? <Vuoto icona={BookOpen}>Nessuna voce trovata.</Vuoto> : voci.map((m) => (
       <div key={m.id} className="item static"><div><div className="t">{m.kind}{m.versione && m.versione > 1 ? ` v${m.versione}` : ''}{m.ruoli?.length ? ` · per ${m.ruoli.join(', ')}` : m.ambito === 'globale' ? ' · per tutti' : ''}{m.task_id ? ` · task #${m.task_id}` : ''}{m.stato === 'proposta' ? ' · da approvare' : ''}</div>
-        <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{m.content}</div><div className="s">Fonte: {m.source} · {fa(m.created_at)}</div>
+        <div style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>{m.content}</div><div className="s">Fonte: {m.source} · {fa(m.created_at)}</div>
         {m.stato === 'proposta' && user.accesso === 'admin' && <button type="button" className="btn primary" style={{ marginTop: 6 }}
           onClick={async () => {
             const ok = await esegui(async () => { await source.approvaMemoria(m.id); return true; }, 'Approvata: ora la ricevono gli agenti di quel ruolo');

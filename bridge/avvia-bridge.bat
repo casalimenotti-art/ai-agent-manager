@@ -1,6 +1,10 @@
 @echo off
 REM Avvia il Guardian Bridge (PC + agenti) e il cervello (risponde alle domande dell'HQ quando questo PC e' libero).
+REM Se uno dei due si ferma o va in errore riparte da solo dopo 10 s: Guardian resta online finche' almeno un PC e' acceso.
 REM Configurazione in bridge\.env (vedi bridge\.env.example).
 cd /d "%~dp0.."
-start "Guardian cervello" /min python bridge\guardian_bridge.py cervello
+start "Guardian cervello" /min cmd /c "for /l %%i in (0,0,1) do (python bridge\guardian_bridge.py cervello & timeout /t 10 /nobreak >nul)"
+:giro
 python bridge\guardian_bridge.py run %*
+timeout /t 10 /nobreak >nul
+goto giro

@@ -1,4 +1,4 @@
-/* Volto di NEXO Sentinel come sfondo vivo + vetro scuro (piano in VOLTO-STILE.md) */
+/* Volto di Nova Sentinel come sfondo vivo + vetro scuro (piano in VOLTO-STILE.md) */
 :root { --nucleo: #3fb8ff; --acciaio: #8d99a8; --lamiera: #05070a;
   --vetro-bg: rgba(9, 12, 16, 0.62); --vetro-filtro: blur(16px) saturate(130%); --lamiera-bg: rgba(8, 11, 15, 0.84);
   --font-titoli: 'Barlow Condensed', var(--font-sans); }
@@ -25,11 +25,13 @@
 .con-volto .hero::after, .con-volto .hero::before { display: none; }
 .con-volto .hero > .core { display: none; }
 .con-volto .hero > div:last-child { border: 1px solid rgba(255, 255, 255, 0.07); border-radius: var(--r-3); padding: var(--s-5); }
-.con-volto .hero h1, .con-volto .stanza-titolo h2, .con-volto .parete h1, .con-volto .kpi .v, .con-volto .parete-numeri b {
-  font-family: var(--font-titoli); font-weight: 600; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
-.con-volto .hero h1 { font-size: 2.6rem; }
+/* proposta 14: titoli in sans, numeri in mono; Barlow solo nel logo */
+.con-volto .hero h1, .con-volto .stanza-titolo h2, .con-volto .parete h1 { font-weight: 600; letter-spacing: -0.01em; }
+.con-volto .kpi .v, .con-volto .parete-numeri b { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.header .brand { font-family: var(--font-titoli); }
+.con-volto .hero h1 { font-size: 32px; }
 .con-volto .hero .stato { color: #a9d9ff; }
-.con-volto .kpi .v { font-size: 2rem; }
+.con-volto .kpi .v { font-size: 32px; }
 .con-volto .stanza { position: relative; }
 /* parete: il volto è il nucleo */
 .con-volto .parete { background: transparent; position: relative; z-index: 1; }
@@ -47,8 +49,8 @@
   .con-volto .parete-nucleo svg { display: none; }
   .con-volto .parete-nucleo > div { background: var(--vetro-bg); -webkit-backdrop-filter: var(--vetro-filtro); backdrop-filter: var(--vetro-filtro);
     border: 1px solid rgba(255, 255, 255, 0.07); border-radius: var(--r-3); padding: 20px 24px; }
-  .con-volto .parete-stato { font-size: 1.25rem; }
-  .con-volto .parete-numeri { gap: 20px; } .con-volto .parete-numeri b { font-size: 2rem; }
+  .con-volto .parete-stato { font-size: 17px; }
+  .con-volto .parete-numeri { gap: 20px; } .con-volto .parete-numeri b { font-size: 32px; }
 }
 .parete section.parete-colonna[aria-label="Prossime azioni"] { grid-area: azioni; }
 .con-volto .parete-colonna { overflow: hidden; }
@@ -80,31 +82,31 @@
 .machine-star-point { width: 8px; height: 8px; border-radius: 50%; background: #f2f6ff; box-shadow: 0 0 12px rgba(220,232,255,.5); }
 .machine-star.is-empty .machine-star-point { background: transparent; border: 1px solid #8a93a6; box-shadow: none; }
 .machine-star-label { font-size: 12px; font-weight: 600; }
-.machine-star-state { color: rgba(242,246,255,.72); font-size: 11px; }
+.machine-star-state { color: rgba(242,246,255,.72); font-size: 12px; }
 .agent-star { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; transform: translate(-50%, -50%);
   border: 0; border-radius: 50%; background: transparent; color: #f2f6ff; cursor: pointer; pointer-events: auto; }
 .agent-star-point { width: 6px; height: 6px; border-radius: 50%; background: #9fe8f5; box-shadow: 0 0 10px rgba(159,232,245,.46); }
 .agent-star.is-waiting .agent-star-point { background: #ffd9a0; box-shadow: 0 0 8px rgba(255,217,160,.34); }
 .agent-star.is-error .agent-star-point { background: #ffb4a8; box-shadow: 0 0 8px rgba(255,180,168,.3); }
 .agent-star-name { position: absolute; left: 50%; bottom: 100%; width: max-content; max-width: 180px; padding: 3px 7px; border: 1px solid rgba(242,246,255,.16);
-  border-radius: 999px; background: rgba(0,0,0,.86); color: #f2f6ff; font-size: 11px; opacity: 0; transform: translate(-50%, 3px); transition: opacity 150ms ease; }
+  border-radius: 999px; background: rgba(0,0,0,.86); color: #f2f6ff; font-size: 12px; opacity: 0; transform: translate(-50%, 3px); transition: opacity 150ms ease; }
 .agent-star:hover .agent-star-name, .agent-star:focus-visible .agent-star-name { opacity: 1; }
 .agent-star:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 1px; }
 @media (max-width: 599px) {
   .machine-star { gap: 2px; padding: 3px 5px; }
-  .machine-star-label { font-size: 11px; }
-  .machine-star-state { font-size: 10px; }
+  .machine-star-label { font-size: 12px; }
+  .machine-star-state { font-size: 12px; }
 }
 
 /* telefono: hero compatto in basso, la fascia sopra resta libera per l'Atlas */
 @media (max-width: 599px) {
   .con-volto .hero { min-height: calc(100svh - var(--header-h) - 200px); align-content: end; }
   .con-volto .hero > div:last-child { padding: var(--s-3); }
-  .con-volto .hero h1 { font-size: 1.9rem; }
+  .con-volto .hero h1 { font-size: 32px; }
   .con-volto .hero .stato { font-size: var(--fs-md, 1rem); margin-bottom: var(--s-2); }
   .con-volto .kpi { padding: var(--s-2) var(--s-3); }
   .con-volto .kpi .f { display: none; }
-  .con-volto .kpi .v { font-size: 1.5rem; }
+  .con-volto .kpi .v { font-size: 17px; }
 }
 
 /* Atlas: filtri in alto a destra e tooltip (fuori dallo sfondo, sopra la pagina) */
@@ -119,7 +121,7 @@
 .atlas-controlli button:focus-visible, .atlas-controlli select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .atlas-tip { position: fixed; z-index: 3; pointer-events: none; width: 250px; padding: 10px 12px; border-radius: 10px; background: #0b1424; color: #e6eefb;
   border: 1px solid #5d7190; font-size: 12px; line-height: 1.4; }
-.atlas-tip strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.atlas-tip strong { display: block; font-size: 14px; margin-bottom: 4px; }
 .atlas-tip dl { margin: 0; }
 .atlas-tip dl div { display: flex; gap: 6px; }
 .atlas-tip dt { color: #a9b8d0; flex: 0 0 84px; }
@@ -134,7 +136,7 @@
 .tendina-btn { gap: 6px; }
 @media (min-width: 600px) { .con-volto .hero { min-height: 72vh; } }
 
-/* Visione Nexo: scena nera, nucleo leggibile e controlli stellari leggeri. */
+/* Visione Nova: scena nera, nucleo leggibile e controlli stellari leggeri. */
 body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6ff; color-scheme: dark; }
 .atlas-sfondo { background: #000; }
 .shell { background: transparent; grid-template-columns: 56px 1fr; }
@@ -146,7 +148,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .header-status:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
 .rail { width: 56px; padding-inline: 6px; background: rgba(0,0,0,.72); border-color: rgba(242,246,255,.1); overflow: visible; transition: width 150ms ease; }
 .rail button { flex-direction: row; justify-content: flex-start; width: 42px; min-height: 40px; gap: 10px; padding: 8px 11px; overflow: hidden;
-  color: rgba(242,246,255,.55); font-size: 13px; white-space: nowrap; transition: opacity 150ms ease, background-color 150ms ease; }
+  color: rgba(242,246,255,.55); font-size: 14px; white-space: nowrap; transition: opacity 150ms ease, background-color 150ms ease; }
 .rail button span { width: 0; opacity: 0; overflow: hidden; }
 .rail:hover, .rail:focus-within { width: 182px; background: rgba(0,0,0,.94); box-shadow: 10px 0 26px rgba(0,0,0,.35); }
 .rail:hover button, .rail:focus-within button { width: 100%; }
@@ -192,7 +194,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .stellar-kpis .kpi:hover { background: rgba(242,246,255,.035); box-shadow: 0 0 18px rgba(220,232,255,.12); }
 .stellar-kpis .kpi:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
 .stellar-kpis .kpi .v { font: 300 32px/1.05 var(--font-sans); font-variant-numeric: tabular-nums; }
-.stellar-kpis .kpi .l { color: rgba(242,246,255,.76); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.stellar-kpis .kpi .l { color: rgba(242,246,255,.76); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .stellar-kpis .kpi .f { display: none; }
 .dettagli-centro { position: fixed; z-index: 6; top: calc(var(--header-h) + 10px); right: 16px; bottom: 16px; width: min(36vw, 560px);
   min-width: 360px; overflow-y: auto; overscroll-behavior: contain; padding: 18px; display: grid; align-content: start;
@@ -200,7 +202,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   background: rgba(4,6,12,.82); color: #f2f6ff; box-shadow: 0 18px 56px rgba(0,0,0,.45); backdrop-filter: blur(14px);
   animation: pannello-arriva 220ms ease-out both; }
 .dettagli-centro > * { grid-column: 1 / -1; min-width: 0; }
-.dettagli-centro .details-heading { margin: 0; font-size: 19px; font-weight: 500; }
+.dettagli-centro .details-heading { margin: 0; font-size: 17px; font-weight: 500; }
 .dettagli-centro .card, .dettagli-centro .item { background: rgba(242,246,255,.035); border-color: rgba(242,246,255,.13); }
 .dettagli-centro .btn, .hero-comandi .btn, .hero-comandi button { border-radius: 999px; }
 .dettagli-centro h2, .dettagli-centro h3 { color: #f2f6ff; }
@@ -210,56 +212,32 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   animation: pannello-arriva 220ms ease-out both; }
 .drawer header { background: rgba(4,6,12,.65); border-color: rgba(242,246,255,.12); }
 .drawer .body { color: #f2f6ff; }
-.email-panel { display: grid; min-height: min(60vh, 520px); gap: 18px; color: #f2f6ff; }
-.email-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid rgba(242,246,255,.12); }
-.email-toolbar button, .email-toolbar label { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 10px;
-  border: 1px solid rgba(242,246,255,.14); border-radius: 999px; background: rgba(242,246,255,.035); color: rgba(242,246,255,.62); }
-.email-toolbar label { flex: 1 1 180px; }
-.email-toolbar input { width: 100%; min-width: 0; border: 0; background: transparent; color: #f2f6ff; }
-.email-empty { display: grid; align-content: center; justify-items: center; gap: 8px; min-height: 300px; text-align: center; }
-.email-empty svg { color: rgba(242,246,255,.75); }
-.email-empty h3, .email-empty p { margin: 0; }
-.email-empty h3 { font-size: 18px; font-weight: 500; }
-.email-empty p, .email-empty span, .email-approval-note { color: rgba(242,246,255,.68); font-size: 13px; }
-.email-approval-note { margin: auto 0 0; padding-top: 12px; border-top: 1px solid rgba(242,246,255,.1); }
-.machine-detail-status { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.machine-detail-status { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .machine-detail dl { display: grid; gap: 14px; margin: 0; }
 .machine-detail dl > div { display: grid; gap: 4px; }
 .machine-detail dt { color: rgba(242,246,255,.6); font-size: 12px; }
 .machine-detail dd { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.stats-panel { display: grid; gap: 18px; min-width: 0; }
-.stats-summary { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 18px; margin: 0; }
-.stats-summary > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(242,246,255,.1); padding: 4px 0 8px; }
-.stats-summary dt { color: rgba(242,246,255,.68); font-size: 13px; }
-.stats-summary dd { margin: 0; color: #f2f6ff; font-size: 23px; font-weight: 350; font-variant-numeric: tabular-nums; }
-.stats-chart h3, .stats-recent h3 { margin: 0 0 10px; font-size: 15px; font-weight: 500; }
-.stats-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.stats-compare, .stats-footnote { margin: 8px 0 0; color: rgba(242,246,255,.64); font-size: 12px; }
-.stats-recent ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.stats-recent li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(242,246,255,.09); }
-.stats-recent li span { min-width: 0; overflow-wrap: anywhere; }
-.stats-recent time { color: rgba(242,246,255,.58); white-space: nowrap; font-size: 12px; }
 .btn.ghost, .atlas-controlli button, .atlas-controlli select { background: rgba(242,246,255,.04); border-color: rgba(242,246,255,.22); color: #f2f6ff; }
 .atlas-controlli button[aria-pressed='true'], .atlas-controlli button[aria-checked='true'] { background: rgba(242,246,255,.92); color: #05070d; border-color: rgba(242,246,255,.92); }
 .atlas-controlli button.vista { background: rgba(242,246,255,.92); color: #05070d; border-color: rgba(242,246,255,.92); }
 @media (max-width: 599px) {
   .shell { grid-template-columns: 1fr; }
   .rail { width: auto; }
-  .rail button { flex-direction: column; justify-content: center; width: auto; min-height: 48px; min-width: 64px; gap: 2px; padding: 6px 4px; font-size: 10px; }
+  .rail button { flex-direction: column; justify-content: center; width: auto; min-height: 48px; min-width: 64px; gap: 2px; padding: 6px 4px; font-size: 12px; }
   .rail button span, .rail:hover button span, .rail:focus-within button span { width: auto; opacity: 1; }
   .rail:hover, .rail:focus-within { width: auto; }
   .rail:hover button, .rail:focus-within button { width: auto; }
   .cc .hero { min-height: calc(100svh - var(--header-h)); }
-  .cc .hero .stato { top: 62%; font-size: 13px; }
+  .cc .hero .stato { top: 62%; font-size: 14px; }
   .stellar-status { top: calc(var(--header-h) + 8px); right: 8px; gap: 4px; }
-  .stellar-status button { min-height: 40px; padding: 5px 8px; font-size: 11px; }
+  .stellar-status button { min-height: 40px; padding: 5px 8px; font-size: 12px; }
   .stellar-kpis .kpi { width: 136px; min-height: 68px; }
   .stellar-kpis .kpi:nth-child(1) { left: 0; top: 42%; }
   .stellar-kpis .kpi:nth-child(2) { right: 0; top: 42%; }
   .stellar-kpis .kpi:nth-child(3) { left: 0; top: 62%; }
   .stellar-kpis .kpi:nth-child(4) { right: 0; top: 62%; }
-  .stellar-kpis .kpi .v { font-size: 27px; }
-  .stellar-kpis .kpi .l { font-size: 10px; }
+  .stellar-kpis .kpi .v { font-size: 32px; }
+  .stellar-kpis .kpi .l { font-size: 12px; }
   .dock { bottom: calc(62px + env(safe-area-inset-bottom)); left: 8px; right: 8px; width: auto; transform: none; }
   .hero-comandi { top: calc(var(--header-h) + 52px); left: 8px; }
   .dettagli-centro { top: auto; right: 0; bottom: 0; left: 0; width: 100%; min-width: 0; height: 85svh; padding: 16px;
@@ -278,15 +256,35 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .cc .hero .stato { top: 3.4rem; }
 @media (max-width: 599px) { .cc .hero .stato { top: 3.2rem; } }
 
-/* chat in vetro: si vede il cervello dietro; i messaggi tengono un fondo proprio per restare leggibili (HIG liquid-glass: vetro solo sul livello funzionale) */
-.convo { background: rgba(8, 12, 20, 0.30); -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
-  border-color: rgba(242, 246, 255, 0.14); }
-.dock .bar { background: rgba(8, 12, 20, 0.52); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+/* chat: solo bolle di vetro sopra la scena, nessun pannello. Il contenitore e' trasparente e lascia passare i tocchi;
+   backdrop-filter solo sulle bolle piccole (mai a schermo intero), dissolvenza verso l'alto, ultime bolle in basso. */
+.convo { max-height: 44vh; background: none; border: 0; box-shadow: none; padding: 0 2px; -webkit-backdrop-filter: none; backdrop-filter: none;
+  pointer-events: none; overscroll-behavior: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28%); mask-image: linear-gradient(to bottom, transparent 0, #000 28%); }
+.convo::-webkit-scrollbar { display: none; }
+.convo > :first-child { margin-top: auto; }
+.msg { pointer-events: auto; color: #f2f6ff; border: 1px solid rgba(242, 246, 255, 0.16); box-shadow: 0 6px 22px rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); }
+.msg.guardian { background: rgba(8, 12, 20, 0.62); border-radius: 4px 16px 16px 16px; }
+.msg.user { background: rgba(8, 51, 68, 0.66); border-color: rgba(34, 211, 238, 0.35); border-radius: 16px 4px 16px 16px; }
+@media (prefers-reduced-motion: no-preference) { .msg { animation: msg-in .24s ease-out both; } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.dock .bar { background: rgba(8, 12, 20, 0.62); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
   border-color: rgba(242, 246, 255, 0.16); }
-.msg.guardian { background: rgba(15, 22, 34, 0.80); }
-.msg.user { background: rgba(8, 51, 68, 0.82); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .convo, .dock .bar { background: rgba(9, 12, 16, 0.96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .msg, .dock .bar { background: rgba(9, 12, 16, 0.96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* telefono: meno lavoro per la GPU (niente scanline, bagliori, anelli animati, blur sulle bolle) */
+@media (max-width: 599px) {
+  .cc::after, .hud-anelli circle { display: none; }
+  .stellar-kpis.stellar-kpis { filter: none; }
+  .convo { max-height: 36vh; }
+  .msg, .dock .bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .msg.guardian { background: rgba(8, 12, 20, 0.74); }
+  .msg.user { background: rgba(8, 51, 68, 0.76); }
+  .dock .bar { background: rgba(8, 12, 20, 0.78); }
+  .drawer { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* telefono: una cosa per riga, niente sovrapposizioni (stato → comandi → titolo → cervello → numeri → chat) */
@@ -300,8 +298,8 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .cc .hero .stato { top: 84px; width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stellar-kpis { inset: auto 8px calc(158px + env(safe-area-inset-bottom)) 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { position: static; width: auto; min-height: 58px; padding: 6px 2px; }
-  .stellar-kpis .kpi .v { font-size: 22px; }
-  .stellar-kpis .kpi .l { font-size: 10px; line-height: 1.15; text-align: center; }
+  .stellar-kpis .kpi .v { font-size: 17px; }
+  .stellar-kpis .kpi .l { font-size: 12px; line-height: 1.15; text-align: center; }
   .convo { max-height: 30svh; }
   /* PC non collegati: solo il puntino, la scritta lunga affollava il fondo */
   .machine-star.is-empty .machine-star-label, .machine-star.is-empty .machine-star-state { display: none; }
@@ -320,10 +318,10 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .rail .solo-pc { display: none !important; }
   .rail .solo-tel { display: flex !important; }
   .rail { overflow-x: visible; padding: 0 0 env(safe-area-inset-bottom); box-shadow: inset 0 0.5px 0 rgba(242,246,255,.10); border-top: 0; }
-  .rail button { flex: 1 1 0; min-width: 0; min-height: 49px; padding: 4px 0; font-size: 11px; font-weight: 500; color: rgba(242,246,255,.6); position: relative; }
+  .rail button { flex: 1 1 0; min-width: 0; min-height: 49px; padding: 4px 0; font-size: 12px; font-weight: 500; color: rgba(242,246,255,.6); position: relative; }
   .rail button[aria-current='true'] { background: none; color: #22d3ee; }
   .rail .tab-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
-    background: #ffd9a0; color: #05070d; font: 600 11px/16px var(--font-sans); }
+    background: #ffd9a0; color: #05070d; font: 600 12px/16px var(--font-sans); }
 }
 
 /* posizione dei tre PC (e dei loro agenti) in variabili: il telefono le sposta senza toccare il codice */
@@ -355,10 +353,10 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 /* tablet: i comandi del Centro hanno una riga propria, la frase di stato scende sotto */
 @media (min-width: 600px) and (max-width: 1023px) { .cc .hero .stato { top: 6.2rem; } }
 /* chip di stato leggibili (13 px) e intestazione in stile iOS: «Guardian» normale, non maiuscolo spaziato */
-.stellar-status button { font-size: 13px; font-weight: 500; }
+.stellar-status button { font-size: 14px; font-weight: 500; }
 .header .brand { text-transform: none; letter-spacing: normal; font-size: 17px; font-weight: 600; }
-.header .brand small { font-size: 13px; }
-@media (max-width: 599px) { .stellar-status button { font-size: 13px; padding: 5px 12px; } }
+.header .brand small { font-size: 14px; }
+@media (max-width: 599px) { .stellar-status button { font-size: 14px; padding: 5px 12px; } }
 /* il punto del PC lo disegna il 3D (con il filo): qui resta solo lo spazio, così il nome sta sotto la sfera e non sopra */
 .three-brain .machine-star-point { width: 26px; height: 26px; background: transparent; box-shadow: none; }
 .three-brain .machine-star.is-empty .machine-star-point { border: 0; }
@@ -407,14 +405,14 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .menu-foglio { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; flex-direction: column; background: rgba(0,0,0,.97); color: #f2f6ff;
   padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); overflow-y: auto; animation: menu-apri 180ms ease-out; }
 @keyframes menu-apri { from { opacity: 0; transform: translateY(-8px); } }
-.menu-testa { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-size: 18px; }
+.menu-testa { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-size: 17px; }
 .menu-foglio ul { list-style: none; margin: 0; padding: 0 0 24px; }
 .menu-foglio li button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 6px 4px; background: none; border: 0;
   border-bottom: 1px solid rgba(242,246,255,.12); color: #f2f6ff; font: 500 17px/1.2 var(--font-sans); text-align: left; cursor: pointer; }
 .menu-foglio li button:active { background: rgba(242,246,255,.06); }
 .menu-foglio li button:focus-visible, .menu-testa .btn:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -2px; }
 .menu-foglio .esci { color: #ffb4a8; }
-.menu-badge { margin-left: auto; font-style: normal; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: #ffd9a0; color: #05070d; font-weight: 600; }
+.menu-badge { margin-left: auto; font-style: normal; font-size: 14px; padding: 2px 10px; border-radius: 999px; background: #ffd9a0; color: #05070d; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .menu-foglio { animation: none; } }
 @media (max-width: 720px) { .menu-tel { display: inline-flex; min-width: 44px; min-height: 44px; } }
 
@@ -441,9 +439,9 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 @media (max-width: 599px) {
   .stellar-kpis { inset: 46px 6px auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { min-height: 62px; padding: 5px 2px; max-width: none; border-radius: 12px; }
-  .stellar-kpis .kpi .v { font: 600 22px/1.05 var(--font-sans); display: flex; flex-direction: column; align-items: center; }
-  .stellar-kpis .kpi .v .di-tot { font-size: 10px; margin: 0; color: rgba(242,246,255,.72); }
-  .stellar-kpis .kpi .l { font-size: 11px; line-height: 1.1; }
+  .stellar-kpis .kpi .v { font: 600 17px/1.05 var(--font-sans); display: flex; flex-direction: column; align-items: center; }
+  .stellar-kpis .kpi .v .di-tot { font-size: 12px; margin: 0; color: rgba(242,246,255,.72); }
+  .stellar-kpis .kpi .l { font-size: 12px; line-height: 1.1; }
   .cc .hero .stato { top: 120px; }
   .hero-comandi { top: calc(var(--header-h) + 150px); }
 }
@@ -458,11 +456,11 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 
 /* contrasto AA sulle scritte piccole e fumetto sempre sopra la barra chat */
 .telemetria { font-size: 12px; color: rgba(242,246,255,.82); }
-.dock-state { right: 12px; bottom: calc(100% + 8px); max-width: calc(100% - 24px); background: rgba(0,0,0,.88); color: rgba(242,246,255,.92); font-size: 13px; }
+.dock-state { right: 12px; bottom: calc(100% + 8px); max-width: calc(100% - 24px); background: rgba(0,0,0,.88); color: rgba(242,246,255,.92); font-size: 14px; }
 .dock-state:empty { display: none; }
 .dim, .kpi .f { color: #a3b0c2; }
 @media (max-width: 599px) {
-  .stellar-kpis .kpi .v .dim.di-tot { font: 400 10px/1.2 var(--font-sans) !important; margin: 0; color: rgba(242,246,255,.76); }
+  .stellar-kpis .kpi .v .dim.di-tot { font: 400 12px/1.2 var(--font-sans) !important; margin: 0; color: rgba(242,246,255,.76); }
   .stellar-kpis .kpi { overflow: hidden; }
   .hero-comandi { top: calc(var(--header-h) + 176px); }
 }
@@ -513,3 +511,84 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .shell.con-pannello .dock-state { display: none; }
   .shell.con-pannello .drawer .body { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
+
+/* pannello o dettagli aperti: la chat resta fuori dai blocchi (colonna a sinistra del pannello su desktop, bolle basse e spazio in fondo sul telefono) */
+body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
+.dettagli-centro, .drawer .body { padding-bottom: 104px; }
+@media (min-width: 900px) {
+  body:has(.drawer, .dettagli-centro) .dock { left: calc(var(--rail-w) + 16px); transform: none;
+    width: min(760px, calc(100vw - var(--rail-w) - min(36vw, 560px) - 64px)); }
+}
+@media (min-width: 900px) { body:has(.drawer.lg) .dock { width: min(760px, calc(100vw - var(--rail-w) - var(--drawer-w-lg) - 64px)); } }
+
+/* scheda orbita: sotto i pannelli e fuori dalla colonna di Dettagli su desktop */
+.scheda-orbita { z-index: var(--z-dock); }
+@media (min-width: 900px) { body:has(.dettagli-centro) .scheda-orbita { left: calc((100vw - min(36vw, 560px) - 16px) / 2); } }
+/* telefono con Dettagli aperti: le bolle e il fumetto di stato aspettano (tornano alla chiusura), niente sovrapposizioni sul foglio */
+@media (max-width: 599px) { body:has(.dettagli-centro) .convo, body:has(.dettagli-centro) .dock-state { display: none; } }
+
+/* desktop: le bolle restano nella colonna centrale, tra le etichette dei pianeti/PC */
+@media (min-width: 900px) { .convo { width: min(600px, 100%); margin-inline: auto; } }
+
+/* Spazio vivo 3/3: modalità notte (01:00–07:30), "segue l'azione", badge del pianificatore */
+.notte .atlas-sfondo { opacity: .55; transition: opacity 2s ease; }
+.notte-badge { gap: 6px; color: #F2F6FF; background: rgba(242,246,255,.06); border: 1px solid rgba(242,246,255,.22); }
+.notte-badge svg { width: 14px; height: 14px; }
+.segue { position: fixed; bottom: calc(118px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: var(--z-toast); max-width: min(92vw, 520px); }
+.segue-evidenza { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  font-size: 14px; color: #F2F6FF; background: rgba(8,12,20,.88); border: 1px solid rgba(159,232,245,.55); box-shadow: 0 0 22px rgba(159,232,245,.25);
+  touch-action: manipulation; transition: border-color .15s, box-shadow .15s; }
+.segue-evidenza span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.segue-evidenza.ko { border-color: rgba(255,180,168,.7); box-shadow: 0 0 22px rgba(255,180,168,.25); }
+.segue-evidenza:hover, .segue-evidenza:focus-visible { border-color: #F2F6FF; box-shadow: 0 0 28px rgba(242,246,255,.35); }
+.segue-evidenza:focus-visible { outline: 2px solid #F2F6FF; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .segue-evidenza { animation: segue-in .3s ease-out both; } }
+@keyframes segue-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .notte .atlas-sfondo { transition: none; } }
+.pill.auto { background: rgba(159,232,245,.12); color: #CDEFFF; }
+
+/* Con un pannello aperto l'area libera si restringe: i KPI vanno a capo e coprivano nome e frase di stato. */
+@media (min-width: 1024px) {
+  .shell.con-pannello .cc .hero h1 { display: none; }
+  .shell.con-pannello .cc .hero .stato { top: 132px; }
+}
+
+/* frase di stato ed etichette dei PC leggibili anche quando pianeti e lune della scena 3D ci passano dietro */
+.cc .hero .stato, .machine-star { background: rgba(5, 9, 18, .72); }
+.cc .hero .stato { padding: 4px 12px; border-radius: 12px; }
+
+/* vista scrollata sotto la scena: l'overlay fisso della scena non copre i pannelli (Squadra adesso, ecc.) */
+.scena-sotto .machine-stars, .scena-sotto .brain-zones, .scena-sotto .hero-comandi, .scena-sotto .stellar-status, .scena-sotto .uso-pc,
+.scena-sotto .atlas-controlli { opacity: 0; visibility: hidden; pointer-events: none; }
+.cc .squadra.card { position: relative; z-index: 7; background: #05090f; }
+
+/* Riga di stato (sostituisce i 4 riquadri): UNA pillola sopra la sfera, ogni pezzo apre il pannello di prima */
+.cc .hero .stato:empty { display: none; }
+.riga-stato { position: absolute; z-index: 4; top: 14px; left: 50%; transform: translateX(-50%); display: flex; max-width: calc(100% - 16px); overflow: hidden;
+  border: 1px solid rgba(242,246,255,.22); border-radius: 999px; background: rgba(5,9,18,.92); }
+.riga-parte { min-height: 40px; padding: 6px 16px; border: 0; border-radius: 0; background: transparent; color: #f2f6ff; font: 500 14px/1.2 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.riga-parte + .riga-parte { border-left: 1px solid rgba(242,246,255,.18); }
+.riga-parte:hover { background: rgba(242,246,255,.08); }
+.riga-parte:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -4px; }
+.riga-parte.ambra { color: #ffd9a0; background: rgba(255,217,160,.16); font-weight: 600; }
+.riga-parte.ambra:hover { background: rgba(255,217,160,.26); }
+@media (prefers-reduced-motion: no-preference) { .riga-parte.ambra { animation: ambra-respira 2.4s ease-in-out 3; } /* richiama l'occhio e si ferma: niente movimento continuo */ }
+@keyframes ambra-respira { 50% { background: rgba(255,217,160,.28); } }
+@media (max-width: 1023px) { .riga-stato { top: 52px; } }
+@media (max-width: 599px) {
+  .riga-stato { left: 8px; right: 8px; max-width: none; transform: none; border-radius: 20px; }
+  .riga-parte { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 4px 6px; font-size: 12px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+}
+
+/* Modalità Calma: controlli e telemetria vanno e vengono; restano raggiungibili col Tab (al focus ricompaiono) */
+.calma:not(.calma-visibile) :is(.machine-stars, .brain-zones, .stellar-status, .hero-comandi, .uso-pc, .telemetria, .atlas-controlli):not(:focus-within) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .calma :is(.machine-stars, .brain-zones, .stellar-status, .hero-comandi, .uso-pc, .telemetria, .atlas-controlli) { transition: opacity .7s ease; }
+}
+
+/* Dettatura F2: la barra pulsa e dice che ascolta */
+.dett-label { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; color: #9fe8f5; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.dock .bar.dettando { border-color: #9fe8f5; box-shadow: 0 0 0 2px rgba(159,232,245,.35); }
+@media (prefers-reduced-motion: no-preference) { .dock .bar.dettando { animation: dett-pulsa 1.2s ease-in-out infinite; } }
+@keyframes dett-pulsa { 50% { box-shadow: 0 0 0 6px rgba(159,232,245,.08); } }
+@media (max-width: 1023px) { body:has(.drawer) .riga-stato { visibility: hidden; } } /* il foglio del pannello sta sopra: la riga non spunta sopra il bordo */

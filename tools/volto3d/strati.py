@@ -1,4 +1,4 @@
-"""Strati del volto NEXO Sentinel per la dashboard ("2.5D fotografico").
+"""Strati del volto Nova Sentinel per la dashboard ("2.5D fotografico").
 
 Dalla stessa camera di costruisci.py renderizza gli strati che lo shader della dashboard compone dal vivo:
   base.webp        tutto spento (occhio, anelli, nucleo, bocca, luce dell'occhio)
@@ -151,7 +151,7 @@ def main():
     meta = {"larghezza": W, "altezza": H, "occhio": {"centro": c, "asse_x": [asse_x[0] - c[0], asse_x[1] - c[1]],
             "asse_y": [asse_y[0] - c[0], asse_y[1] - c[1]], "raggio_mondo": 0.30},
             "iride": {"rettangolo": [x0, y0, x1 - x0, y1 - y0], "fotogrammi": 8, "colonne": 4, "righe": 2},
-            "generato_da": "tools/volto3d/strati.py (NEXO Sentinel, variante A, seme 7472)"}
+            "generato_da": "tools/volto3d/strati.py (Nova Sentinel, variante A, seme 7472)"}
 
     if fai("base") or fai("luce"):
         S.imposta(0, 0, 0)

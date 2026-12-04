@@ -13,7 +13,7 @@ def at(tmp_path, monkeypatch):
     s = SqliteStore(tmp_path / "hub.db")
     from guardian.core.store import seed_users_da_registro
     seed_users_da_registro(s)
-    p = s.create_project("Nexo", "progetto di prova", "menotti")
+    p = s.create_project("Nova", "progetto di prova", "menotti")
     t = s.create_task("Task di prova", responsabile="menotti", stato="ready", project_id=p["id"])
     s.create_task("Dipendente", stato="planned", depends_on=[t["id"]], project_id=p["id"])
     a = s.bridge_agent_register(tok := s.register_device("menotti", "PC2")[1], "menotti-claude", "Claude Code", "claude-code")

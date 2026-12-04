@@ -1,4 +1,4 @@
-// E2E del volto di NEXO Sentinel (build demo servita da `vite preview` su 4173).
+// E2E del volto di Nova Sentinel (build demo servita da `vite preview` su 4173).
 // Controlla: modalità WebGL, reazione a una richiesta, fasi della conversazione finta, lampo sugli eventi,
 // ripiego su immagine senza WebGL e sul telefono, accessibilità e console pulita.
 import { createRequire } from 'node:module';

@@ -1,13 +1,14 @@
 // Pannelli di sistema: agenti, aziende, notifiche, attività, statistiche, workflow, PC, salute, impostazioni.
-import { Activity, Bell, Bot, Building2, Cpu, GitBranchPlus, Plus } from 'lucide-react';
+import { Activity, Bell, Bot, Building2, Cpu, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cervelloOnline, fa, statoAgente, statoDispositivo } from '../../logic/status';
 import { eventiImportanti } from '../../logic/rumore';
+import { eventiOggi, nomeEvento } from '../../logic/giornata';
 import { squadre } from '../../logic/squadre';
 import { motoreDi } from '../../logic/smistatore';
 import { leggiPreferenze, salvaPreferenze, useG, type Pannello, type Preferenze } from '../../state';
 import { TASK_TERMINALI, type AgentLog, type Severita } from '../../types';
-import { Gravita, Scheletro, StatoAgente, StatoTask, Vuoto } from '../kit';
+import { Gravita, Scheletro, SegnoAgente, StatoAgente, StatoTask, Vuoto } from '../kit';
 import { supportoAscolto, supportoParlato } from '../voce';
 import { suona } from '../suoni';
 import { useConversazione } from '../Conversazione';
@@ -31,7 +32,7 @@ export function AgentiPanel() {
     {snap.agents.length === 0 ? <Vuoto icona={Bot}>Nessun agente. Sul PC: GUARDIAN_CLAUDE_AGENT_ID o GUARDIAN_CODEX_AGENT_ID in bridge/.env, poi «guardian_bridge.py run».</Vuoto> :
       <div className="list">{snap.agents.map((a) => (
         <button key={a.id} className="item" onClick={() => apri({ p: 'agente', id: a.id })}>
-          <div style={{ flex: 1 }}><div className="t">{a.nome} <span className="dim mono" style={{ fontWeight: 400 }}>{a.id}</span>{motoreDi(a) === 'ollama' && <span className="pill ia-locale">IA locale</span>}</div>
+          <div style={{ flex: 1 }}><div className="t"><SegnoAgente a={a} />{a.nome} <span className="dim mono" style={{ fontWeight: 400 }}>{a.id}</span>{motoreDi(a) === 'ollama' && <span className="pill ia-locale">IA locale</span>}</div>
             <div className="s">{snap.users.find((u) => u.id === a.user_id)?.nome} · ultimo segnale {fa(a.last_heartbeat)}{a.disponibile ? '' : ' · non disponibile'}</div></div>
           <StatoAgente s={statoAgente(a)} /></button>))}</div>}
   </>);
@@ -96,8 +97,8 @@ export function AziendePanel() {
   const [salvataggio, setSalvataggio] = useState(false);
   if (!snap) return <Scheletro />;
   return (<>
-    <p className="note">Le aziende sono i progetti di NEXO. Ricavi, spese e clienti non hanno ancora una fonte reale nel database: non vengono mostrati.</p>
-    {snap.projects.length === 0 ? <Vuoto icona={Building2}>Nessuna azienda.</Vuoto> : <div className="list">{snap.projects.map((p) => (
+    <p className="note">Le aziende sono i progetti di Nova. Ricavi, spese e clienti non hanno ancora una fonte reale nel database: non vengono mostrati.</p>
+    {snap.projects.length === 0 ? <Vuoto icona={Building2}>Nessuna azienda. Aggiungila con il modulo di questo pannello: i lavori potranno essere legati a lei.</Vuoto> : <div className="list">{snap.projects.map((p) => (
       <button key={p.id} className="item" onClick={() => apri({ p: 'azienda', id: String(p.id) })}><Building2 size={16} aria-hidden />
         <div style={{ flex: 1 }}><div className="t">{p.nome}</div><div className="s">{p.stato} · {snap.tasks.filter((t) => t.project_id === p.id && !TASK_TERMINALI.includes(t.stato)).length} task aperti</div></div></button>))}</div>}
     <form className="card stack" onSubmit={async (e) => { e.preventDefault();
@@ -158,6 +159,20 @@ export function NotifichePanel() {
   </>);
 }
 
+/** Proposta 9: la giornata di oggi su una riga 00-24; un segno per evento, colore e parola per gravità. */
+function Giornata({ eventi }: { eventi: { id: number; timestamp: string; message: string; event_type: string; severity: Severita }[] }) {
+  const oggi = eventiOggi(eventi); const ora = (Date.now() - new Date().setHours(0, 0, 0, 0)) / 864_000;
+  return (
+    <figure className="giornata" aria-label={`Oggi: ${oggi.length} eventi`}>
+      <div className="giornata-riga">
+        {oggi.map((e) => <span key={e.id} className={`giornata-segno sev-${e.severity}`} style={{ left: `${e.pos}%` }}
+          title={`${new Date(e.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} · ${nomeEvento(e.event_type)} · ${e.message}`} />)}
+        <span className="giornata-ora" style={{ left: `${ora}%` }} aria-hidden="true" />
+      </div>
+      <figcaption className="giornata-ore" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></figcaption>
+    </figure>);
+}
+
 export function AttivitaPanel() {
   const { snap } = useG();
   const [sev, setSev] = useState<'' | Severita>(''); const [tipo, setTipo] = useState(''); const [ag, setAg] = useState('');
@@ -170,77 +185,20 @@ export function AttivitaPanel() {
     <div className="row">
       <select className="input" style={{ maxWidth: 160 }} value={sev} onChange={(e) => setSev(e.target.value as Severita | '')} aria-label="Gravità">
         <option value="">Tutte le gravità</option><option value="info">info</option><option value="warning">attenzione</option><option value="error">errore</option><option value="critical">critico</option></select>
-      <select className="input" style={{ maxWidth: 200 }} value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Tutti i tipi</option>{tipi.map((t) => <option key={t}>{t}</option>)}</select>
+      <select className="input" style={{ maxWidth: 200 }} value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Tutti i tipi</option>{tipi.map((t) => <option key={t} value={t}>{nomeEvento(t)}</option>)}</select>
       <select className="input" style={{ maxWidth: 200 }} value={ag} onChange={(e) => setAg(e.target.value)} aria-label="Agente"><option value="">Tutti gli agenti</option>{snap.agents.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}</select>
-      <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={tutti} onChange={(e) => setTutti(e.target.checked)} />
+      <label className="row" style={{ gap: 6, fontSize: 14 }}><input type="checkbox" checked={tutti} onChange={(e) => setTutti(e.target.checked)} />
         Mostra anche i cambi di stato automatici</label>
     </div>
+    <Giornata eventi={lista} />
     <p className="dim" style={{ fontSize: 12, margin: 0 }}>Ultimi {snap.events.length} eventi reali. I log dettagliati di ogni agente sono nel suo pannello.</p>
     {lista.length === 0 ? <Vuoto icona={Activity}>Nessun evento con questi filtri.</Vuoto> : <div className="list">{lista.map((e) => (
       <div key={e.id} className="item static"><div style={{ flex: 1 }}><div className="t" style={{ fontWeight: 500 }}>{e.message}</div>
-        <div className="s mono">{fa(e.timestamp)} · {e.event_type}{e.user_id ? ` · ${e.user_id}` : ''}{e.task_id ? ` · task #${e.task_id}` : ''}</div></div><Gravita s={e.severity} /></div>))}</div>}
+        <div className="s mono">{fa(e.timestamp)} · {nomeEvento(e.event_type)}{e.user_id ? ` · ${e.user_id}` : ''}{e.task_id ? ` · task #${e.task_id}` : ''}</div></div><Gravita s={e.severity} /></div>))}</div>}
   </>);
 }
 
-export function StatistichePanel() {
-  const { snap } = useG();
-  if (!snap) return <Scheletro />;
-  const aperti = snap.tasks.filter((t) => !TASK_TERMINALI.includes(t.stato));
-  const running = snap.tasks.filter((t) => t.stato === 'running').length;
-  const completati = snap.tasks.filter((t) => t.stato === 'completed').length;
-  const falliti = snap.tasks.filter((t) => t.stato === 'failed').length;
-  const attivi = snap.agents.filter((a) => ['working', 'waiting', 'needs_approval'].includes(statoAgente(a))).length;
-  const approvazioni = snap.approvals.filter((a) => a.status === 'richiesta').length;
-  const pcOnline = snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length;
-  const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-  const inizio = new Date(oggi); inizio.setDate(oggi.getDate() - 13);
-  const completatiGiornalieri = Array.from({ length: 14 }, (_, i) => {
-    const giorno = new Date(inizio); giorno.setDate(inizio.getDate() + i);
-    const fine = new Date(giorno); fine.setDate(giorno.getDate() + 1);
-    const n = snap.events.filter((e) => e.event_type === 'task_completed' && Date.parse(e.timestamp) >= giorno.getTime() && Date.parse(e.timestamp) < fine.getTime()).length;
-    return { giorno, n };
-  });
-  const massimo = Math.max(1, ...completatiGiornalieri.map((g) => g.n));
-  const formatoGiorno = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit' });
-  const inizioSettimanaScorsa = new Date(oggi); inizioSettimanaScorsa.setDate(oggi.getDate() - 13);
-  const inizioSettimanaCorrente = new Date(oggi); inizioSettimanaCorrente.setDate(oggi.getDate() - 6);
-  const haSettimanaScorsa = snap.events.some((e) => e.event_type === 'task_completed' && Date.parse(e.timestamp) >= inizioSettimanaScorsa.getTime() && Date.parse(e.timestamp) < inizioSettimanaCorrente.getTime());
-  const completatiSettimanaScorsa = completatiGiornalieri.slice(0, 7).reduce((n, g) => n + g.n, 0);
-  const completatiSettimanaCorrente = completatiGiornalieri.slice(7).reduce((n, g) => n + g.n, 0);
-  const righe: [string, number][] = [
-    ['Agenti attivi', attivi], ['Task aperti', aperti.length], ['In esecuzione', running], ['Completati', completati],
-    ['Falliti', falliti], ['Approvazioni in attesa', approvazioni], ['PC online', pcOnline],
-  ];
-  return <section className="stats-panel" aria-label="Statistiche Guardian">
-    <dl className="stats-summary">{righe.map(([nome, valore]) => <div key={nome}><dt>{nome}</dt><dd>{valore}</dd></div>)}</dl>
-    <section className="stats-chart" aria-labelledby="stats-completati-titolo">
-      <h3 id="stats-completati-titolo">Task completati · ultimi 14 giorni</h3>
-      {snap.events.length === 0 ? <p className="dim">Non disponibile: non ci sono eventi registrati.</p> : <svg viewBox="0 0 560 190" role="img" aria-label="Barre dei task completati al giorno negli ultimi 14 giorni">
-        <line x1="24" y1="150" x2="548" y2="150" stroke="rgba(242,246,255,.24)" />
-        {completatiGiornalieri.map(({ giorno, n }, i) => {
-          const x = 30 + i * 37; const altezza = n ? Math.max(2, n / massimo * 112) : 1;
-          return <g key={giorno.toISOString()}><rect x={x} y={150 - altezza} width="22" height={altezza} rx="3" fill="#F2F6FF" fillOpacity=".78" />
-            {i % 2 === 0 && <text x={x + 11} y="173" textAnchor="middle" fill="rgba(242,246,255,.72)" fontSize="12">{formatoGiorno.format(giorno)}</text>}</g>;
-        })}
-      </svg>}
-      {haSettimanaScorsa && <p className="stats-compare">Settimana scorsa: {completatiSettimanaScorsa} · ultimi 7 giorni: {completatiSettimanaCorrente}</p>}
-    </section>
-    <section className="stats-recent" aria-labelledby="stats-attivita-titolo">
-      <h3 id="stats-attivita-titolo">Attività recente</h3>
-      {snap.events.length === 0 ? <p>Nessuna attività registrata.</p> : <ul>{eventiImportanti(snap.events).slice(0, 8).map((evento) => <li key={evento.id}>
-        <span>{evento.message}</span><time>{fa(evento.timestamp)}</time>
-      </li>)}</ul>}
-    </section>
-    <p className="stats-footnote">I numeri arrivano dallo snapshot Guardian. Un dato assente viene indicato come non disponibile.</p>
-  </section>;
-}
-
-export function WorkflowPanel() {
-  return (<Vuoto icona={GitBranchPlus}>
-    <b>Workflow non disponibile.</b><br />In Guardian non c'è ancora un motore di workflow: non mostriamo flussi finti.
-    I lavori ricorrenti si gestiscono come task; un motore minimo (task ricorrenti con approvazione) è una fase futura da approvare.
-  </Vuoto>);
-}
+export { WorkflowPanel } from './workflow';
 
 export function DispositiviPanel() {
   const { snap } = useG();
@@ -324,7 +282,7 @@ export function ImpostazioniPanel() {
       <h3 className="section-title" style={{ margin: 0 }}>Sfondo</h3>
       <div className="row" role="group" aria-label="Sfondo del Centro">{([['atlas', 'Atlas'], ['volto', 'Volto']] as const).map(([v, n]) => (
         <button key={v} className={`btn sm ${p.sfondo === v ? 'primary' : ''}`} aria-pressed={p.sfondo === v} onClick={() => salva({ ...p, sfondo: v })}>{n}</button>))}</div>
-      <p className="dim" style={{ fontSize: 12, margin: 0 }}>Atlas: nucleo, stanze, agenti e task disegnati dai dati veri. Volto: l'immagine di NEXO Sentinel (le opzioni qui sotto valgono per il Volto).</p>
+      <p className="dim" style={{ fontSize: 12, margin: 0 }}>Atlas: nucleo, stanze, agenti e task disegnati dai dati veri. Volto: l'immagine di Nova Sentinel (le opzioni qui sotto valgono per il Volto).</p>
       <div className="row" role="group" aria-label="Volto 3D">{([['acceso', 'Animato'], ['immagine', 'Solo immagine'], ['spento', 'Spento']] as const).map(([v, n]) => (
         <button key={v} className={`btn sm ${p.volto === v ? 'primary' : ''}`} aria-pressed={p.volto === v} onClick={() => salva({ ...p, volto: v })}>{n}</button>))}</div>
       <div className="row" role="group" aria-label="Vetro dei pannelli">{([['forte', 'Vetro forte'], ['leggero', 'Vetro leggero'], ['spento', 'Pannelli opachi']] as const).map(([v, n]) => (
@@ -334,7 +292,9 @@ export function ImpostazioniPanel() {
     <div className="card stack">
       <h3 className="section-title" style={{ margin: 0 }}>Suoni e parete</h3>
       <label className="row"><input type="checkbox" checked={p.suoni} onChange={(e) => { salva({ ...p, suoni: e.target.checked }); if (e.target.checked) suona('notifica', true); }} />
-        Suoni discreti (notifiche, inizio e fine della conversazione)</label>
+        Suoni discreti (notifiche, conversazione, lavoro finito, pianeti che nascono e spariscono)</label>
+      <label className="row"><input type="checkbox" checked={p.riassuntoSera !== false} onChange={(e) => salva({ ...p, riassuntoSera: e.target.checked })} />
+        Riassunto della sera in chat (dopo le 19, una volta al giorno)</label>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Tacciono nell'orario di silenzio. Nessun file audio: sono note brevi generate dal browser.</p>
       <div><button className="btn sm" onClick={() => setParete(true)}>Apri la modalità parete</button></div>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Per uno schermo grande in ufficio: solo lettura, scritte grandi. Indirizzo: <code>?parete=1</code>. Esc per uscire.</p>

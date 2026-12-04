@@ -1,6 +1,7 @@
 // Modalità conversazione: pulsante, barra dei sottotitoli e collegamento del motore alla risposta di Guardian.
 import { AudioLines, Brain, Lock, PhoneOff, Square } from 'lucide-react';
 import { cervelloOnline } from '../logic/status';
+import { chiedePuntoSituazione } from '../logic/automazioni';
 import { useEffect, useSyncExternalStore } from 'react';
 import { LocaleTrascrittore } from '../voce/adattatori';
 import { conversazioneSupportata, motore, segnaLocaleDisponibile } from '../voce/motore';
@@ -31,7 +32,7 @@ export function StatoCervello() {
   );
 }
 
-export function PulsanteConversazione({ compatto = false }: { compatto?: boolean }) {
+export function PulsanteConversazione({ compatto = false, occupato = false }: { compatto?: boolean; occupato?: boolean }) {
   const s = useConversazione();
   const dettatura = useVoce();
   const rispondi = useRispondi();
@@ -39,9 +40,12 @@ export function PulsanteConversazione({ compatto = false }: { compatto?: boolean
   const attiva = s.fase !== 'spento';
   const titolo = !ok ? 'Conversazione non disponibile. Apri Guardian in Chrome o Safari sul Mac oppure usa la chat scritta.'
     : attiva ? 'Termina la conversazione' : 'Conversazione a voce: parli e Guardian ti risponde a voce (mani libere)';
-  const avvia = () => void motore.avvia(async (t) => { const r = await rispondi(t); return typeof r === 'string' ? perLaVoce(r) : r; });
+  const avvia = () => void motore.avvia(async (t) => {
+    const r = await rispondi(t);
+    return typeof r === 'string' && !chiedePuntoSituazione(t) ? perLaVoce(r) : r;
+  });
   return (
-    <button type="button" className={`btn ${compatto ? 'icon' : 'primary conv-btn'} ${attiva ? 'conv-on' : ''}`} disabled={!ok || dettatura.avvio || dettatura.ascolta} title={titolo}
+    <button type="button" className={`btn ${compatto ? 'icon' : 'primary conv-btn'} ${attiva ? 'conv-on' : ''}`} disabled={!ok || occupato || dettatura.avvio || dettatura.ascolta} title={titolo}
       aria-label={attiva ? 'Termina la conversazione' : 'Avvia la conversazione a voce'} aria-pressed={attiva}
       onClick={() => (attiva ? motore.ferma() : avvia())}>
       {attiva ? <PhoneOff size={compatto ? 17 : 18} aria-hidden /> : <AudioLines size={compatto ? 17 : 18} aria-hidden />}

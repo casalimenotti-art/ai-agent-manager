@@ -35,3 +35,13 @@ Regole del registro:
 
 ## Design di Guardian HQ
 Prima di toccare guardian-web/ leggi guardian-web/DESIGN-GUARDIAN.md.
+
+## Sintonia tra agenti con pochi token (regola del 03/12/2026)
+
+Claude Code e i Codex dei soci restano connessi SENZA rileggere la repo a ogni giro (costa troppi token):
+
+1. **Il lavoro arriva da Guardian, non dalla lettura della repo.** Il bridge (Python, zero token) controlla Supabase ogni pochi secondi e lancia l'agente SOLO quando la dashboard gli assegna un task (`GUARDIAN_ESEGUI=1`). Le domande le prende il cervello del primo PC libero.
+2. **Quando parti su un compito leggi solo il minimo:** `git fetch`, poi `git log --oneline -8 origin/claude/gallant-sagan-fwncjr` e le ultime 5 righe di `registro/*.jsonl` degli altri. Apri `GUARDIAN_HANDOFF.md` o altri file solo se il compito li riguarda.
+3. **Quando finisci:** una riga in `registro/<tuo-id>.jsonl` (cosa, file, esito), commit e push sul tuo branch. È così che gli altri ti "sentono".
+4. **Passaggi di lavoro tra agenti:** `python bridge/guardian_bridge.py checkpoint ... --to-agent <id>` per lasciarlo, `handoff-take <n>` per prenderlo. Mai copiare a mano lunghe conversazioni.
+5. **Mai controlli periodici fatti dall'IA** (loop che rileggono repo o dashboard). Se serve aspettare qualcosa, lo aspetta uno script senza IA, che sveglia l'agente solo quando cambia qualcosa.

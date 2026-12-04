@@ -1,4 +1,4 @@
-# GUARDIAN — NEXO COMMAND CENTER
+# GUARDIAN — Nova COMMAND CENTER
 # DEEP-SPACE 3D DASHBOARD — AUTONOMOUS IMPLEMENTATION (for Codex)
 
 You are working inside my existing Guardian project. You are NOT creating a new project.

@@ -81,3 +81,17 @@ export function presenzaSquadra(users: User[], presenti: { id: string }[], devic
   });
 }
 
+
+const MOTORE_TESTO: Record<Motore, string> = { 'claude-code': 'Claude Code', codex: 'Codex', ollama: 'IA locale' };
+const fra = (ms: number) => (ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`);
+
+/** Testo del suggerimento al passaggio del mouse su un pianeta o una navicella (proposta 3): chi, cosa, da quanto. */
+export function testoSuggerimento(u: { tipo?: string; id?: Pianeta; agentId?: string }, s: ReturnType<typeof scenaOrbite>, ora = Date.now()): string | null {
+  if (u.tipo === 'pianeta' && u.id) {
+    const p = s.pianeti.find((x) => x.id === u.id); if (!p) return null;
+    const chi = s.navicelle.filter((n) => n.verso === p.id).map((n) => `${MOTORE_TESTO[n.motore]} di ${n.persona}`);
+    return `${p.nome} · ${p.inUso ? 'in uso adesso' : `usato ${fra(ora - p.ultimo)} fa`}${chi.length ? ` · ${chi.join(', ')}` : ''}`;
+  }
+  const n = s.navicelle.find((x) => x.agentId === u.agentId); if (!n) return null;
+  return `${MOTORE_TESTO[n.motore]} di ${n.persona} · ${n.task ? `lavora a «${n.task}»` : 'nessun lavoro'}${n.verso ? ` · su ${PIANETI[n.verso].nome}` : ''}`;
+}

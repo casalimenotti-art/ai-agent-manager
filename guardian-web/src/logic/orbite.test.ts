@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEvent, Agent, AgentLog, Device, User } from '../types';
-import { pianetaDi, presenzaSquadra, scenaOrbite, toolDalLog } from './orbite';
+import { pianetaDi, presenzaSquadra, scenaOrbite, testoSuggerimento, toolDalLog } from './orbite';
 
 const ORA = Date.parse('2026-12-03T12:00:00Z');
 const fa = (s: number) => new Date(ORA - s * 1000).toISOString();
@@ -54,5 +54,16 @@ describe('cosa sta guardando', () => {
     const s = scenaOrbite({ agents: [a], logs: [log('amico1-codex', 'WebFetch · https://x.it/a', 2)], events: [],
       users: [{ id: 'amico1', nome: 'Niko', stato: 'attivo' }] as User[] }, ORA);
     expect(s.navicelle[0]).toMatchObject({ verso: 'web', persona: 'Niko', colorePC: '#fb923c', colore: '#22c55e', dettaglio: 'https://x.it/a' });
+  });
+});
+
+describe('testoSuggerimento (proposta 3)', () => {
+  it('dice chi usa il pianeta e cosa fa l\'agente', () => {
+    const ora = Date.parse('2026-12-04T10:00:00Z');
+    const s = { pianeti: [{ id: 'web' as const, nome: 'Web', colore: '', ultimo: ora - 20_000, inUso: false, morente: false }],
+      navicelle: [{ agentId: 'm', nome: 'Claude', motore: 'claude-code' as const, colore: '', verso: 'web' as const, persona: 'Menotti', colorePC: '', task: 'Revisione di #12' }] };
+    expect(testoSuggerimento({ tipo: 'pianeta', id: 'web' }, s, ora)).toBe('Web · usato 20 s fa · Claude Code di Menotti');
+    expect(testoSuggerimento({ tipo: 'agente', agentId: 'm' }, s, ora)).toBe('Claude Code di Menotti · lavora a «Revisione di #12» · su Web');
+    expect(testoSuggerimento({ tipo: 'agente', agentId: 'x' }, s, ora)).toBeNull();
   });
 });

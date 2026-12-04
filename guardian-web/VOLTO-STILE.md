@@ -1,9 +1,9 @@
-# Stile dell'HQ con il volto di NEXO Sentinel
+# Stile dell'HQ con il volto di Nova Sentinel
 
 Piano di stile scritto con la skill `frontend-design` prima del codice.
 
 ## Soggetto
-È un centro di comando per tre persone di una piccola azienda (NEXO SRL).
+È un centro di comando per tre persone di una piccola azienda (Nova SRL).
 Il soggetto è una **macchina vecchia e affidabile, al lavoro di notte in officina**: lamiera, ruggine, un solo occhio blu acceso.
 Il lavoro principale della pagina è far capire subito *cosa sta facendo Guardian*. Il volto lo dice senza parole, i numeri lo confermano.
 
@@ -19,7 +19,7 @@ Il lavoro principale della pagina è far capire subito *cosa sta facendo Guardia
 I colori di stato (ok, attenzione, errore) restano quelli dei token, sempre accompagnati da icona e testo.
 
 ## Caratteri
-- **Barlow Condensed 600** per i titoli e i numeri grandi. È stretto, da targhetta industriale, ed è coerente con lo stencil «NEXO SRL». Cifre tabellari.
+- **Barlow Condensed 600** per i titoli e i numeri grandi. È stretto, da targhetta industriale, ed è coerente con lo stencil «Nova SRL». Cifre tabellari.
 - Testo corrente nel sans di sistema già in uso, per non appesantire.
 - Il monospazio solo dove serve davvero (ID, log), non come decorazione delle etichette.
 

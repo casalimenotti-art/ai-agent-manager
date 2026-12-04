@@ -32,7 +32,7 @@
   /* tipografia */
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --fs-xs: 0.75rem; --fs-sm: 0.8125rem; --fs-md: 0.9375rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; --fs-2xl: 2rem;
+  --fs-xs: 12px; --fs-sm: 14px; --fs-md: 14px; --fs-lg: 17px; --fs-xl: 17px; --fs-2xl: 32px; /* proposta 14: 4 misure */
   /* spaziatura, raggi, ombre */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
   --r-1: 6px; --r-2: 10px; --r-3: 16px; --r-pill: 999px;
