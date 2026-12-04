@@ -3,6 +3,7 @@ import { Activity, Bell, Bot, Building2, Cpu, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cervelloOnline, fa, statoAgente, statoDispositivo } from '../../logic/status';
 import { eventiImportanti } from '../../logic/rumore';
+import { eventiOggi, nomeEvento } from '../../logic/giornata';
 import { squadre } from '../../logic/squadre';
 import { motoreDi } from '../../logic/smistatore';
 import { leggiPreferenze, salvaPreferenze, useG, type Pannello, type Preferenze } from '../../state';
@@ -148,6 +149,20 @@ export function NotifichePanel() {
   </>);
 }
 
+/** Proposta 9: la giornata di oggi su una riga 00-24; un segno per evento, colore e parola per gravità. */
+function Giornata({ eventi }: { eventi: { id: number; timestamp: string; message: string; event_type: string; severity: Severita }[] }) {
+  const oggi = eventiOggi(eventi); const ora = (Date.now() - new Date().setHours(0, 0, 0, 0)) / 864_000;
+  return (
+    <figure className="giornata" aria-label={`Oggi: ${oggi.length} eventi`}>
+      <div className="giornata-riga">
+        {oggi.map((e) => <span key={e.id} className={`giornata-segno sev-${e.severity}`} style={{ left: `${e.pos}%` }}
+          title={`${new Date(e.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} · ${nomeEvento(e.event_type)} · ${e.message}`} />)}
+        <span className="giornata-ora" style={{ left: `${ora}%` }} aria-hidden="true" />
+      </div>
+      <figcaption className="giornata-ore" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></figcaption>
+    </figure>);
+}
+
 export function AttivitaPanel() {
   const { snap } = useG();
   const [sev, setSev] = useState<'' | Severita>(''); const [tipo, setTipo] = useState(''); const [ag, setAg] = useState('');
@@ -160,15 +175,16 @@ export function AttivitaPanel() {
     <div className="row">
       <select className="input" style={{ maxWidth: 160 }} value={sev} onChange={(e) => setSev(e.target.value as Severita | '')} aria-label="Gravità">
         <option value="">Tutte le gravità</option><option value="info">info</option><option value="warning">attenzione</option><option value="error">errore</option><option value="critical">critico</option></select>
-      <select className="input" style={{ maxWidth: 200 }} value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Tutti i tipi</option>{tipi.map((t) => <option key={t}>{t}</option>)}</select>
+      <select className="input" style={{ maxWidth: 200 }} value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Tutti i tipi</option>{tipi.map((t) => <option key={t} value={t}>{nomeEvento(t)}</option>)}</select>
       <select className="input" style={{ maxWidth: 200 }} value={ag} onChange={(e) => setAg(e.target.value)} aria-label="Agente"><option value="">Tutti gli agenti</option>{snap.agents.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}</select>
       <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={tutti} onChange={(e) => setTutti(e.target.checked)} />
         Mostra anche i cambi di stato automatici</label>
     </div>
+    <Giornata eventi={lista} />
     <p className="dim" style={{ fontSize: 12, margin: 0 }}>Ultimi {snap.events.length} eventi reali. I log dettagliati di ogni agente sono nel suo pannello.</p>
     {lista.length === 0 ? <Vuoto icona={Activity}>Nessun evento con questi filtri.</Vuoto> : <div className="list">{lista.map((e) => (
       <div key={e.id} className="item static"><div style={{ flex: 1 }}><div className="t" style={{ fontWeight: 500 }}>{e.message}</div>
-        <div className="s mono">{fa(e.timestamp)} · {e.event_type}{e.user_id ? ` · ${e.user_id}` : ''}{e.task_id ? ` · task #${e.task_id}` : ''}</div></div><Gravita s={e.severity} /></div>))}</div>}
+        <div className="s mono">{fa(e.timestamp)} · {nomeEvento(e.event_type)}{e.user_id ? ` · ${e.user_id}` : ''}{e.task_id ? ` · task #${e.task_id}` : ''}</div></div><Gravita s={e.severity} /></div>))}</div>}
   </>);
 }
 

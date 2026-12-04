@@ -150,3 +150,10 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 .avviso-causa { margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,217,160,.4); background: rgba(255,217,160,.08); font-size: 14px; }
 /* il fumetto non copre il menu dei comandi (regola delle sovrapposizioni) */
 .dock:has(.comandi-chat) .dock-state { display: none; }
+/* Proposta 9: la giornata di oggi */
+.giornata { margin: 0; display: grid; gap: 4px; }
+.giornata-riga { position: relative; height: 26px; border-radius: 8px; background: rgba(242,246,255,.05); border: 1px solid rgba(242,246,255,.1); }
+.giornata-segno { position: absolute; top: 5px; bottom: 5px; width: 3px; margin-left: -1px; border-radius: 2px; background: #9fe8f5; }
+.giornata-segno.sev-warning { background: #ffd9a0; } .giornata-segno.sev-error, .giornata-segno.sev-critical { background: #ffb4a8; width: 4px; }
+.giornata-ora { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #f2f6ff; opacity: .7; }
+.giornata-ore { display: flex; justify-content: space-between; font: 11px "JetBrains Mono", ui-monospace, monospace; color: rgba(242,246,255,.55); font-variant-numeric: tabular-nums; }
