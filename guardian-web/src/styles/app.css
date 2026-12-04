@@ -444,3 +444,8 @@ section.parete-colonna[aria-label="Ultime attività"] { grid-area: attivita; }
 .scheda-agente .btn { margin-top: 6px; display: inline-flex; }
 .scheda-pallino { width: 14px; height: 14px; border-radius: 50%; flex: none; margin-top: 3px; }
 .scheda-guarda { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Proposta 3: nome e lavoro di pianeti e navicelle al passaggio del mouse (vetro scuro opaco, sopra la scena) */
+.orbita-tip { position: fixed; top: 0; left: 0; z-index: var(--z-toast); pointer-events: none; max-width: min(360px, 80vw);
+  background: rgb(6 10 18 / 96%); border: 1px solid var(--border-2); border-radius: 10px; padding: 6px 10px;
+  color: var(--text); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 8px 24px rgb(0 0 0 / 45%); }
+.orbita-tip[hidden] { display: none; }

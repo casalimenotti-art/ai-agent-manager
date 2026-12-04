@@ -5,7 +5,7 @@ import type { StatoNucleo } from '../logic/guardian';
 import { puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
 import type { ActivityEvent, Agent, Device, Project, Stanza, Task } from '../types';
 import { COLORI_ATLAS } from '../logic/atlas';
-import { PIANETI, scenaOrbite, type Navicella, type Pianeta } from '../logic/orbite';
+import { PIANETI, scenaOrbite, testoSuggerimento, type Navicella, type Pianeta } from '../logic/orbite';
 import type { AgentLog, User } from '../types';
 import { creaOrbite } from './orbite3d';
 import { postiPC } from '../logic/stazione';
@@ -48,6 +48,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
   const pannelloRef = useRef(pannelloAperto); pannelloRef.current = pannelloAperto;
   const ridisegna = useRef<() => void>(() => {});
   const bottoniZone = useRef<(HTMLButtonElement | null)[]>([]);
+  const tip = useRef<HTMLDivElement>(null); // suggerimento su pianeti e navicelle (proposta 3): aggiornato a mano, senza render React
   const machineData = useMemo(() => postiPC(dispositivi, agenti), [dispositivi, agenti]);
   const datiRef = useRef({ machineData, eventi, stanze, progetti, task, agenti, logs, utenti });
   datiRef.current = { machineData, eventi, stanze, progetti, task, agenti, logs, utenti };
@@ -476,11 +477,26 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const move = (event: PointerEvent) => {
           pointerX = (event.clientX / Math.max(1, innerWidth) - 0.5) * 2;
           pointerY = (event.clientY / Math.max(1, innerHeight) - 0.5) * 2;
-          if (!drag) return;
+          if (!drag) { suggerisci(event); return; }
           if (!free(event.target)) { drag = null; return; }
           yaw += (event.clientX - drag.x) * 0.006; pitch = Math.max(-0.75, Math.min(0.75, pitch + (event.clientY - drag.y) * 0.004));
           drag = { x: event.clientX, y: event.clientY };
           if (!animando) ridisegna.current();
+        };
+        let ultimoTip = 0;
+        const suggerisci = (event: PointerEvent) => {
+          const el = tip.current; if (!el || !host.current || event.pointerType === 'touch') return;
+          const ora = performance.now(); if (ora - ultimoTip < 80) return; ultimoTip = ora;
+          const r = host.current.getBoundingClientRect();
+          let testo: string | null = null;
+          if (!pannelloRef.current && free(event.target)) {
+            mouse.set(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1);
+            raggio.setFromCamera(mouse, camera);
+            const colpo = raggio.intersectObjects(orbite3d.cliccabili(), false)[0];
+            if (colpo) testo = testoSuggerimento(colpo.object.userData, orbite);
+          }
+          el.hidden = !testo; host.current.style.cursor = testo ? 'pointer' : '';
+          if (testo) { el.textContent = testo; el.style.transform = `translate(${event.clientX + 14}px, ${event.clientY + 14}px)`; }
         };
         const up = (event: PointerEvent) => {
           drag = null;
@@ -725,6 +741,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
     return () => clearTimeout(id);
   }, [stazione]);
   useEffect(() => { ridisegna.current(); }, [stato, pannelloAperto, machineData, eventi, stanze, onApriStanza]);
+  useEffect(() => { if (pannelloAperto && tip.current) tip.current.hidden = true; }, [pannelloAperto]); // regola delle sovrapposizioni
 
   return (
     <div className="three-brain" ref={host} data-stato={stato}>
@@ -743,6 +760,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
       </div>, document.body)}
       {stazione && machineData[stazione.i]?.id != null && <StazioneSpaziale posto={machineData[stazione.i]} task={task} ridotto={ridotto} origine={stazione.origine}
         chiudi={() => chiudiStazione()} apriDettagli={() => { const id = machineData[stazione.i].id; chiudiStazione(false); onApriDispositivi?.(id); }} />}
+      {createPortal(<div ref={tip} className="orbita-tip" role="tooltip" hidden />, document.body)}
       {scheda && createPortal(<SchedaOrbita scheda={scheda} chiudi={() => setScheda(null)} />, document.body)}
       {!pannelloAperto && createPortal(<div className="machine-stars" role="group" aria-label="Dispositivi collegati">
         {machineData.map((machine, i) => {
