@@ -113,6 +113,22 @@ begin
   return nuovo;
 end $$;
 
+-- Come in 006, più il nome del proprietario del PC: sul proprio PC Codex può rispondere al proprietario
+-- (prima rispondeva solo a GUARDIAN_CODEX_PER, così i soci senza Claude restavano senza cervello).
+create or replace function public.bridge_prendi_richiesta(p_token text)
+returns json language plpgsql security definer set search_path = public as $$
+declare d public.devices; r public.guardian_richieste; nome text;
+begin
+  d := public._device_cervello(p_token);
+  select * into r from public.guardian_richieste where stato = 'nuova' and created_at > now() - interval '5 minutes'
+    order by created_at limit 1 for update skip locked;
+  if r.id is null then return null; end if;
+  update public.guardian_richieste set stato = 'presa', presa_at = now(), device_id = d.id where id = r.id;
+  select u.nome into nome from public.users u where u.id = r.user_id;
+  return json_build_object('id', r.id, 'testo', r.testo, 'contesto', r.contesto, 'utente', coalesce(nome, r.user_id),
+    'proprietario', (select u.nome from public.users u where u.id = d.user_id));
+end $$;
+
 revoke all on function public.bridge_crea_lavoro(text, bigint, text) from public;
 grant execute on function public.bridge_prendi_da_pianificare(text), public.bridge_salva_piano(text, bigint, jsonb),
   public.bridge_crea_lavoro(text, bigint, text) to anon, authenticated;

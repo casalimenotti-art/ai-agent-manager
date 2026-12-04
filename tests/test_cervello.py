@@ -339,3 +339,19 @@ def test_lavoro_capito_dal_cervello_crea_il_lavoro_da_dividere():
     uscita = list(cervello.smista(c, {"id": 3}, iter(["LAVORO: fai il sito per Smash Tag.", "Con menu e orari."])))
     assert c.creati == [{"richiesta_id": 3, "ordine": "fai il sito per Smash Tag. Con menu e orari."}]
     assert uscita[0].startswith("Lavoro #21 in coda")
+
+
+def test_not_logged_in_dopo_uno_stato_fa_scattare_la_riserva():
+    """Sul PC di Francesco: prima lo stato "Leggo la domanda…", poi "Not logged in": non è una risposta."""
+    from bridge.cervello import _esegui
+    cmd = [sys.executable, "-c", "print('x')"]
+    righe = lambda out: iter([cervello.STATO + "Leggo la domanda e i dati dell'HQ…", "Not logged in · Please run /login"])
+    with pytest.raises(RuntimeError, match="motore non pronto"):
+        list(_esegui(cmd, "", righe, 10))
+
+
+def test_codex_risponde_al_proprietario_del_pc(monkeypatch):
+    monkeypatch.delenv("GUARDIAN_CODEX_PER", raising=False)
+    assert cervello.codex_permesso({"utente": "Francesco", "proprietario": "Francesco"})
+    assert not cervello.codex_permesso({"utente": "Francesco", "proprietario": "Niko"})  # mai il disco di un altro
+    assert cervello.codex_permesso({"utente": "Menotti"})

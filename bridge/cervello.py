@@ -116,9 +116,10 @@ def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subproces
     visto = False
     try:
         for riga in estrai(proc.stdout):  # type: ignore[arg-type]
-            if not visto and riga.strip().lower().startswith(ERRORI_MOTORE):
-                raise RuntimeError(f"motore non pronto: {riga.strip()[:60]}")
-            visto = visto or bool(riga.strip())
+            if not riga.startswith(STATO):  # gli stati ("Leggo la domanda…") arrivano prima dell'errore: non contano
+                if not visto and riga.strip().lower().startswith(ERRORI_MOTORE):
+                    raise RuntimeError(f"motore non pronto: {riga.strip()[:60]}")
+                visto = visto or bool(riga.strip())
             yield riga
     finally:
         scaduto.cancel()
@@ -205,7 +206,8 @@ def codex_permesso(r: dict) -> bool:
     """Codex in sandbox read-only può comunque LEGGERE tutto il disco: risponde solo a chi è in GUARDIAN_CODEX_PER.
     Attenzione: "utente" è il NOME in public.users (Niko, Francesco…), non l'id: mettere nomi e id."""
     ammessi = {x.strip().lower() for x in os.environ.get("GUARDIAN_CODEX_PER", "menotti").split(",") if x.strip()}
-    return str(r.get("utente", "")).strip().lower() in ammessi
+    chi = str(r.get("utente", "")).strip().lower()
+    return chi in ammessi or chi == str(r.get("proprietario") or "").strip().lower()  # sul proprio PC Codex legge solo roba sua
 
 
 def uso_pct(u) -> float:
