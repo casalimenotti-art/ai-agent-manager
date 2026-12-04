@@ -316,6 +316,7 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
         return 2
     print(f"Cervello di Guardian attivo ({', '.join(m[0] for m in motori)}, in sola risposta). Ctrl+C per fermare.")
     ultimo_battito, n, ultimo_ok, ultimo_piano = 0.0, 0, None, 0.0
+    guasti: dict[str, float] = {}  # motore installato ma non pronto (es. Claude senza login su un PC che usa Codex)
     riscalda = bool(bin_claude) and not giri  # nei test niente processi lasciati accesi
     try:
         while True:
@@ -323,7 +324,9 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                 if riscalda:
                     scalda(bin_claude)  # type: ignore[arg-type]
                 # oltre la soglia Claude passa in fondo, non sparisce: se anche Codex è esaurito risponde comunque Claude
-                pronti = sorted(motori, key=lambda m: m[0] == "claude-code" and claude_al_limite())
+                # un motore "non pronto" va in fondo per un'ora: così il PC risponde subito con quello che usa davvero
+                pronti = sorted(motori, key=lambda m: (time.monotonic() - guasti.get(m[0], -1e9) < 3600,
+                                                       m[0] == "claude-code" and claude_al_limite()))
                 # l'HQ legge il motore dal battito (snapshot): mostra quello che ha risposto per ultimo, se è ancora pronto
                 attuale = modello or (ultimo_ok if ultimo_ok in [m[0] for m in pronti] else pronti[0][0])
                 if time.monotonic() - ultimo_battito > 20:
@@ -358,6 +361,8 @@ def servi(client, bin_claude: str | None = None, intervallo: float = 1.5, giri: 
                             break
                         except Exception as e:
                             errore = e
+                            if "motore non pronto" in str(e):
+                                guasti[nome] = time.monotonic()
                             if scritto:  # risposta già iniziata: non si ricomincia con l'altro motore
                                 break
                     if errore is not None:  # la richiesta non resta mai appesa

@@ -355,3 +355,20 @@ def test_codex_risponde_al_proprietario_del_pc(monkeypatch):
     assert cervello.codex_permesso({"utente": "Francesco", "proprietario": "Francesco"})
     assert not cervello.codex_permesso({"utente": "Francesco", "proprietario": "Niko"})  # mai il disco di un altro
     assert cervello.codex_permesso({"utente": "Menotti"})
+
+
+def test_pc_solo_codex_claude_senza_login_non_si_riprova(s, tmp_path, monkeypatch):
+    """PC di un socio con Codex: claude è installato ma senza login. Risponde Codex e Claude non si riprova a ogni domanda."""
+    monkeypatch.setenv("GUARDIAN_HOME", str(tmp_path / "casa"))
+    monkeypatch.setattr(cervello, "scalda", lambda *_: None)
+    _, tok = s.register_device("menotti", "PC")
+    bin_claude = finto_claude(tmp_path, "Not logged in · Please run /login")
+    bin_codex, _ = finto_codex(tmp_path, "Risponde Codex.")
+    r1 = s.crea_richiesta("menotti", "ciao")
+    r2 = s.crea_richiesta("menotti", "chi è libero?")
+    os.remove(bin_claude + ".args") if os.path.exists(bin_claude + ".args") else None
+    assert cervello.servi(LocalClient(s, tok), bin_claude=bin_claude, bin_codex=bin_codex, giri=2, intervallo=0) == 0
+    assert risposte(s, r1)[-2]["testo"] == "Risponde Codex." and risposte(s, r2)[-2]["testo"] == "Risponde Codex."
+    assert not any("Not logged" in x["testo"] for x in risposte(s, r1) + risposte(s, r2))
+    ultima_a_claude = json.loads(open(bin_claude + ".args", encoding="utf-8").read())[-1]
+    assert "ciao" in ultima_a_claude and "chi è libero?" not in ultima_a_claude  # Claude provato solo alla prima domanda
