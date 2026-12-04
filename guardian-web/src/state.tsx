@@ -6,6 +6,7 @@ import type { Snapshot, User } from './types';
 
 export const POLLING_MS = 20_000;
 const PING_MS = 30_000;
+const CHAT = 'guardian:chat';
 
 export interface Pannello { p: string; id?: string; filtro?: string }
 /** `inCorso`: la risposta sta ancora arrivando; `stato`: cosa sta facendo Guardian adesso («Sto ragionando…»). */
@@ -53,7 +54,11 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
   const [ping, setPing] = useState<{ ms: number | null; ok: boolean | null; al: number | null }>({ ms: null, ok: null, al: null });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [traccia, setTraccia] = useState<Pannello[]>(() => { const p = leggiUrl(); return p ? [p] : []; });
-  const [messaggi, setMessaggi] = useState<Messaggio[]>([]);
+  // la conversazione resta tra una visita e l'altra (proposta 4), solo in questo browser; si cancella uscendo
+  const [messaggi, setMessaggi] = useState<Messaggio[]>(() => {
+    try { return (JSON.parse(localStorage.getItem(CHAT) ?? '[]') as Messaggio[]).filter((m) => !m.inCorso && m.testo).slice(-40); } catch { return []; }
+  });
+  useEffect(() => { try { localStorage.setItem(CHAT, JSON.stringify(messaggi.filter((m) => !m.inCorso).slice(-40))); } catch { /* spazio pieno: pazienza */ } }, [messaggi]);
   const [pensa, setPensa] = useState(false);
   const [voce, setVoce] = useState<'ascolto' | 'parla' | null>(null);
   const [paletteAperta, setPalette] = useState(false);
@@ -138,7 +143,7 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
 
   const v = useMemo<Ctx>(() => ({
     source, user, snap, errore, caricato, diretta, pingMs: ping.ms, pingOk: ping.ok, pingAl: ping.al, ricarica, esegui, toasts, toast,
-    pannello, traccia, apri, indietro, chiudi, messaggi, aggiungiMessaggio, aggiornaMessaggio, pensa, setPensa, voce, setVoce, paletteAperta, setPalette, esci: onEsci, stanza, apriStanza, ottimistico, presenti, parete, setParete,
+    pannello, traccia, apri, indietro, chiudi, messaggi, aggiungiMessaggio, aggiornaMessaggio, pensa, setPensa, voce, setVoce, paletteAperta, setPalette, esci: () => { try { localStorage.removeItem(CHAT); } catch { /* niente */ } onEsci(); }, stanza, apriStanza, ottimistico, presenti, parete, setParete,
   }), [source, user, snap, errore, caricato, diretta, ping, ricarica, esegui, toasts, toast, pannello, traccia, apri, indietro, chiudi,
     messaggi, aggiungiMessaggio, pensa, voce, paletteAperta, onEsci, stanza, ottimistico, presenti, parete]);
   return <C.Provider value={v}>{children}</C.Provider>;

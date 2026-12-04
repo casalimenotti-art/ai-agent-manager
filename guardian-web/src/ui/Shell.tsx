@@ -28,6 +28,7 @@ function useAspetto() {
 }
 import { NAV, PANNELLI, titoloPannello } from './panels';
 import { useDettatura } from './useDettatura';
+import { Md } from './Md';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
 
@@ -223,10 +224,23 @@ function Scrittura({ testo, vivo }: { testo: string; vivo: boolean }) {
     const f = requestAnimationFrame(() => setN((x) => Math.min(testo.length, x + Math.max(1, Math.ceil((testo.length - x) / 14)))));
     return () => cancelAnimationFrame(f);
   }, [n, testo]);
-  return <>{testo.slice(0, n)}</>;
+  return n >= testo.length ? <Md testo={testo} /> : <>{testo.slice(0, n)}</>;
 }
 
-function Bolla({ m, nuova }: { m: Messaggio; nuova: boolean }) {
+/** Sotto ogni risposta (proposte 4 e 22): apri i task citati, riprova la domanda, copia il testo. */
+function AzioniRisposta({ m, domanda, chiedi }: { m: Messaggio; domanda?: string; chiedi: (q: string) => void }) {
+  const { snap, apri } = useG(); const [copiato, setCopiato] = useState(false);
+  const citati = [...new Set([...m.testo.matchAll(/#(\d+)/g)].map((x) => Number(x[1])))].filter((id) => snap?.tasks.some((t) => t.id === id)).slice(0, 3);
+  return (
+    <span className="msg-azioni">
+      {citati.map((id) => <button key={id} type="button" className="chip-azione" onClick={() => apri({ p: 'task', id: String(id) })}>Apri #{id}</button>)}
+      {domanda && <button type="button" className="chip-azione" onClick={() => chiedi(domanda)}>Riprova</button>}
+      <button type="button" className="chip-azione" aria-live="polite" onClick={() => void navigator.clipboard?.writeText(m.testo).then(() => { setCopiato(true); setTimeout(() => setCopiato(false), 1500); })}>
+        {copiato ? 'Copiato' : 'Copia'}</button>
+    </span>);
+}
+
+function Bolla({ m, nuova, domanda, chiedi }: { m: Messaggio; nuova: boolean; domanda?: string; chiedi: (q: string) => void }) {
   if (m.da === 'user') return <div className="msg user">{m.testo}</div>;
   const scrive = !!m.inCorso;
   return (
@@ -234,6 +248,7 @@ function Bolla({ m, nuova }: { m: Messaggio; nuova: boolean }) {
       {scrive && (m.stato || !m.testo) && <span className="msg-stato"><span className="puntini" aria-hidden><i /><i /><i /></span>{m.stato ?? 'Sto pensando…'}</span>}
       {m.testo && <span className="msg-testo"><Scrittura testo={m.testo} vivo={nuova || scrive} />{scrive && <span className="cursore" aria-hidden />}</span>}
       {m.fonte && !scrive && <span className="src">Fonte: {m.fonte}</span>}
+      {!scrive && m.testo && <AzioniRisposta m={m} domanda={domanda} chiedi={chiedi} />}
     </div>
   );
 }
@@ -286,8 +301,9 @@ function Dock() {
     <div className="dock">
       <BarraConversazione />
       {aperta && messaggi.length > 0 && (
-        <div className="convo" role="log" aria-label="Conversazione con Guardian">
-          {messaggi.map((m, i) => <Bolla key={m.id ?? i} m={m} nuova={(m.id ?? 0) > apertoAlle.current} />)}
+        <div className={`convo${pannello ? '' : ' laterale'}`} role="log" aria-label="Conversazione con Guardian">
+          {messaggi.map((m, i) => <Bolla key={m.id ?? i} m={m} nuova={(m.id ?? 0) > apertoAlle.current} chiedi={(q) => void chiedi(q)}
+            domanda={m.da === 'guardian' ? messaggi.slice(0, i).reverse().find((x) => x.da === 'user')?.testo : undefined} />)}
           <div ref={fine} />
         </div>)}
       <div className="dock-state" role="status" aria-live="polite">{statoComando}</div>
