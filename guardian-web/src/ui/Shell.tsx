@@ -30,6 +30,7 @@ import { NAV, PANNELLI, titoloPannello } from './panels';
 import { useDettatura } from './useDettatura';
 import { Md } from './Md';
 import { comandiPer, eseguiComando } from '../logic/comandi';
+import { eventiImportanti } from '../logic/rumore';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
 
@@ -290,14 +291,22 @@ function Dock() {
   const taskInCorso = agenteInCorso && snap?.tasks.find((t) => t.assigned_agent_id === agenteInCorso.id && !['completed', 'failed', 'cancelled'].includes(t.stato));
   const pcInCorso = agenteInCorso?.device_id ? snap?.devices.find((d) => d.id === agenteInCorso.device_id) : undefined;
   const ultimo = messaggi[messaggi.length - 1];
-  const statoComando = dett.attiva ? 'Rilascia F2 (o premilo ancora) per inviare, Esc annulla'
+  const prioritario = dett.attiva ? 'Rilascia F2 (o premilo ancora) per inviare, Esc annulla'
     : ultimo?.inCorso ? (ultimo.stato ?? 'Guardian sta scrivendo…')
     : conv.fase === 'elaborazione' || pensa ? 'Guardian sta elaborando la richiesta'
     : voce.ascolta || conv.fase === 'ascolto' ? 'In ascolto'
-      : voce.parla || conv.fase === 'parla' ? 'Guardian sta rispondendo'
-        : taskInCorso ? `${agenteInCorso?.nome} lavora a «${taskInCorso.titolo}»${pcInCorso ? ` · ${pcInCorso.nome}` : ''}`
-          : ultimo?.da === 'guardian' ? `Risultato pronto · ${ultimo.testo.slice(0, 72)}`
-            : ultimo?.da === 'user' ? 'Richiesta ricevuta' : 'Pronto a ricevere un comando';
+      : voce.parla || conv.fase === 'parla' ? 'Guardian sta rispondendo' : null;
+  // proposta 6: senza niente in corso il fumetto racconta gli ultimi 3 eventi veri, a turno ogni 6 s, con il tempo trascorso
+  const ultimiEventi = useMemo(() => (snap ? eventiImportanti(snap.events).slice(0, 3) : []), [snap]);
+  const [giro, setGiro] = useState(0);
+  useEffect(() => {
+    if (ultimiEventi.length < 2 || MOTO_RIDOTTO) return;
+    const id = setInterval(() => setGiro((g) => g + 1), 6000); return () => clearInterval(id);
+  }, [ultimiEventi.length]);
+  const evento = prioritario ? undefined : ultimiEventi[giro % Math.max(1, ultimiEventi.length)];
+  const statoComando = prioritario ?? (evento ? `${evento.message} · ${fa(evento.timestamp)}`
+    : taskInCorso ? `${agenteInCorso?.nome} lavora a «${taskInCorso.titolo}»${pcInCorso ? ` · ${pcInCorso.nome}` : ''}`
+      : ultimo?.da === 'guardian' ? `Risultato pronto · ${ultimo.testo.slice(0, 72)}` : 'Pronto a ricevere un comando');
   useEffect(() => {
     const f = (e: Event) => chiedi((e as CustomEvent<string>).detail);
     window.addEventListener('guardian:chiedi', f); return () => window.removeEventListener('guardian:chiedi', f);
@@ -312,7 +321,7 @@ function Dock() {
             domanda={m.da === 'guardian' ? messaggi.slice(0, i).reverse().find((x) => x.da === 'user')?.testo : undefined} />)}
           <div ref={fine} />
         </div>)}
-      <div className="dock-state" role="status" aria-live="polite">{statoComando}</div>
+      <div className={`dock-state${evento ? ` sev-${evento.severity}` : ''}`} role="status" aria-live={prioritario ? 'polite' : 'off'} title={statoComando}>{statoComando}</div>
       {proposti.length > 0 && <ul className="comandi-chat" id="comandi-chat" role="listbox" aria-label="Comandi rapidi">
         {proposti.map((c, i) => <li key={c.nome} id={`cmd-${c.nome.slice(1)}`} role="option" aria-selected={i === Math.min(selCmd, proposti.length - 1)}
           onMouseDown={(e) => { e.preventDefault(); setTesto(c.nome + ' '); }}><b>{c.nome}</b><span>{c.descrizione}</span></li>)}

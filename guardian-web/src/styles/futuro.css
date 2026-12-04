@@ -129,3 +129,6 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 .comandi-chat li b { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; min-width: 88px; }
 .comandi-chat li span { color: rgba(242,246,255,.7); min-width: 0; }
 .comandi-chat li[aria-selected="true"], .comandi-chat li:hover { background: rgba(242,246,255,.1); }
+/* Proposta 6: il colore del fumetto segue la gravità dell'evento (la parola resta nel testo: mai solo colore) */
+.dock-state.sev-warning { color: #ffd9a0; border-left: 3px solid #ffd9a0; }
+.dock-state.sev-error, .dock-state.sev-critical { color: #ffb4a8; border-left: 3px solid #ffb4a8; }
