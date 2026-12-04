@@ -10,8 +10,8 @@ import { DispositiviAdminPanel, MacchinaPanel } from './dispositivi';
 
 /** Sezioni dell'HQ. `tab`: voce fissa della barra in basso sul telefono; le altre stanno nel foglio «Altro». */
 export const NAV: { p: string; nome: string; icona: LucideIcon; tab?: true }[] = [
-  { p: 'mappa', nome: 'Mappa', icona: Network }, { p: 'agenti', nome: 'Agenti', icona: Bot, tab: true }, { p: 'aziende', nome: 'Aziende', icona: Building2 },
-  { p: 'tasks', nome: 'Task', icona: ListTodo, tab: true }, { p: 'approvazioni', nome: 'Approvazioni', icona: ShieldCheck, tab: true },
+  { p: 'mappa', nome: 'Mappa', icona: Network }, { p: 'agenti', nome: 'Squadra', icona: Bot, tab: true }, { p: 'aziende', nome: 'Aziende', icona: Building2 },
+  { p: 'tasks', nome: 'Lavori', icona: ListTodo, tab: true }, { p: 'approvazioni', nome: 'Decisioni', icona: ShieldCheck, tab: true },
   { p: 'memoria', nome: 'Memoria', icona: BookOpen },
   { p: 'handoff', nome: 'Handoff', icona: Shuffle }, { p: 'attivita', nome: 'Attività', icona: Activity },
   { p: 'workflow', nome: 'Workflow', icona: GitBranchPlus },

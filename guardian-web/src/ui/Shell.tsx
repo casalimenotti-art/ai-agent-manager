@@ -142,11 +142,12 @@ function Rail() {
   return (
     <nav className="rail" aria-label="Navigazione">
       <button title="Centro" aria-label="Centro" onClick={() => { chiudi(); apriStanza(null); }} aria-current={!pannello && !stanza}><Ico3D i={LayoutDashboard} /><span>Centro</span></button>
-      {NAV.map((n) => (
+      {/* proposta 13: su PC 5 voci scritte (Centro, Squadra, Lavori, Decisioni, Workflow) più Altro; il resto sta in Altro */}
+      {NAV.filter((n) => n.tab || n.p === 'workflow').map((n) => (
         <button key={n.p} className={n.tab ? undefined : 'solo-pc'} title={n.nome} aria-label={n.p === 'approvazioni' && daApprovare ? `${n.nome}, ${daApprovare} da approvare` : n.nome} onClick={() => { chiudi(); apri({ p: n.p }); }} aria-current={pannello?.p === n.p}><Ico3D i={n.icona} /><span>{n.nome}</span>
           {n.p === 'approvazioni' && daApprovare > 0 && <span className="tab-badge solo-tel" aria-hidden>{daApprovare}</span>}</button>
       ))}
-      <button className="solo-tel" title="Altro" aria-label="Altro" onClick={() => { chiudi(); apri({ p: 'altro' }); }} aria-current={pannello?.p === 'altro'}><Ico3D i={Ellipsis} /><span>Altro</span></button>
+      <button title="Altro" aria-label="Altro" onClick={() => { chiudi(); apri({ p: 'altro' }); }} aria-current={pannello?.p === 'altro'}><Ico3D i={Ellipsis} /><span>Altro</span></button>
     </nav>
   );
 }
