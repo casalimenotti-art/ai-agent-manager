@@ -257,13 +257,15 @@ function AzioniRisposta({ m, domanda, chiedi }: { m: Messaggio; domanda?: string
 }
 
 function Bolla({ m, nuova, domanda, chiedi }: { m: Messaggio; nuova: boolean; domanda?: string; chiedi: (q: string) => void }) {
+  const [tutta, setTutta] = useState(false);
   if (m.da === 'user') return <div className="msg user">{m.testo}</div>;
-  const scrive = !!m.inCorso;
+  const scrive = !!m.inCorso; const lunga = !scrive && m.testo.length > 600; // proposta 22: le risposte lunghe si leggono in un riquadro
   return (
     <div className={`msg guardian${scrive ? ' in-corso' : ''}`} aria-busy={scrive}>
       {scrive && (m.stato || !m.testo) && <span className="msg-stato"><span className="puntini" aria-hidden><i /><i /><i /></span>{m.stato ?? 'Sto pensando…'}</span>}
-      {m.testo && <span className="msg-testo"><Scrittura testo={m.testo} vivo={nuova || scrive} />{scrive && <span className="cursore" aria-hidden />}</span>}
-      {m.fonte && !scrive && <span className="src">Fonte: {m.fonte}</span>}
+      {m.testo && <span className={`msg-testo${lunga && !tutta ? ' chiusa' : ''}`}><Scrittura testo={m.testo} vivo={nuova || scrive} />{scrive && <span className="cursore" aria-hidden />}</span>}
+      {lunga && <button type="button" className="chip-azione" aria-expanded={tutta} onClick={() => setTutta((v) => !v)}>{tutta ? 'Riduci' : 'Leggi tutto'}</button>}
+      {m.fonte && !scrive && <span className="src fonti">Fonte: {m.fonte.split(/,\s*/).map((f) => <span key={f} className="pill">{f}</span>)}</span>}
       {!scrive && m.testo && <AzioniRisposta m={m} domanda={domanda} chiedi={chiedi} />}
     </div>
   );
