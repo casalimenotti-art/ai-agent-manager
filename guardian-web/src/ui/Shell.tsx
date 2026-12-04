@@ -2,7 +2,7 @@ import { presenzaSquadra } from '../logic/orbite';
 import { ArrowLeft, Bell, Bot, Building2, CircleCheck, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
   MessageCircle, MicOff, Moon, Search, Send, ShieldCheck, Square, TriangleAlert, Volume2, X, type LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { AGENTI_AL_LAVORO, fa, statoAgente } from '../logic/status';
 import { daSeguire, faseGiorno, testoRiassunto } from '../logic/automazioni';
 import { report } from '../logic/report';
@@ -174,10 +174,22 @@ function Telemetria() {
   );
 }
 
+// proposta 15: il pannello "nasce" dal punto cliccato (pianeta, voce, bottone) se il clic è di un attimo fa
+let ultimoClic = { x: 0, y: 0, t: 0 };
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => { ultimoClic = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+
 function DrawerHost() {
   const { pannello, traccia, chiudi, indietro, snap, errore } = useG();
   const ritorno = useRef<HTMLElement | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const aperto = !!pannello;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || MOTO_RIDOTTO || innerWidth <= 720 || performance.now() - ultimoClic.t > 800) return;
+    const r = el.getBoundingClientRect();
+    el.style.transformOrigin = `${ultimoClic.x - r.left}px ${ultimoClic.y - r.top}px`;
+    el.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }, [aperto]);
   useEffect(() => {
     if (pannello && !ritorno.current) ritorno.current = document.activeElement as HTMLElement;
     // chi sta scrivendo nella chat non perde il focus (e le prime parole) quando il pannello si apre da solo
