@@ -15,6 +15,29 @@ import { Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './ki
 import { OrbitaStanze, VistaStanza } from './Stanze';
 import { useVoce } from './voce';
 import { useConversazione } from './Conversazione';
+import { ETICHETTE_AZIONE } from './panels/lavoro';
+
+const DA_CONFERMARE = ['spesa', 'pagamento', 'pubblicazione', 'irreversibile', 'email', 'contatto_cliente'];
+/** Proposta 21: decidere dalla riga di stato. Spese, pubblicazioni e invii chiedono un secondo clic di conferma. */
+function DecisioniVeloci({ chiudi }: { chiudi: () => void }) {
+  const { snap, source, esegui, user, apri } = useG(); const [conferma, setConferma] = useState<number | null>(null);
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') chiudi(); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [chiudi]);
+  const attese = (snap?.approvals ?? []).filter((a) => a.status === 'richiesta' && (!a.comando_dispositivo_id || a.comando_proprietario === user.id)).slice(0, 4);
+  const decidi = (id: number, esito: 'approvata' | 'rifiutata') => void esegui(() => source.decidiApprovazione(id, esito, user.id), esito === 'approvata' ? 'Approvata' : 'Rifiutata');
+  return (
+    <div className="decisioni-veloci" role="dialog" aria-label="Decisioni per te">
+      {attese.length === 0 ? <p className="dim" style={{ margin: 0 }}>Niente che puoi decidere tu adesso.</p> : attese.map((a) => (
+        <div key={a.id} className="decisione">
+          <span className="pill">{ETICHETTE_AZIONE[a.action_type]}</span>
+          <span className="decisione-testo">{a.action}</span>
+          {conferma === a.id
+            ? <button type="button" className="btn sm primary" onClick={() => { setConferma(null); decidi(a.id, 'approvata'); }}>Conferma: {ETICHETTE_AZIONE[a.action_type].toLowerCase()}</button>
+            : <button type="button" className="btn sm primary" onClick={() => DA_CONFERMARE.includes(a.action_type) ? setConferma(a.id) : decidi(a.id, 'approvata')}>Approva</button>}
+          <button type="button" className="btn sm" onClick={() => decidi(a.id, 'rifiutata')}>Rifiuta</button>
+        </div>))}
+      <button type="button" className="btn sm" onClick={() => { chiudi(); apri({ p: 'approvazioni' }, true); }}>Apri tutte con i dettagli</button>
+    </div>);
+}
 
 const ORDINE: Task['stato'][] = ['running', 'needs_approval', 'blocked', 'failed', 'waiting', 'ready'];
 const PESO_PRIO = { urgente: 0, alta: 1, media: 2, bassa: 3 };
@@ -54,6 +77,7 @@ export function CommandCenter() {
   const { snap, pingOk, pensa, setVoce, apri, errore, stanza, apriStanza } = useG();
   const { ascolta: pushToTalk } = useVoce();
   const [dettagli, setDettagli] = useState(() => leggiPreferenze().dettagliAperti);
+  const [decVeloci, setDecVeloci] = useState(false);
   useEffect(() => { const f = () => setDettagli(leggiPreferenze().dettagliAperti); window.addEventListener('guardian:preferenze', f); return () => window.removeEventListener('guardian:preferenze', f); }, []);
   const cambiaDettagli = () => { const v = !dettagli; setDettagli(v); salvaPreferenze({ ...leggiPreferenze(), dettagliAperti: v }); };
   const conv = useConversazione();
@@ -105,9 +129,11 @@ export function CommandCenter() {
           <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro" aria-live="polite">
             {r ? rigaStato(snap!).map((x) => (
               <button key={x.chiave} type="button" className={`riga-parte${x.attenzione ? ' ambra' : ''}`}
-                onClick={() => apri({ p: x.chiave === 'agenti' ? (x.attenzione ? 'dispositivi' : 'agenti') : x.chiave === 'approvazioni' ? 'approvazioni' : 'attivita' }, true)}>{x.testo}</button>
+                aria-expanded={x.chiave === 'approvazioni' ? decVeloci : undefined}
+                onClick={() => x.chiave === 'approvazioni' ? setDecVeloci((v) => !v) : apri({ p: x.chiave === 'agenti' ? (x.attenzione ? 'dispositivi' : 'agenti') : 'attivita' }, true)}>{x.testo}</button>
             )) : <span className="riga-parte" aria-busy>Collegamento ai dati…</span>}
           </div>
+          {decVeloci && <DecisioniVeloci chiudi={() => setDecVeloci(false)} />}
         </div>
       </section>
 
