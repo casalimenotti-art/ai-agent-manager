@@ -688,8 +688,11 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           if (!animando && !document.hidden) render(performance.now(), 0, true);
         };
         ridisegna.current = drawStill;
+        let inVista = true;
         const visibility = () => {
-          const vai = !contestoPerso && !document.hidden && !ridottoRef.current && !stazioneRef.current;
+          // proposta 11: ferma anche quando un pannello copre più del 60% o la scena è fuori dallo schermo
+          const coperto = pannelloRef.current && (document.querySelector('.drawer')?.getBoundingClientRect().width ?? 0) > innerWidth * 0.6;
+          const vai = !contestoPerso && !document.hidden && !ridottoRef.current && !stazioneRef.current && !coperto && inVista;
           if (vai && !animando) {
             animando = true; prossimoFrame = 0; fpsStart = 0; count = 0; msLenti = 0;
             frame = requestAnimationFrame(draw);
@@ -706,10 +709,12 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           if (i === null) { fuoco.set(0, 0, 0); zoom = 7.2; } else { fuoco.copy(machinePositions[i]); zoom = 4.6; }
           if (!animando) ridisegna.current();
         };
+        const vista = new IntersectionObserver(([e]) => { inVista = e.isIntersecting; visibility(); });
+        vista.observe(host.current);
         document.addEventListener('visibilitychange', visibility);
         visibility();
         stop = () => {
-          cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); orbite3d.chiudi();
+          cancelAnimationFrame(frame); observer.disconnect(); vista.disconnect(); document.removeEventListener('visibilitychange', visibility); orbite3d.chiudi();
           renderer?.domElement.removeEventListener('webglcontextlost', contextLost); window.removeEventListener('pointerdown', down);
           window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', up); window.removeEventListener('wheel', wheel); window.removeEventListener('keydown', key);
@@ -741,7 +746,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
     return () => clearTimeout(id);
   }, [stazione]);
   useEffect(() => { ridisegna.current(); }, [stato, pannelloAperto, machineData, eventi, stanze, onApriStanza]);
-  useEffect(() => { if (pannelloAperto && tip.current) tip.current.hidden = true; }, [pannelloAperto]); // regola delle sovrapposizioni
+  useEffect(() => { if (pannelloAperto && tip.current) tip.current.hidden = true; }, [pannelloAperto]);
+  useEffect(() => { const id = setTimeout(() => aggiornaMoto.current(), 300); return () => clearTimeout(id); }, [pannelloAperto]); // dopo l'apertura del pannello // regola delle sovrapposizioni
 
   return (
     <div className="three-brain" ref={host} data-stato={stato}>
