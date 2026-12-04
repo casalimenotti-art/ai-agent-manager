@@ -178,3 +178,8 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 }
 /* Proposta 17: avviso con Annulla, cliccabile */
 .toast:has(button) { display: flex; align-items: center; gap: 12px; justify-content: space-between; pointer-events: auto; }
+/* Proposta 18: domande pronte, solo mentre scrivi (campo attivo); il fumetto si toglie per non sovrapporsi */
+.suggerimenti-chat { display: none; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.dock:focus-within .suggerimenti-chat { display: flex; }
+.dock:focus-within:has(.suggerimenti-chat) .dock-state { display: none; }
+.suggerimenti-chat .chip-azione { background: rgb(6 10 18 / 94%); }

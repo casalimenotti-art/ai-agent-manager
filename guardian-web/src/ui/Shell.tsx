@@ -31,6 +31,7 @@ import { useDettatura } from './useDettatura';
 import { Md } from './Md';
 import { comandiPer, eseguiComando } from '../logic/comandi';
 import { eventiImportanti } from '../logic/rumore';
+import { suggerimenti } from '../logic/suggerimenti';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
 
@@ -349,6 +350,9 @@ function Dock() {
       <BarraConversazione />
       {aperta && messaggi.length > 0 && (laterale ? createPortal(convo, document.body) : convo)}
       <div className={`dock-state${evento ? ` sev-${evento.severity}` : ''}`} role="status" aria-live={prioritario ? 'polite' : 'off'} title={statoComando}>{statoComando}</div>
+      {!testo && !dett.attiva && <div className="suggerimenti-chat" role="group" aria-label="Domande pronte">
+        {suggerimenti(snap, pannello ?? undefined).map((q) => <button key={q} type="button" className="chip-azione"
+          onMouseDown={(e) => e.preventDefault()} onClick={() => q.startsWith('/') ? setTesto(q + ' ') : void chiedi(q)}>{q}</button>)}</div>}
       {proposti.length > 0 && <ul className="comandi-chat" id="comandi-chat" role="listbox" aria-label="Comandi rapidi">
         {proposti.map((c, i) => <li key={c.nome} id={`cmd-${c.nome.slice(1)}`} role="option" aria-selected={i === Math.min(selCmd, proposti.length - 1)}
           onMouseDown={(e) => { e.preventDefault(); setTesto(c.nome + ' '); }}><b>{c.nome}</b><span>{c.descrizione}</span></li>)}
