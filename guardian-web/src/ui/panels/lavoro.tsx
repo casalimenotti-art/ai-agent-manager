@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { suggerisci } from '../../logic/assign';
 import { classificaParte, scegliAgente } from '../../logic/smistatore';
 import { assegnatoAuto } from '../../logic/pianificatore';
+import { FASI, faseTask, motivoBlocco, stessaCausa, ultimaRiga } from '../../logic/avanzamento';
 import { fa } from '../../logic/status';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
@@ -124,12 +125,25 @@ export function TasksPanel({ filtro }: Pannello) {
       <button className="btn" onClick={() => setNuovo((n) => !n)} aria-expanded={nuovo}><Plus size={16} aria-hidden />Nuovo task</button>
     </div>
     {nuovo && <NuovoTask onFatto={() => setNuovo(false)} />}
+    {stessaCausa(lista, snap.events).map((g) => <p key={g.motivo} className="avviso-causa" role="status">
+      <b>{g.ids.length} lavori fermi per lo stesso motivo:</b> {g.motivo} <span className="dim">({g.ids.map((i) => `#${i}`).join(', ')})</span></p>)}
     {lista.length === 0 ? <Vuoto icona={ListTodo}>Nessun task in questo filtro.</Vuoto> : (
-      <div className="list">{lista.map((t) => (
-        <button key={t.id} className="item" onClick={() => apri({ p: 'task', id: String(t.id) })}>
-          <div style={{ flex: 1 }}><div className="t">#{t.id} {t.titolo}</div><div className="s">{t.priorita} · {fa(t.updated_at)}</div></div>
-          {assegnatoAuto(t) && <span className="pill auto" title="Smistato dal pianificatore all'agente più adatto e scarico">assegnato automaticamente</span>}<StatoTask s={t.stato} />
-        </button>))}</div>)}
+      <div className="list">{lista.map((t) => {
+        const fase = faseTask(t); const riga = t.stato === 'running' ? ultimaRiga(t, snap.logs) : undefined;
+        const motivo = motivoBlocco(t, snap.events); const ag = snap.agents.find((a) => a.id === t.assigned_agent_id);
+        return (
+        <div key={t.id} className="item task-vivo">
+          <button type="button" className="task-apri" onClick={() => apri({ p: 'task', id: String(t.id) })}>
+            <span className="t">#{t.id} {t.titolo}</span>
+            <span className="s">{ag ? `${ag.nome} · ` : ''}{t.priorita} · {fa(t.updated_at)}</span>
+            {fase >= 0 && <span className="fasi" role="img" aria-label={`Fase: ${FASI[fase]} (${fase + 1} di 4)`}>
+              {FASI.map((f, i) => <span key={f} className={i < fase ? 'fatta' : i === fase ? 'ora' : ''} aria-hidden="true">{f}</span>)}</span>}
+            {riga && <span className="s mono riga-registro">{riga.message.replace(/^Strumento: /, '')} · {fa(riga.ts)}</span>}
+            {motivo && <span className="motivo-blocco">Fermo: {motivo}</span>}
+          </button>
+          <span className="task-lato">{assegnatoAuto(t) && <span className="pill auto" title="Smistato dal pianificatore all'agente più adatto e scarico">assegnato automaticamente</span>}<StatoTask s={t.stato} />
+            {motivo && <button type="button" className="btn sm" onClick={() => apri({ p: 'task', id: String(t.id) })}>Sblocca</button>}</span>
+        </div>); })}</div>)}
   </>);
 }
 

@@ -132,3 +132,18 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 /* Proposta 6: il colore del fumetto segue la gravità dell'evento (la parola resta nel testo: mai solo colore) */
 .dock-state.sev-warning { color: #ffd9a0; border-left: 3px solid #ffd9a0; }
 .dock-state.sev-error, .dock-state.sev-critical { color: #ffb4a8; border-left: 3px solid #ffb4a8; }
+/* Proposte 7 e 8: lavori in diretta con le fasi e il motivo del blocco */
+.task-vivo { display: flex; gap: 10px; align-items: flex-start; }
+.task-apri { flex: 1; min-width: 0; display: grid; gap: 4px; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+.task-apri:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; border-radius: 6px; }
+.task-apri .t { overflow-wrap: anywhere; }
+.task-lato { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.fasi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 2px; max-width: 360px; }
+.fasi span { font-size: 11px; color: rgba(242,246,255,.55); border-top: 3px solid rgba(242,246,255,.14); padding-top: 3px; }
+.fasi .fatta { border-top-color: rgba(159,232,245,.75); color: rgba(242,246,255,.8); }
+.fasi .ora { border-top-color: #9fe8f5; color: #f2f6ff; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .fasi .ora { animation: fase-ora 2.4s ease-in-out 3; } }
+@keyframes fase-ora { 50% { border-top-color: rgba(159,232,245,.45); } }
+.riga-registro { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.motivo-blocco { font-size: 13px; color: #ffd9a0; overflow-wrap: anywhere; }
+.avviso-causa { margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,217,160,.4); background: rgba(255,217,160,.08); font-size: 14px; }
