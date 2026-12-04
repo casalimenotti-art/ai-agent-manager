@@ -122,3 +122,10 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
   border: 1px solid rgba(242,246,255,.22); background: rgba(242,246,255,.04); color: #f2f6ff; touch-action: manipulation; }
 .chip-azione:hover { background: rgba(242,246,255,.1); }
 .chip-azione:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
+/* Proposta 5: menu dei comandi con "/" sopra la barra della chat (opaco) */
+.comandi-chat { list-style: none; margin: 0 0 8px; padding: 6px; background: rgb(4 7 14 / 98%); border: 1px solid rgba(242,246,255,.16);
+  border-radius: 14px; box-shadow: 0 12px 36px rgb(0 0 0 / 50%); display: grid; gap: 2px; }
+.comandi-chat li { display: flex; gap: 12px; align-items: baseline; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; color: #f2f6ff; }
+.comandi-chat li b { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; min-width: 88px; }
+.comandi-chat li span { color: rgba(242,246,255,.7); min-width: 0; }
+.comandi-chat li[aria-selected="true"], .comandi-chat li:hover { background: rgba(242,246,255,.1); }

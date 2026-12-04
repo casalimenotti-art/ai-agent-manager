@@ -29,6 +29,7 @@ function useAspetto() {
 import { NAV, PANNELLI, titoloPannello } from './panels';
 import { useDettatura } from './useDettatura';
 import { Md } from './Md';
+import { comandiPer, eseguiComando } from '../logic/comandi';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
 
@@ -254,7 +255,8 @@ function Bolla({ m, nuova, domanda, chiedi }: { m: Messaggio; nuova: boolean; do
 }
 
 function Dock() {
-  const { pannello, messaggi, stanza, snap, pensa } = useG();
+  const { pannello, messaggi, stanza, snap, pensa, apri } = useG();
+  const [selCmd, setSelCmd] = useState(0);
   const voce = useVoce();
   const [testo, setTesto] = useState('');
   const [aperta, setAperta] = useState(false);
@@ -270,6 +272,9 @@ function Dock() {
   const conv = useConversazione();
   const chiedi = async (q: string) => {
     if (!q.trim()) return;
+    const cmd = q.trim().startsWith('/') ? eseguiComando(q) : null; // proposta 5: comandi rapidi
+    if (cmd && 'apri' in cmd) { setTesto(''); apri(cmd.apri, true); return; }
+    if (cmd) q = cmd.chiedi;
     cronologia.current = [...cronologia.current, q.trim()].slice(-40); posizioneCronologia.current = -1;
     setAperta(true); setTesto('');
     { const pr = leggiPreferenze(); if (pr.dettagliAperti) salvaPreferenze({ ...pr, dettagliAperti: false }); } // la chat ha la scena: Dettagli si chiude, niente bolle sopra i blocchi
@@ -280,6 +285,7 @@ function Dock() {
   };
   const testoRef = useRef(''); testoRef.current = testo;
   const dett = useDettatura((detto) => void chiedi(`${testoRef.current} ${detto}`.trim()), () => conv.fase !== 'spento' || voce.ascolta);
+  const proposti = dett.attiva || testo.includes(' ') ? [] : comandiPer(testo);
   const agenteInCorso = snap?.agents.find((a) => ['working', 'waiting', 'needs_approval'].includes(statoAgente(a)));
   const taskInCorso = agenteInCorso && snap?.tasks.find((t) => t.assigned_agent_id === agenteInCorso.id && !['completed', 'failed', 'cancelled'].includes(t.stato));
   const pcInCorso = agenteInCorso?.device_id ? snap?.devices.find((d) => d.id === agenteInCorso.device_id) : undefined;
@@ -307,11 +313,22 @@ function Dock() {
           <div ref={fine} />
         </div>)}
       <div className="dock-state" role="status" aria-live="polite">{statoComando}</div>
+      {proposti.length > 0 && <ul className="comandi-chat" id="comandi-chat" role="listbox" aria-label="Comandi rapidi">
+        {proposti.map((c, i) => <li key={c.nome} id={`cmd-${c.nome.slice(1)}`} role="option" aria-selected={i === Math.min(selCmd, proposti.length - 1)}
+          onMouseDown={(e) => { e.preventDefault(); setTesto(c.nome + ' '); }}><b>{c.nome}</b><span>{c.descrizione}</span></li>)}
+      </ul>}
       <form className={`bar${dett.attiva ? ' dettando' : ''}`} onSubmit={(e) => { e.preventDefault(); chiedi(testo); }}>
         {dett.attiva && <span className="dett-label" role="status" aria-live="polite"><Mic size={15} aria-hidden />{dett.chiusura ? 'Trascrivo…' : 'Ti ascolto… (F2)'}</span>}
         <input value={dett.attiva ? dett.testo : testo} readOnly={dett.attiva} onChange={(e) => { setTesto(e.target.value); posizioneCronologia.current = -1; }}
+          role="combobox" aria-expanded={proposti.length > 0} aria-controls="comandi-chat" aria-autocomplete="list"
+          aria-activedescendant={proposti.length ? `cmd-${proposti[Math.min(selCmd, proposti.length - 1)].nome.slice(1)}` : undefined}
           onKeyDown={(e) => {
-            if (e.key === 'ArrowUp' && cronologia.current.length && (e.currentTarget.selectionStart ?? 0) === 0) {
+            if (proposti.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+              e.preventDefault(); setSelCmd((x) => (x + (e.key === 'ArrowDown' ? 1 : proposti.length - 1)) % proposti.length);
+            } else if (proposti.length && (e.key === 'Tab' || (e.key === 'Enter' && !eseguiComando(testo)))) {
+              e.preventDefault(); setTesto(proposti[Math.min(selCmd, proposti.length - 1)].nome + ' ');
+            } else if (proposti.length && e.key === 'Escape') { setTesto(''); }
+            else if (e.key === 'ArrowUp' && cronologia.current.length && (e.currentTarget.selectionStart ?? 0) === 0) {
               e.preventDefault(); posizioneCronologia.current = Math.min(cronologia.current.length - 1, posizioneCronologia.current + 1);
               setTesto(cronologia.current[cronologia.current.length - 1 - posizioneCronologia.current]);
             } else if (e.key === 'ArrowDown' && posizioneCronologia.current >= 0) {
