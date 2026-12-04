@@ -460,7 +460,15 @@ function Palette() {
 }
 
 function Annunci() {
-  const { snap, toast, apri, pannello } = useG();
+  const { snap, toast, apri, pannello, aggiungiMessaggio } = useG();
+  // proposta 23: dopo le 19, una volta al giorno, Guardian scrive da solo il riassunto della giornata in chat (si spegne da Impostazioni)
+  useEffect(() => {
+    const ora = new Date(); const oggi = ora.toDateString();
+    if (!snap || ora.getHours() < 19 || !leggiPreferenze().riassuntoSera || localStorage.getItem('guardian:sera') === oggi) return;
+    localStorage.setItem('guardian:sera', oggi);
+    aggiungiMessaggio({ id: Date.now(), da: 'guardian', testo: `Riassunto della sera
+${testoRiassunto(snap)}`, fonte: 'tasks, approvals, agents' });
+  }, [snap, aggiungiMessaggio]);
   const visti = useRef<Set<number> | null>(null);
   const perOra = useRef<number[]>([]);
   useEffect(() => {

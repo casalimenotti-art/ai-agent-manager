@@ -283,6 +283,8 @@ export function ImpostazioniPanel() {
       <h3 className="section-title" style={{ margin: 0 }}>Suoni e parete</h3>
       <label className="row"><input type="checkbox" checked={p.suoni} onChange={(e) => { salva({ ...p, suoni: e.target.checked }); if (e.target.checked) suona('notifica', true); }} />
         Suoni discreti (notifiche, conversazione, lavoro finito, pianeti che nascono e spariscono)</label>
+      <label className="row"><input type="checkbox" checked={p.riassuntoSera !== false} onChange={(e) => salva({ ...p, riassuntoSera: e.target.checked })} />
+        Riassunto della sera in chat (dopo le 19, una volta al giorno)</label>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Tacciono nell'orario di silenzio. Nessun file audio: sono note brevi generate dal browser.</p>
       <div><button className="btn sm" onClick={() => setParete(true)}>Apri la modalità parete</button></div>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Per uno schermo grande in ufficio: solo lettura, scritte grandi. Indirizzo: <code>?parete=1</code>. Esc per uscire.</p>
