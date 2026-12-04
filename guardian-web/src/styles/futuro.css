@@ -105,10 +105,10 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 
 /* Proposta 4: su PC la conversazione è un pannello a destra largo 420px, opaco (regola delle sovrapposizioni); la scena resta a sinistra */
 @media (min-width: 1024px) {
-  .convo.laterale { position: fixed; top: 64px; right: 16px; bottom: 16px; width: 420px; max-height: none; margin: 0; padding: 14px;
-    display: flex; flex-direction: column; gap: 10px; background: rgb(4 7 14 / 97%); border: 1px solid rgba(242,246,255,.14); border-radius: 16px;
+  .convo.laterale { position: fixed; top: 104px; right: 16px; bottom: 92px; width: 420px; max-height: none; margin: 0; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px; background: rgb(4 7 14); border: 1px solid rgba(242,246,255,.14); border-radius: 16px;
     box-shadow: 0 18px 50px rgb(0 0 0 / 55%); overscroll-behavior: contain; scrollbar-width: thin;
-    z-index: calc(var(--z-drawer) + 2); pointer-events: auto; overflow-y: auto; }
+    z-index: calc(var(--z-drawer) + 2); pointer-events: auto; overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
   .convo.laterale .msg { max-width: 100%; box-shadow: none; }
   .convo.laterale .msg.guardian { background: rgb(12 18 30); }
   .convo.laterale .msg.user { background: rgb(10 44 58); }
