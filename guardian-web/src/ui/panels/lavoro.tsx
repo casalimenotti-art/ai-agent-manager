@@ -108,8 +108,15 @@ const FILTRI: Record<string, { nome: string; stati: TaskStato[] }> = {
   coda: { nome: 'In coda', stati: ['backlog', 'planned', 'ready'] }, chiusi: { nome: 'Chiusi', stati: ['completed', 'failed', 'cancelled'] },
   tutti: { nome: 'Tutti', stati: [...TASK_STATI] } };
 
+// proposta 12: la memoria di un task parte al passaggio del mouse, così all'apertura è già pronta (si usa una volta sola, poi si rilegge)
+const memoriaTask = new Map<number, Promise<Memory[]>>();
+const leggiMemoria = (source: ReturnType<typeof useG>['source'], id: number) => {
+  if (!memoriaTask.has(id)) memoriaTask.set(id, source.memoria({ task_id: id }).catch(() => { memoriaTask.delete(id); return []; }));
+  return memoriaTask.get(id)!;
+};
+
 export function TasksPanel({ filtro }: Pannello) {
-  const { snap, apri } = useG();
+  const { snap, apri, source } = useG();
   const [f, setF] = useState(filtro && FILTRI[filtro] ? filtro : 'attivi');
   const [nuovo, setNuovo] = useState(filtro === 'nuovo');
   const [azienda, setAzienda] = useState('');
@@ -133,7 +140,7 @@ export function TasksPanel({ filtro }: Pannello) {
         const motivo = motivoBlocco(t, snap.events); const ag = snap.agents.find((a) => a.id === t.assigned_agent_id);
         return (
         <div key={t.id} className="item task-vivo">
-          <button type="button" className="task-apri" onClick={() => apri({ p: 'task', id: String(t.id) })}>
+          <button type="button" className="task-apri" onPointerEnter={() => void leggiMemoria(source, t.id)} onFocus={() => void leggiMemoria(source, t.id)} onClick={() => apri({ p: 'task', id: String(t.id) })}>
             <span className="t">#{t.id} {t.titolo}</span>
             <span className="s">{ag ? `${ag.nome} · ` : ''}{t.priorita} · {fa(t.updated_at)}</span>
             {fase >= 0 && <span className="fasi" role="img" aria-label={`Fase: ${FASI[fase]} (${fase + 1} di 4)`}>
@@ -153,7 +160,7 @@ export function TaskPanel({ id }: Pannello) {
   const [m, setM] = useState({ stato: t?.stato, priorita: t?.priorita, agente: t?.assigned_agent_id ?? '', next: t?.next_step ?? '' });
   const [mem, setMem] = useState<Memory[] | null>(null);
   useEffect(() => { if (t) setM({ stato: t.stato, priorita: t.priorita, agente: t.assigned_agent_id ?? '', next: t.next_step ?? '' }); }, [t?.id, t?.updated_at]); // eslint-disable-line
-  useEffect(() => { if (t) void source.memoria({ task_id: t.id }).then(setMem).catch(() => setMem([])); }, [source, t?.id]); // eslint-disable-line
+  useEffect(() => { if (t) { void leggiMemoria(source, t.id).then(setMem); memoriaTask.delete(t.id); } }, [source, t?.id]); // eslint-disable-line
   if (!snap) return <Scheletro />;
   if (!t) return <Vuoto>Task non trovato (forse è stato eliminato o non hai accesso).</Vuoto>;
   const nome = (uid?: string | null) => snap.users.find((u) => u.id === uid)?.nome ?? uid ?? '—';
