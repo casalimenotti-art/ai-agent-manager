@@ -9,7 +9,7 @@ import { fa } from '../../logic/status';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
 import { useRispondi } from '../useRispondi';
-import { ETICHETTE_TASK, Scheletro, StatoTask, Vuoto } from '../kit';
+import { ETICHETTE_TASK, Scheletro, SegnoAgente, StatoTask, Vuoto } from '../kit';
 
 export const ETICHETTE_AZIONE: Record<ActionType, string> = { email: 'Invio email', pubblicazione: 'Pubblicazione', contatto_cliente: 'Contatto con clienti',
   spesa: 'Spesa', pagamento: 'Pagamento', irreversibile: 'Modifica irreversibile', account_esterno: 'Account esterno',
@@ -142,7 +142,7 @@ export function TasksPanel({ filtro }: Pannello) {
         <div key={t.id} className="item task-vivo">
           <button type="button" className="task-apri" onPointerEnter={() => void leggiMemoria(source, t.id)} onFocus={() => void leggiMemoria(source, t.id)} onClick={() => apri({ p: 'task', id: String(t.id) })}>
             <span className="t">#{t.id} {t.titolo}</span>
-            <span className="s">{ag ? `${ag.nome} · ` : ''}{t.priorita} · {fa(t.updated_at)}</span>
+            <span className="s">{ag && <><SegnoAgente a={ag} />{ag.nome} · </>}{t.priorita} · {fa(t.updated_at)}</span>
             {fase >= 0 && <span className="fasi" role="img" aria-label={`Fase: ${FASI[fase]} (${fase + 1} di 4)`}>
               {FASI.map((f, i) => <span key={f} className={i < fase ? 'fatta' : i === fase ? 'ora' : ''} aria-hidden="true">{f}</span>)}</span>}
             {riga && <span className="s mono riga-registro">{riga.message.replace(/^Strumento: /, '')} · {fa(riga.ts)}</span>}

@@ -193,3 +193,6 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 /* Proposta 22: risposta lunga chiusa in un riquadro da aprire; fonti come etichette */
 .msg-testo.chiusa { display: block; max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .src.fonti { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+/* Proposta 25: il segno dell'agente (motore al centro, persona nell'anello), uguale alla scena */
+.segno-agente { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; vertical-align: -1px;
+  background: var(--m); box-shadow: 0 0 0 2px rgb(4 7 14), 0 0 0 3.5px var(--p); }

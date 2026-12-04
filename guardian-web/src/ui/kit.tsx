@@ -4,6 +4,15 @@ import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, Loader2, PauseCi
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AgentStato, Severita, TaskStato } from '../types';
 import { useG } from '../state';
+import { COLORE_MOTORE, colorePersona } from '../logic/orbite';
+import { motoreDi } from '../logic/smistatore';
+import type { Agent } from '../types';
+
+/** Proposta 25: ogni agente ha lo stesso segno ovunque, come nella scena: pallino del motore, anello della persona. */
+export function SegnoAgente({ a }: { a: Agent }) {
+  const m = motoreDi(a);
+  return <span className="segno-agente" aria-hidden="true" style={{ '--m': m ? COLORE_MOTORE[m] : '#8a93a6', '--p': colorePersona(a.user_id ?? a.id) } as React.CSSProperties} />;
+}
 
 export const ETICHETTE_TASK: Record<TaskStato, string> = { backlog: 'Da fare', planned: 'Pianificato', ready: 'Pronto', running: 'In esecuzione',
   waiting: 'In attesa', blocked: 'Bloccato', needs_approval: 'Da approvare', completed: 'Completato', failed: 'Fallito', cancelled: 'Annullato' };

@@ -8,7 +8,7 @@ import { squadre } from '../../logic/squadre';
 import { motoreDi } from '../../logic/smistatore';
 import { leggiPreferenze, salvaPreferenze, useG, type Pannello, type Preferenze } from '../../state';
 import { TASK_TERMINALI, type AgentLog, type Severita } from '../../types';
-import { Gravita, Scheletro, StatoAgente, StatoTask, Vuoto } from '../kit';
+import { Gravita, Scheletro, SegnoAgente, StatoAgente, StatoTask, Vuoto } from '../kit';
 import { supportoAscolto, supportoParlato } from '../voce';
 import { suona } from '../suoni';
 import { useConversazione } from '../Conversazione';
@@ -32,7 +32,7 @@ export function AgentiPanel() {
     {snap.agents.length === 0 ? <Vuoto icona={Bot}>Nessun agente. Sul PC: GUARDIAN_CLAUDE_AGENT_ID o GUARDIAN_CODEX_AGENT_ID in bridge/.env, poi «guardian_bridge.py run».</Vuoto> :
       <div className="list">{snap.agents.map((a) => (
         <button key={a.id} className="item" onClick={() => apri({ p: 'agente', id: a.id })}>
-          <div style={{ flex: 1 }}><div className="t">{a.nome} <span className="dim mono" style={{ fontWeight: 400 }}>{a.id}</span>{motoreDi(a) === 'ollama' && <span className="pill ia-locale">IA locale</span>}</div>
+          <div style={{ flex: 1 }}><div className="t"><SegnoAgente a={a} />{a.nome} <span className="dim mono" style={{ fontWeight: 400 }}>{a.id}</span>{motoreDi(a) === 'ollama' && <span className="pill ia-locale">IA locale</span>}</div>
             <div className="s">{snap.users.find((u) => u.id === a.user_id)?.nome} · ultimo segnale {fa(a.last_heartbeat)}{a.disponibile ? '' : ' · non disponibile'}</div></div>
           <StatoAgente s={statoAgente(a)} /></button>))}</div>}
   </>);
