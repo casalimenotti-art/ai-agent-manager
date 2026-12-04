@@ -253,7 +253,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           orbit.rotation.x = index * 0.62; node.add(orbit);
           const luce = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending });
           node.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), luce));
-          return { path, orbita: orbit.material, luce, node, linea };
+          return { path, orbita: orbit.material, anello: orbit, luce, node, linea, fermo: true };
         });
         // porta ogni PC 3D sotto il puntino della sua etichetta: così il filo finisce sulla stella giusta a ogni larghezza
         const allineaPC = (w: number, h: number) => {
@@ -292,7 +292,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             allineaPC(larghezza, altezza);
             dati.machineData.forEach((macchina, index) => {
               const { path, orbita, luce } = nodiPC[index];
-              const inLavoro = statoMacchinaVisuale(macchina) === 'Al lavoro';
+              const inLavoro = statoMacchinaVisuale(macchina) === 'Al lavoro'; nodiPC[index].fermo = !inLavoro;
               const tinta = macchina.stato === 'online' ? 0xf2f6ff : 0x8a93a6;
               path.color.setHex(inLavoro ? 0xdceBff : 0xb3c1d8);
               path.opacity = inLavoro ? 0.34 : 0.13;
@@ -300,6 +300,9 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
               luce.color.setHex(tinta); luce.opacity = macchina.id === null ? 0.3 : 0.8;
             });
           }
+          // proposta 19: in Calma l'anello dei PC fermi sparisce, resta solo la lucina
+          const cl = document.documentElement.classList; const calma = cl.contains('calma') && !cl.contains('calma-visibile');
+          nodiPC.forEach((n) => { n.anello.visible = !(calma && n.fermo); });
           if (eventiVisti === dati.eventi) return;
           const precedenti = idVisti;
           eventiVisti = dati.eventi;
