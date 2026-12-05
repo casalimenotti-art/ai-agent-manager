@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom';
 import type { Points } from 'three';
 import type { StatoNucleo } from '../logic/guardian';
-import { puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale, type PercorsoSpazio } from '../logic/spazio';
+import { puntoPercorso3D, statoAgenteVisuale, statoMacchinaVisuale } from '../logic/spazio';
 import type { ActivityEvent, Agent, Device, Project, Stanza, Task } from '../types';
 import { COLORI_ATLAS } from '../logic/atlas';
 import { PIANETI, scenaOrbite, testoSuggerimento, type Navicella, type Pianeta } from '../logic/orbite';
@@ -235,42 +235,49 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
 
         const machinePositions = [new THREE.Vector3(-2.65, 1.45, -0.25), new THREE.Vector3(2.65, 1.45, -0.25), new THREE.Vector3(-2.3, -1.45, 0.12), new THREE.Vector3(2.3, -1.45, 0.12)];
         const machineGroup = new THREE.Group(); scene.add(machineGroup);
-        const nodiPC = machinePositions.map((point, index) => {
-          const curve: PercorsoSpazio = { inizio: { x: 0, y: 0, z: 0 },
-            controllo: { x: point.x * 0.44 + (index - 1) * 0.18, y: point.y * 0.42, z: 0.18 }, fine: point };
-          const pathPoints = Array.from({ length: 43 }, (_, i) => {
-            const p = puntoPercorso3D(curve, i / 42); return new THREE.Vector3(p.x, p.y, p.z);
-          });
-          const pathGeometry = new THREE.BufferGeometry().setFromPoints(pathPoints);
-          const path = new THREE.LineBasicMaterial({ color: 0xb3c1d8, transparent: true, opacity: 0.13,
-            blending: THREE.AdditiveBlending, depthWrite: false });
-          const linea = new THREE.Line(pathGeometry, path); machineGroup.add(linea);
-          const node = new THREE.Group(); node.position.copy(point); machineGroup.add(node);
-          const orbit = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.025,
-            transparent: true, blending: THREE.AdditiveBlending }));
-          const orbitPositions = new Float32Array(48 * 3);
-          for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; orbitPositions[i * 3] = Math.cos(a) * 0.28; orbitPositions[i * 3 + 1] = Math.sin(a) * 0.16; }
-          orbit.geometry.setAttribute('position', new THREE.BufferAttribute(orbitPositions, 3));
-          orbit.rotation.x = index * 0.62; node.add(orbit);
-          const luce = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending });
-          node.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), luce));
-          return { path, orbita: orbit.material, anello: orbit, luce, node, linea, fermo: true };
+        // I PC sono satelliti su un'orbita larga attorno al nucleo (i pianeti restano solo per gli strumenti).
+        // L'etichetta (bottone) segue il suo satellite: si muove piano e si ferma con il movimento ridotto.
+        const R_SAT = 3.05;
+        const tracciaPunti = Array.from({ length: 97 }, (_, k) => { const a = k / 96 * Math.PI * 2;
+          return new THREE.Vector3(Math.cos(a) * R_SAT, Math.sin(a) * R_SAT * 0.3, Math.sin(a) * R_SAT * 0.5); });
+        const traccia = new THREE.Line(new THREE.BufferGeometry().setFromPoints(tracciaPunti), new THREE.LineDashedMaterial({
+          color: 0x8fa3c4, transparent: true, opacity: 0.18, dashSize: 0.06, gapSize: 0.08, depthWrite: false })).computeLineDistances();
+        machineGroup.add(traccia);
+        const corpoGeo = new THREE.BoxGeometry(0.16, 0.12, 0.12), pannelloGeo = new THREE.BoxGeometry(0.26, 0.01, 0.12);
+        const nodiPC = machinePositions.map((_, index) => {
+          const node = new THREE.Group(); machineGroup.add(node);
+          const luce = new THREE.MeshBasicMaterial({ transparent: true });
+          node.add(new THREE.Mesh(corpoGeo, luce));
+          const pannelliMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+          const pannelli = new THREE.Group();
+          for (const lato of [-1, 1]) { const p = new THREE.Mesh(pannelloGeo, pannelliMat); p.position.x = lato * 0.22; pannelli.add(p); }
+          node.add(pannelli);
+          // angolo stabile per posto: i satelliti non si sovrappongono e non si muovono a caso
+          return { orbita: pannelliMat, anello: pannelli, luce, node, fermo: true, offline: true, angolo: index * Math.PI / 2 + 0.5,
+            etichetta: null as HTMLElement | null };
         });
-        // porta ogni PC 3D sotto il puntino della sua etichetta: così il filo finisce sulla stella giusta a ogni larghezza
-        const allineaPC = (w: number, h: number) => {
-          const box = host.current?.getBoundingClientRect(); if (!box) return;
-          const cam = camera.clone(); cam.position.set(0, 0, 7.2); cam.updateMatrixWorld();
-          nodiPC.forEach(({ node, linea }, i) => {
-            const punto = document.querySelector(`.machine-stars .machine-star[data-i='${i}'] .machine-star-point`)?.getBoundingClientRect();
-            const visibile = !!punto && punto.width > 0;
-            node.visible = visibile; linea.visible = visibile;
-            if (!visibile) return;
-            const ndc = new THREE.Vector3(((punto.left + punto.width / 2 - box.left) / w) * 2 - 1, 1 - ((punto.top + punto.height / 2 - box.top) / h) * 2, 0.5).unproject(cam);
-            const dir = ndc.sub(cam.position).normalize();
-            const p = cam.position.clone().addScaledVector(dir, (machinePositions[i].z - cam.position.z) / dir.z);
-            machinePositions[i].copy(p); node.position.copy(p);
-            const curva: PercorsoSpazio = { inizio: { x: 0, y: 0, z: 0 }, controllo: { x: p.x * 0.44 + (i - 1) * 0.18, y: p.y * 0.42, z: 0.18 }, fine: p };
-            linea.geometry.setFromPoints(Array.from({ length: 43 }, (_, k) => { const q = puntoPercorso3D(curva, k / 42); return new THREE.Vector3(q.x, q.y, q.z); }));
+        let boxHost: DOMRect | null = null;
+        const proiezione = new THREE.Vector3();
+        const posizionaSatelliti = (dt: number, ridotto: boolean) => nodiPC.forEach((n, i) => {
+          // velocità dallo stato vero: fermo se scollegato, lento se inattivo, più svelto se lavora
+          if (!ridotto && !n.offline) n.angolo += dt * (n.fermo ? 0.035 : 0.12);
+          const a = n.angolo, r = camera.aspect < 0.8 ? 1.6 : R_SAT; // telefono: orbita più stretta, resta nello schermo
+          traccia.scale.setScalar(r / R_SAT);
+          machinePositions[i].set(Math.cos(a) * r, Math.sin(a) * r * 0.3, Math.sin(a) * r * 0.5);
+          n.node.position.copy(machinePositions[i]); n.node.rotation.z = Math.sin(a) * 0.3; n.node.rotation.y = -a;
+          if (!n.etichetta?.isConnected) n.etichetta = document.querySelector<HTMLElement>(`.machine-stars .machine-star[data-i='${i}']`); // React può ricrearla
+          if (!n.etichetta || !boxHost) return;
+          proiezione.copy(machinePositions[i]).applyMatrix4(machineGroup.matrixWorld).project(camera);
+          n.etichetta.style.left = `${boxHost.left + (1 + proiezione.x) * boxHost.width / 2}px`;
+          n.etichetta.style.top = `${boxHost.top + (1 - proiezione.y) * boxHost.height / 2 + 26}px`; // sotto il satellite
+        });
+        // ritrova le etichette dei PC (si ricreano quando cambiano i dati) e la posizione della scena sullo schermo
+        const allineaPC = () => {
+          boxHost = host.current?.getBoundingClientRect() ?? null;
+          nodiPC.forEach((n, i) => {
+            n.etichetta = document.querySelector<HTMLElement>(`.machine-stars .machine-star[data-i='${i}']`);
+            const punto = n.etichetta?.querySelector('.machine-star-point')?.getBoundingClientRect();
+            n.node.visible = !!punto && punto.width > 0;
           });
         };
 
@@ -290,13 +297,13 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           const dati = datiRef.current;
           if (macchineViste !== dati.machineData) {
             macchineViste = dati.machineData;
-            allineaPC(larghezza, altezza);
+            allineaPC();
             dati.machineData.forEach((macchina, index) => {
-              const { path, orbita, luce } = nodiPC[index];
+              const { orbita, luce } = nodiPC[index];
               const inLavoro = statoMacchinaVisuale(macchina) === 'Al lavoro'; nodiPC[index].fermo = !inLavoro;
-              const tinta = macchina.stato === 'online' ? 0xf2f6ff : 0x8a93a6;
-              path.color.setHex(inLavoro ? 0xdceBff : 0xb3c1d8);
-              path.opacity = inLavoro ? 0.34 : 0.13;
+              nodiPC[index].offline = macchina.stato !== 'online';
+              // colore del titolare (stesso della sua etichetta); grigio se il PC è spento
+              const tinta = macchina.stato === 'online' ? new THREE.Color(macchina.colore).getHex() : 0x8a93a6;
               orbita.color.setHex(tinta); orbita.opacity = macchina.id === null ? 0.25 : 0.7;
               luce.color.setHex(tinta); luce.opacity = macchina.id === null ? 0.3 : 0.8;
             });
@@ -463,7 +470,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           larghezza = w; altezza = h;
           renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
           root.scale.setScalar(w < 600 ? 0.64 : w < 1100 ? 0.88 : w < 1400 ? 1.08 : 1.32); // telefono: cervello più piccolo, i numeri restano leggibili
-          allineaPC(w, h);
+          allineaPC();
         };
         size();
         const observer = new ResizeObserver(() => { size(); ridisegna.current(); }); observer.observe(host.current);
@@ -636,7 +643,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             bottone.style.transform = 'translate3d(' + x + 'px, ' + y + 'px, 0) translate(-50%, -50%)';
           });
 
-          aggiornaPC(now, ridotto);
+          aggiornaPC(now, ridotto); posizionaSatelliti(dt, ridotto);
           machineGroup.updateMatrixWorld();
           for (const { mesh, pc, zona, partenza } of segnali) {
             const u = (now - partenza) / DURATA_IMPULSO;
