@@ -22,5 +22,6 @@ Il riferimento per ricezione fuori orario, trasferimento a una persona e appunta
 | Incassi e recupero | Registro, fonte dell’esito e importi verificati separati dal valore rilevato | Riconciliazione con la contabilità o un export verificato dal referente |
 | Contatto clienti | Area di lavoro e collegamento alle approvazioni Guardian | Associare gli account aziendali ai canali e mantenere il passaggio a una persona per l’invio. [WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) |
 | Squadra e cervello | Lavori e aggiornamenti dai bridge collegati, coda e specializzazione già presenti a monte | Quote disponibili secondo la telemetria di ogni dispositivo. La ripresa automatica dopo scomparsa del PC segue la finestra del bridge esistente |
+| Memoria condivisa | Proposte con un voto per socio. Una nuova versione entra in uso alla terza conferma | Applicare la migrazione 017 dopo revisione. Le voci già attive restano disponibili |
 
 Per l’iPhone, apri Guardian in Safari e consenti il microfono dal browser. Il microfono usa il dispositivo su cui hai aperto Guardian. Il Mac collegato prende i lavori del cervello quando il bridge è attivo. Il collaudo del pilota richiede una prova reale su iPhone con l’account del socio.

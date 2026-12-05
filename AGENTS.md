@@ -5,7 +5,7 @@ Questo repository è condiviso da tre persone, ognuna con il proprio agente:
 | id | Persona | Agente | Di cosa si occupa | Branch |
 |---|---|---|---|---|
 | menotti | Menotti | Claude Code | siti, test, software, dashboard Guardian | `claude/*` |
-| amico1 | nikoopusce7-bit (GitHub) | Codex | vendite e dati clienti | `codex/vendite` |
+| amico1 | nikoopusce7-bit (GitHub) | Codex | Vendite, funzionale aziendale e ricerca opportunità | `codex/vendite` |
 | amico2 | (da rinominare) | Codex | amministrazione | `codex/amministrazione` |
 
 L'elenco ufficiale è `registro/persone.json`. Chiedi alla persona qual è il suo id se non lo sai.

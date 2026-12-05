@@ -1,6 +1,7 @@
 // SupabaseSource: Auth + query con RLS + Realtime. Solo la anon key pubblica nel browser.
 // Le colonne lette sono esplicite dove serve: devices.token_hash NON è leggibile (voluto, vedi migrazione 001).
 import { nomeRevocato, pcAttivi } from '../logic/dispositivi';
+import { profiloSquadra } from '../logic/profiloSquadra';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AgentLog, Memory, Snapshot, Task, User } from '../types';
 import { eventiModificaTask } from './eventi';
@@ -27,7 +28,7 @@ export class SupabaseSource implements DataSource {
 
   private async membro(email: string): Promise<User | null> {
     const r = await this.q<User[]>(this.c.from('users').select('id,nome,ruolo,agente,stato,accesso').eq('email', email.toLowerCase()).eq('stato', 'attivo'));
-    return r[0] ?? null;
+    return r[0] ? profiloSquadra(r[0]) : null;
   }
 
   async utente(): Promise<User | null> {
@@ -59,7 +60,7 @@ export class SupabaseSource implements DataSource {
   async carica(userId: string): Promise<Snapshot> {
     const tollera = <T,>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => this.q(p.then((r) => ({ data: r.error ? [] : r.data ?? [], error: null })));
     const [users, devices, agents, projects, tasks, events, approvals, notifications, handoffs, stanze, cervello, vendite, scadenze, costi, logs] = await Promise.all([
-      this.q(this.c.from('users').select('id,nome,ruolo,agente,stato,accesso').order('id')),
+      this.q<User[]>(this.c.from('users').select('id,nome,ruolo,agente,stato,accesso').order('id')),
       this.q(this.c.from('devices').select(COLONNE_DEVICES).order('user_id')),
       this.q(this.c.from('agents').select('*').order('user_id')),
       this.q(this.c.from('projects').select('*').order('nome')),
@@ -80,7 +81,7 @@ export class SupabaseSource implements DataSource {
       tollera(this.c.from('agent_logs').select('id,agent_id,message,ts,level,source').like('message', 'Strumento:%')
         .gte('ts', new Date(Date.now() - 180_000).toISOString()).order('ts', { ascending: false }).limit(60)),
     ]);
-    return { users, devices: pcAttivi(devices), agents, projects, tasks, events, approvals, notifications, handoffs, stanze, vendite, scadenze, costi, logs,
+    return { users: users.map(profiloSquadra), devices: pcAttivi(devices), agents, projects, tasks, events, approvals, notifications, handoffs, stanze, vendite, scadenze, costi, logs,
       cervello: (cervello as Snapshot['cervello'][])[0] ?? null } as Snapshot;
   }
 
@@ -247,22 +248,31 @@ export class SupabaseSource implements DataSource {
   }
 
   async memoria(f: { project_id?: number; task_id?: number; q?: string }): Promise<Memory[]> {
-    let q = this.c.from('memory').select('id,project_id,task_id,kind,content,source,created_by,created_at,superseded_by,ambito,ruoli,stato,chiave,versione').is('superseded_by', null);
-    if (f.project_id) q = q.eq('project_id', f.project_id);
-    if (f.task_id) q = q.eq('task_id', f.task_id);
-    if (f.q?.trim()) q = q.textSearch('ricerca', f.q.trim(), { config: 'italian', type: 'plain' });
-    return this.q(q.order('created_at', { ascending: false }).limit(100));
+    const leggi = (voti: boolean) => {
+      const colonne = 'id,project_id,task_id,kind,content,source,created_by,created_at,superseded_by,ambito,ruoli,stato,chiave,versione';
+      let q = this.c.from('memory').select(voti ? colonne + ',voti:guardian_memoria_voti(socio)' : colonne).is('superseded_by', null);
+      if (f.project_id) q = q.eq('project_id', f.project_id);
+      if (f.task_id) q = q.eq('task_id', f.task_id);
+      if (f.q?.trim()) q = q.textSearch('ricerca', f.q.trim(), { config: 'italian', type: 'plain' });
+      return q.order('created_at', { ascending: false }).limit(100).returns<Memory[]>();
+    };
+    const r = await leggi(true);
+    if (r.error?.code === 'PGRST200') return this.q<Memory[]>(leggi(false));
+    return this.q<Memory[]>(Promise.resolve(r));
   }
 
   async aggiungiMemoria(m: Parameters<DataSource['aggiungiMemoria']>[0], by: string) {
     const content = controllaTesto(m.content, 'contenuto'); const source = controllaTesto(m.source, 'fonte', 300);
     if (!content || !source) throw new ErroreDati('Contenuto e fonte sono obbligatori.');
+    const consenso = await this.c.from('guardian_memoria_voti').select('memory_id').limit(0);
+    if (['PGRST205', '42P01'].includes(consenso.error?.code ?? '')) throw new ErroreDati('Per salvare una proposta, attiva prima la migrazione della memoria condivisa.');
+    await this.q(Promise.resolve(consenso));
     await this.q(this.c.from('memory').insert({ kind: m.kind, content, source, project_id: m.project_id ?? null, task_id: m.task_id ?? null, created_by: by,
       ...(m.ambito ? { ambito: m.ambito, ruoli: m.ruoli ?? [], chiave: m.chiave || null } : {}) }));
   }
 
   async approvaMemoria(id: number) {
-    await this.q(this.c.from('memory').update({ stato: 'attiva' }).eq('id', id).eq('stato', 'proposta'));
+    return this.q<boolean>(this.c.rpc('guardian_vota_memoria', { p_id: id }));
   }
 
   async listaWorkflow(): Promise<Workflow[]> {

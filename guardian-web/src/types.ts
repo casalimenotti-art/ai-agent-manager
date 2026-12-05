@@ -67,6 +67,7 @@ export interface Memory {
   id: number; project_id?: number | null; task_id?: number | null; kind: string; content: string; source: string;
   created_by?: string | null; created_at: string; superseded_by?: number | null;
   ambito?: string; ruoli?: string[]; stato?: string; chiave?: string | null; versione?: number;
+  voti?: { socio: string }[];
 }
 export interface AgentLog {
   id: number; agent_id?: string | null; device_id?: number | null; task_id?: number | null; level: string; source: string;

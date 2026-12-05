@@ -7,6 +7,7 @@ import { assegnatoAuto } from '../../logic/pianificatore';
 import { FASI, faseTask, motivoBlocco, stessaCausa, ultimaRiga } from '../../logic/avanzamento';
 import { fa } from '../../logic/status';
 import { pianetaNexo } from '../../logic/pianetiNexo';
+import { SOCI_MEMORIA, puoVotareMemoria } from '../../logic/memoriaSoci';
 import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
 import { useRispondi } from '../useRispondi';
@@ -383,6 +384,7 @@ export function MemoriaPanel() {
   const [voci, setVoci] = useState<Memory[] | null>(null); const [err, setErr] = useState('');
   const [n, setN] = useState({ kind: 'decisione', content: '', source: '', ruoli: '', chiave: '' });
   const [salvataggio, setSalvataggio] = useState(false);
+  const [votando, setVotando] = useState<number | null>(null);
   const regola = ['correzione', 'regola', 'soluzione', 'lezione', 'preferenza', 'procedura'].includes(n.kind);
   const cerca = () => { setVoci(null); source.memoria({ q, project_id: proj ? Number(proj) : undefined }).then((v) => { setVoci(v); setErr(''); })
     .catch((e) => { setVoci([]); setErr(e instanceof Error ? e.message : 'Errore'); }); };
@@ -397,11 +399,17 @@ export function MemoriaPanel() {
     {voci === null ? <Scheletro /> : voci.length === 0 ? <Vuoto icona={BookOpen}>Nessuna voce trovata.</Vuoto> : voci.map((m) => (
       <div key={m.id} className="item static"><div><div className="t">{m.kind}{m.versione && m.versione > 1 ? ` v${m.versione}` : ''}{m.ruoli?.length ? ` · per ${m.ruoli.join(', ')}` : m.ambito === 'globale' ? ' · per tutti' : ''}{m.task_id ? ` · task #${m.task_id}` : ''}{m.stato === 'proposta' ? ' · da approvare' : ''}</div>
         <div style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>{m.content}</div><div className="s">Fonte: {m.source} · {fa(m.created_at)}</div>
-        {m.stato === 'proposta' && user.accesso === 'admin' && <button type="button" className="btn primary" style={{ marginTop: 6 }}
-          onClick={async () => {
-            const ok = await esegui(async () => { await source.approvaMemoria(m.id); return true; }, 'Approvata: ora la ricevono gli agenti di quel ruolo');
-            if (ok) cerca();
-          }}>Approva per gli agenti</button>}</div></div>))}
+        {m.stato === 'proposta' && (m.voti ? <>
+          <div className="s" aria-label="Conferme dei soci">{m.voti.length} su {SOCI_MEMORIA.length} conferme</div>
+          {puoVotareMemoria(user.id) && <button type="button" className="btn primary" style={{ marginTop: 6 }}
+            disabled={votando !== null || m.voti.some((v) => v.socio === user.id)}
+            onClick={async () => {
+              setVotando(m.id);
+              const ok = await esegui(async () => { await source.approvaMemoria(m.id); return true; }, 'Conferma registrata');
+              setVotando(null);
+              if (ok) cerca();
+            }}>{m.voti.some((v) => v.socio === user.id) ? 'Hai confermato' : 'Conferma proposta'}</button>}
+        </> : <div className="s">Conferme dei soci disponibili dopo la migrazione della memoria.</div>)}</div></div>))}
     <form className="card stack" onSubmit={async (e) => { e.preventDefault();
       if (salvataggio) return;
       const ruoli = n.ruoli.split(',').map((r) => r.trim().toLowerCase()).filter(Boolean);
@@ -411,7 +419,7 @@ export function MemoriaPanel() {
         await source.aggiungiMemoria({ kind: n.kind, content: n.content, source: n.source, ambito, ruoli, chiave: n.chiave.trim().toLowerCase() || null,
           project_id: proj ? Number(proj) : null }, user.id);
         return true;
-      }, 'Salvato in memoria');
+      }, 'Proposta salvata. Servono tre conferme.');
       setSalvataggio(false);
       if (ok) { setN((attuale) => attuale === n ? { ...n, content: '', source: '', chiave: '' } : attuale); cerca(); } }}>
       <h3 className="section-title" style={{ margin: 0 }}>Aggiungi alla memoria</h3>

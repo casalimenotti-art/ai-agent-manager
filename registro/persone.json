@@ -1,6 +1,6 @@
 [
   {"id": "menotti", "nome": "Menotti", "agente": "Claude Code", "ruolo": "Siti, test, software, dashboard", "branch": "claude/*"},
-  {"id": "amico1", "nome": "nikoopusce7-bit", "github": "nikoopusce7-bit", "agente": "Codex", "ruolo": "Vendite e dati clienti", "branch": "codex/vendite"},
+  {"id": "amico1", "nome": "nikoopusce7-bit", "github": "nikoopusce7-bit", "agente": "Codex", "ruolo": "Vendite, funzionale aziendale e ricerca opportunità", "branch": "codex/vendite"},
   {"id": "amico2", "nome": "Francesco", "github": "salisfrancesco19-stack", "agente": "Codex", "ruolo": "Amministrazione", "branch": "codex/amministrazione"},
   {"id": "amico3", "nome": "Amico 3 (da rinominare)", "agente": "Codex", "ruolo": "da definire", "branch": "codex/amico3"}
 ]

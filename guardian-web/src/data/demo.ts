@@ -5,6 +5,8 @@ import type { NuovoWorkflow, Workflow } from '../logic/workflow';
 import type { Agent, AgentLog, Approval, Costo, Memory, Scadenza, Snapshot, Stanza, Task, User, Vendita } from '../types';
 import { TASK_TERMINALI } from '../types';
 import { eventiModificaTask } from './eventi';
+import { SOCI_MEMORIA, puoVotareMemoria } from '../logic/memoriaSoci';
+import { RUOLO_NIKO } from '../logic/profiloSquadra';
 import { controllaFonte, controllaTesto, senzaDatiPersonali, STATO, type DataSource, type Diretta, ErroreDati, type Presente, type Presenza, type ModificaTask, type NuovoTask } from './source';
 
 const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
@@ -22,7 +24,7 @@ const STANZE: Stanza[] = [
 function seme(): Snapshot & { logs: AgentLog[]; memory: Memory[] } {
   const users: User[] = [
     { id: 'menotti', nome: 'Menotti', ruolo: 'Siti, test, software, dashboard', agente: 'Claude Code', stato: 'attivo', accesso: 'admin' },
-    { id: 'amico1', nome: 'Niko', ruolo: 'Vendite e dati clienti', agente: 'Codex', stato: 'attivo', accesso: 'member' },
+    { id: 'amico1', nome: 'Niko', ruolo: RUOLO_NIKO, agente: 'Codex', stato: 'attivo', accesso: 'member' },
     { id: 'amico2', nome: 'Francesco', ruolo: 'Amministrazione', agente: 'Codex', stato: 'attivo', accesso: 'member' },
   ];
   const agents: Agent[] = [
@@ -338,16 +340,24 @@ export class DemoSource implements DataSource {
   }
 
   async approvaMemoria(id: number) {
-    const m = this.d.memory.find((x) => x.id === id && x.stato === 'proposta'); if (!m) return;
+    const socio = this.loggato?.id;
+    if (!socio || !puoVotareMemoria(socio)) throw new ErroreDati('La conferma spetta ai soci attivi.');
+    const m = this.d.memory.find((x) => x.id === id && !x.superseded_by);
+    if (!m || m.stato === 'archiviata') throw new ErroreDati('Proposta non disponibile.');
+    if (m.stato === 'attiva') return true;
+    m.voti ??= [];
+    if (!m.voti.some((v) => v.socio === socio)) m.voti.push({ socio });
+    if (m.voti.length < SOCI_MEMORIA.length) return false;
     m.stato = 'attiva';
     for (const v of this.d.memory) if (m.chiave && v.id < id && v.chiave === m.chiave && v.ambito === m.ambito) v.superseded_by ??= id;
+    return true;
   }
 
   async aggiungiMemoria(m: Parameters<DataSource['aggiungiMemoria']>[0], by: string) {
     const content = controllaTesto(m.content, 'contenuto'); const source = controllaTesto(m.source, 'fonte', 300);
     if (!content || !source) throw new ErroreDati('Contenuto e fonte sono obbligatori.');
     this.d.memory.unshift({ id: this.nid(this.d.memory), kind: m.kind, content, source, project_id: m.project_id ?? null,
-      task_id: m.task_id ?? null, created_by: by, created_at: new Date().toISOString(), ambito: m.ambito, ruoli: m.ruoli, chiave: m.chiave, stato: 'attiva' });
+      task_id: m.task_id ?? null, created_by: by, created_at: new Date().toISOString(), ambito: m.ambito, ruoli: m.ruoli, chiave: m.chiave, stato: 'proposta', voti: [] });
     this.cambiato();
   }
 

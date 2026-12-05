@@ -44,8 +44,8 @@ export interface DataSource {
   logAgente(agentId: string, limite?: number): Promise<AgentLog[]>;
   memoria(filtro: { project_id?: number; task_id?: number; q?: string }): Promise<Memory[]>;
   aggiungiMemoria(m: Pick<Memory, 'kind' | 'content' | 'source'> & Partial<Memory>, by: string): Promise<void>;
-  /** Solo admin (RLS): una correzione proposta diventa attiva e sostituisce le versioni vecchie con la stessa chiave. */
-  approvaMemoria(id: number): Promise<void>;
+  /** Ritorna true quando è arrivata la conferma di tutti i soci. */
+  approvaMemoria(id: number): Promise<boolean>;
   creaVendita(v: Pick<Vendita, 'azienda' | 'fase' | 'fonte'> & Partial<Vendita>, by: string): Promise<void>;
   aggiornaVendita(id: number, campi: Partial<Pick<Vendita, 'fase' | 'valore_eur' | 'prossimo_passo' | 'responsabile'>>, by: string): Promise<void>;
   creaScadenza(s: Pick<Scadenza, 'titolo' | 'data' | 'tipo' | 'fonte'> & Partial<Scadenza>, by: string): Promise<void>;

@@ -98,7 +98,7 @@ function Header() {
         { detail: { domanda: 'Fammi il punto della situazione', leggi: true } }))}
         aria-label="Riassunto vocale della situazione" title="Ascolta il punto della situazione"><Volume2 size={16} aria-hidden /><span className="hide-sm">Punto della situazione</span></button>}
       <Presenti />
-      <span className="hide-sm dim" style={{ fontSize: 14 }}>{user.nome}</span>
+      <span className="hide-sm dim" title={user.ruolo ?? undefined} style={{ fontSize: 14 }}>{user.nome}</span>
       <button className="btn ghost icon hide-sm" onClick={esci} aria-label="Esci"><LogOut size={17} aria-hidden /></button>
     </header>
   );

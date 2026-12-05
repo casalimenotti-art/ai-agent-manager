@@ -6,7 +6,7 @@ import { quoteCorrenti, ramPercentuale, telemetriaCorrente } from './telemetria'
 export type StatoPc = 'al_lavoro' | 'libero' | 'limite' | 'errore' | 'offline';
 export interface Risorse { ramPct?: number; ram?: string; cpuPct?: number; ollama?: string }
 interface ConsumoCodex { breve?: { pct: number; minuti: number }; lunga?: { pct: number; minuti: number }; tokens?: number }
-export interface RigaPc { id: number; nome: string; persona: string; utente: string; stato: StatoPc; task?: string; ultimo: string; risorse: Risorse; codex?: ConsumoCodex }
+export interface RigaPc { id: number; nome: string; persona: string; ruolo?: string | null; utente: string; stato: StatoPc; task?: string; ultimo: string; risorse: Risorse; codex?: ConsumoCodex }
 
 const gb = (mb: number) => (mb / 1024).toLocaleString('it-IT', { maximumFractionDigits: 1 });
 /** RAM/CPU leggibili dalla telemetria del bridge (migrazione 013). Solo i valori presenti: niente numeri inventati. */
@@ -44,7 +44,8 @@ export function squadra(d: { devices: Device[]; agents: Agent[]; tasks: Task[]; 
     const task = d.tasks.find((t) => t.id === idTask);
     const stato: StatoPc = s === 'offline' ? 'offline' : s === 'limite' ? 'limite' : s === 'errore' ? 'errore'
       : lavora.length || s === 'occupato' ? 'al_lavoro' : 'libero';
-    return { id: pc.id, nome: pc.nome, utente: pc.user_id, persona: d.users.find((u) => u.id === pc.user_id)?.nome ?? pc.user_id, stato,
+    const utente = d.users.find((u) => u.id === pc.user_id);
+    return { id: pc.id, nome: pc.nome, utente: pc.user_id, persona: utente?.nome ?? pc.user_id, ruolo: utente?.ruolo, stato,
       task: stato === 'al_lavoro' && task ? `#${task.id} ${task.titolo}` : undefined, ultimo: segnale(pc.last_seen, ora),
       risorse: stato === 'offline' ? {} : risorse(telemetriaCorrente(pc.telemetria, ora)),
       codex: stato === 'offline' ? undefined : consumoCodex(agenti.filter((a) => a.tipo === 'codex' && a.user_id === pc.user_id), ora) };
