@@ -486,10 +486,18 @@ ${testoRiassunto(snap)}`, fonte: 'tasks, approvals, agents' });
       const ok = pref.livello === 'tutti' || (pref.livello === 'importanti' && importante) || (pref.livello === 'critici' && critica);
       if (!ok) continue;
       toast(n.message, critica); suona(critica ? 'critico' : 'notifica');
+      // scheda nascosta: avviso del PC (solo se acceso in Impostazioni e permesso dato), mai nell'orario di silenzio
+      if (pref.notifichePc && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted' && !inSilenzio(pref.silenzioDa, pref.silenzioA)) {
+        const avviso = new Notification('Guardian', { body: n.message, tag: `g${n.id}` });
+        avviso.onclick = () => { window.focus(); avviso.close(); };
+      }
       perOra.current = perOra.current.filter((t) => Date.now() - t < 3_600_000);
       if (pref.voce && supportoParlato && !inSilenzio(pref.silenzioDa, pref.silenzioA) && perOra.current.length < 6) { perOra.current.push(Date.now()); parla(n.message); }
     }
   }, [snap, toast, apri]);
+  // il titolo della scheda dice quante decisioni aspettano (stesso conto della riga di stato)
+  const daDecidere = snap ? report(snap).approvazioni : 0;
+  useEffect(() => { document.title = `${daDecidere ? `(${daDecidere}) ` : ''}Guardian · Command Center`; }, [daDecidere]);
   const conv = useConversazione(); const fasePrima = useRef(conv.fase);
   useEffect(() => {
     if (fasePrima.current === 'spento' && conv.fase !== 'spento') suona('ascolto');

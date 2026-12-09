@@ -161,8 +161,9 @@ export interface Preferenze { voce: boolean; livello: 'silenzio' | 'critici' | '
   /** volto di Nova Sentinel come sfondo: animato (WebGL), immagine ferma o spento */ volto: 'acceso' | 'immagine' | 'spento'; /** sfondo del Centro: Atlas (costellazione) o Volto */ sfondo: 'atlas' | 'volto'; vetro: 'forte' | 'leggero' | 'spento';
   /** tendina dei numeri del Centro: chiusa all'avvio */ numeriAperti: boolean; dettagliAperti: boolean; /** proposta 23 */ riassuntoSera: boolean;
   /** di' «Guardian» per svegliarlo (ascolto locale); browser = anche col riconoscimento di Chrome, che manda l'audio a Google */ parolaGuardian: boolean; parolaBrowser: boolean;
-  /** Calma: controlli e HUD compaiono solo al movimento (spenta di base: l'HUD resta sempre visibile) */ calma: boolean }
-const PREF_DEFAULT: Preferenze = { voce: false, livello: 'critici', silenzioDa: '22:00', silenzioA: '08:00', animazioni: true, coloriStanze: 'accesa', suoni: false, volto: 'acceso', sfondo: 'atlas', vetro: 'leggero', numeriAperti: false, dettagliAperti: false, riassuntoSera: true, parolaGuardian: true, parolaBrowser: false, calma: false };
+  /** Calma: controlli e HUD compaiono solo al movimento (spenta di base: l'HUD resta sempre visibile) */ calma: boolean;
+  /** notifiche del sistema operativo quando la scheda è nascosta (permesso del browser) */ notifichePc: boolean }
+const PREF_DEFAULT: Preferenze = { voce: false, livello: 'critici', silenzioDa: '22:00', silenzioA: '08:00', animazioni: true, coloriStanze: 'accesa', suoni: false, volto: 'acceso', sfondo: 'atlas', vetro: 'leggero', numeriAperti: false, dettagliAperti: false, riassuntoSera: true, parolaGuardian: true, parolaBrowser: false, calma: false, notifichePc: false };
 export function leggiPreferenze(): Preferenze {
   try { return { ...PREF_DEFAULT, ...JSON.parse(localStorage.getItem('guardian.pref') || '{}') }; } catch { return PREF_DEFAULT; }
 }

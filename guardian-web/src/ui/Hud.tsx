@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
-import { euro, soldi } from '../logic/soldi';
+import { euro, soldi, vintoPerMese } from '../logic/soldi';
 import { report } from '../logic/report';
+import { testoRiassunto } from '../logic/automazioni';
+import { parla, supportoParlato, useVoce, zitto } from './voce';
 
 import { useG } from '../state';
 
@@ -15,6 +17,7 @@ const pct = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(
 
 export function Hud() {
   const { snap, apri, apriStanza } = useG();
+  const voce = useVoce();
   const [ora, setOra] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setOra(Date.now()), 15000); return () => clearInterval(t); }, []);
   const pc = useMemo(() => (snap ? squadra(snap, ora) : []), [snap, ora]);
@@ -26,6 +29,7 @@ export function Hud() {
       .map((t) => ({ k: `t${t.id}`, testo: `#${t.id} ${t.titolo}`, p: { p: 'task' as const, id: String(t.id) } }))];
   const sd = soldi(snap.vendite, snap.costi, new Date(ora));
   const mossa = report(snap, ora).prossime[0];
+  const mesi = vintoPerMese(snap.vendite, new Date(ora)); const picco = Math.max(...mesi.map((m) => m.eur));
 
   const bottoneMossa = (classe: string) => mossa && (
     <button type="button" className={`${classe} p${mossa.priorita}`} onClick={() => mossa.ref.tipo === 'stanza' ? apriStanza(String(mossa.ref.id))
@@ -64,9 +68,21 @@ export function Hud() {
         <div><dt>Clienti (vendite vinte)</dt><dd>{sd.clienti} / {OBIETTIVO_CLIENTI}</dd></div>
         <div className="hud-barra" aria-hidden><i style={{ width: `${Math.min(100, (sd.clienti / OBIETTIVO_CLIENTI) * 100)}%` }} /></div>
         <div><dt>Vinto nel mese</dt><dd>{euro(sd.vintoMese)}</dd></div>
+        {picco > 0 && (
+          // vinto negli ultimi 6 mesi: una serie, barre dalla base, valore al passaggio del mouse e per lo screen reader
+          <div className="hud-mesi" role="img" aria-label={`Vinto negli ultimi 6 mesi: ${mesi.map((m) => `${m.mese} ${euro(m.eur)}`).join(', ')}`}>
+            {mesi.map((m, i) => (
+              <span key={i} title={`${m.mese}: ${euro(m.eur)}`}>
+                <i style={{ height: `${Math.max(m.eur ? 6 : 1, (m.eur / picco) * 100)}%` }} /><small>{m.mese}</small></span>))}
+          </div>)}
         <div><dt>In trattativa</dt><dd>{euro(sd.pipeline)}</dd></div>
         <div><dt>Costi del mese</dt><dd>{euro(sd.costiMese)}</dd></div>
       </dl>
+      {supportoParlato && (
+        // il punto della situazione letto dal PC (voce del sistema, nessun audio esce dal computer)
+        <button type="button" className="hud-voce" aria-pressed={voce.parla}
+          onClick={() => voce.parla ? zitto() : parla(`Clienti ${sd.clienti} su ${OBIETTIVO_CLIENTI}, vinto nel mese ${euro(sd.vintoMese)}. ${testoRiassunto(snap, ora)}`)}>
+          {voce.parla ? 'Ferma la voce' : 'Il punto a voce'}</button>)}
     </aside>
   </>);
 }

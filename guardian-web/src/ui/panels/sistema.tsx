@@ -291,6 +291,13 @@ export function ImpostazioniPanel() {
         Se la voce locale del PC non c'è, ascolta col browser (l'audio va ai server di Google)</label>
       <label className="row"><input type="checkbox" checked={p.calma} onChange={(e) => salva({ ...p, calma: e.target.checked })} />
         Modalità Calma: HUD e controlli compaiono solo quando muovi il mouse</label>
+      {typeof Notification !== 'undefined' && (
+        <label className="row"><input type="checkbox" checked={p.notifichePc} onChange={async (e) => {
+          const on = e.target.checked && (Notification.permission === 'granted' || await Notification.requestPermission() === 'granted');
+          salva({ ...p, notifichePc: on });
+          if (e.target.checked && !on) toast('Il browser ha negato le notifiche: riattivale dal lucchetto accanto all\'indirizzo.', true);
+        }} />
+          Avvisi del PC quando la scheda è nascosta (stesso livello delle notifiche qui sopra)</label>)}
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Tacciono nell'orario di silenzio. Nessun file audio: sono note brevi generate dal browser.</p>
       <div><button className="btn sm" onClick={() => setParete(true)}>Apri la modalità parete</button></div>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Per uno schermo grande in ufficio: solo lettura, scritte grandi. Indirizzo: <code>?parete=1</code>. Esc per uscire.</p>

@@ -18,4 +18,13 @@ export function soldi(vendite: Vendita[], costi: Costo[], ora = new Date()): Sol
   };
 }
 
+/** Vinto per mese, gli ultimi n mesi fino a quello di `ora` compreso (stessa scorciatoia su updated_at). */
+export function vintoPerMese(vendite: Vendita[], ora = new Date(), n = 6): { mese: string; eur: number }[] {
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(ora.getFullYear(), ora.getMonth() - (n - 1 - i), 1);
+    return { mese: d.toLocaleString('it-IT', { month: 'short' }),
+      eur: vendite.filter((v) => v.fase === 'vinto' && stessoMese(v.updated_at, d)).reduce((s, v) => s + (v.valore_eur ?? 0), 0) };
+  });
+}
+
 export const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
