@@ -87,7 +87,7 @@ function Pipeline() {
                   {(() => { // aperta e ferma da una settimana: lo dice e si azzera con «Sentito oggi» (il DB rinnova updated_at)
                     const g = Math.floor((etaSecondi(v.updated_at) ?? 0) / 86400);
                     return v.fase !== 'vinto' && v.fase !== 'perso' && g >= VENDITA_FERMA_GIORNI && (
-                      <div className="ferma"><span>Ferma da {g} g</span>
+                      <div className="ferma"><span>Ferma da {g} g</span>
                         <button type="button" className="btn sm" onClick={() => void esegui(() => source.aggiornaVendita(v.id, { prossimo_passo: v.prossimo_passo ?? null }, user.id), `${v.azienda}: sentito oggi`)}>Sentito oggi</button></div>);
                   })()}
                   <label className="sr-only" htmlFor={`fase-${v.id}`}>Fase di {v.azienda}</label>

@@ -92,7 +92,7 @@ export function Hud() {
       </dl>
       {supportoParlato && (
         // il punto della situazione letto dal PC (voce del sistema, nessun audio esce dal computer)
-        <button type="button" className="hud-voce" aria-pressed={voce.parla}
+        <button type="button" className="hud-voce" data-attivo={voce.parla || undefined}
           onClick={() => voce.parla ? zitto() : parla(`Clienti ${sd.clienti} su ${OBIETTIVO_CLIENTI}, vinto nel mese ${euro(sd.vintoMese)}. ${testoRiassunto(snap, ora)}`)}>
           {voce.parla ? 'Ferma la voce' : 'Il punto a voce'}</button>)}
     </aside>

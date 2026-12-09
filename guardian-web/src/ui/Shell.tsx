@@ -554,7 +554,7 @@ ${testoRiassunto(snap)}`, fonte: 'tasks, approvals, agents' });
 
 // Tasti singoli per lavorare veloce (mai mentre scrivi in un campo); «?» mostra l'elenco
 const TASTI: [string, string, Pannello['p'] | null][] = [['a', 'Da approvare', 'approvazioni'], ['n', 'Nuovo lavoro', 'lavoro'], ['t', 'Tutti i task', 'tasks'],
-  ['m', 'Mappa operativa', 'mappa'], ['i', 'Impostazioni', 'impostazioni'], ['Ctrl K', 'Cerca e comandi', null], ['F2', 'Tieni premuto e parla', null],
+  ['m', 'Mappa operativa', 'mappa'], ['i', 'Impostazioni', 'impostazioni'], ['Ctrl K', 'Cerca e comandi', null], ['F2', 'Tieni premuto e parla', null],
   ['H', 'Mostra i controlli (modalità Calma)', null], ['Esc', 'Chiudi pannello o stanza', null], ['?', 'Questo elenco', null]];
 function Scorciatoie() {
   const { apri } = useG(); const ref = useRef<HTMLDialogElement>(null);
