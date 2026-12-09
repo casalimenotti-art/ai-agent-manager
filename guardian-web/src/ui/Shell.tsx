@@ -381,8 +381,9 @@ function Dock() {
           }}
           placeholder={pannello ? 'Chiedi a Guardian su questo pannello…' : stanza ? 'Chiedi a Guardian su questa stanza…' : 'Chiedi a Guardian: «apri vendite», «cosa è bloccato?»'}
           aria-label="Messaggio per Guardian" aria-keyshortcuts="ArrowUp ArrowDown" onFocus={() => setAperta(true)} />
-        {messaggi.length > 0 && <button type="button" className="btn ghost sm" onClick={() => setAperta((a) => !a)} aria-expanded={aperta}>
-          {aperta ? 'Nascondi' : `Conversazione (${messaggi.length})`}</button>}
+        {messaggi.length > 0 && <button type="button" className="btn ghost sm" onClick={() => setAperta((a) => !a)} aria-expanded={aperta} aria-label={aperta ? 'Nascondi la conversazione' : `Conversazione (${messaggi.length})`}>
+          <span className="solo-largo">{aperta ? 'Nascondi' : `Conversazione (${messaggi.length})`}</span>
+          <span className="solo-stretto" aria-hidden><MessageCircle size={16} />{aperta ? '' : messaggi.length}</span></button>}
         {voce.parla && <button type="button" className="btn ghost icon" onClick={zitto} aria-label="Interrompi la voce"><Square size={16} aria-hidden /></button>}
         <PulsanteConversazione compatto />
         <button type="button" className={`btn icon ${voce.ascolta ? 'mic-on' : ''}`} disabled={!supportoAscolto}

@@ -99,8 +99,8 @@ export function Risveglio() {
   const cambia = (p: Partial<typeof pref>) => salvaPreferenze({ ...pref, ...p });
 
   const spia = pref.parolaGuardian && (
-    <div className="spia-parola" role="status">
-      {modo ? <><span className="spia-punto" aria-hidden /><Mic size={14} aria-hidden />Microfono aperto: aspetto «Guardian»{modo === 'locale' ? ' · audio solo sul PC' : ' · ascolto del browser'}</>
+    <div className={`spia-parola ${modo ? 'aperta' : 'spenta'}`} role="status">
+      {modo ? <><span className="spia-punto" aria-hidden /><Mic size={14} aria-hidden /><span className="spia-lungo">Microfono aperto: aspetto «Guardian»{modo === 'locale' ? ' · audio solo sul PC' : ' · ascolto del browser'}</span><span className="spia-corto">In ascolto «Guardian»</span></>
         : <><MicOff size={14} aria-hidden />«Guardian» non attivo: serve la voce locale sul PC</>}
       {!modo && !pref.parolaBrowser && <button type="button" className="btn sm" onClick={() => cambia({ parolaBrowser: true })}
         title="Il riconoscimento di Chrome invia l'audio ai server di Google">Usa il browser</button>}

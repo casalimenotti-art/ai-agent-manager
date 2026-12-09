@@ -508,3 +508,12 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .hud-mossa.p1 .hud-titolo { color: #FFD9A0; }
 .hud-mossa:hover { background: rgba(159,232,245,.12); }
 .hud-mossa:focus-visible { outline: 2px solid #9FE8F5; outline-offset: 2px; }
+.spia-corto, .solo-stretto { display: none; }
+.solo-stretto { align-items: center; gap: 4px; }
+@media (max-width: 600px) {
+  .spia-parola.spenta { display: none; } /* sul telefono la spia serve solo quando il microfono è aperto; l'impostazione resta in Sistema */
+  .spia-parola.aperta { left: auto; right: 8px; flex-wrap: nowrap; padding: 4px 6px 4px 10px; }
+  .spia-lungo, .solo-largo { display: none; }
+  .spia-corto { display: inline; }
+  .solo-stretto { display: inline-flex; }
+}
