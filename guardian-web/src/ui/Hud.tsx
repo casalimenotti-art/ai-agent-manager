@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
-import { euro, soldi, vintoPerMese } from '../logic/soldi';
+import { euro, mesiAllObiettivo, soldi, vintoPerMese } from '../logic/soldi';
 import { report } from '../logic/report';
 import { testoRiassunto } from '../logic/automazioni';
 import { parla, supportoParlato, useVoce, zitto } from './voce';
@@ -67,6 +67,8 @@ export function Hud() {
       <dl className="hud-numeri">
         <div><dt>Clienti (vendite vinte)</dt><dd>{sd.clienti} / {OBIETTIVO_CLIENTI}</dd></div>
         <div className="hud-barra" aria-hidden><i style={{ width: `${Math.min(100, (sd.clienti / OBIETTIVO_CLIENTI) * 100)}%` }} /></div>
+        {(() => { const m = mesiAllObiettivo(snap.vendite, OBIETTIVO_CLIENTI, new Date(ora));
+          return m !== null && <div className="hud-ritmo dim">Al ritmo degli ultimi 3 mesi: {OBIETTIVO_CLIENTI} clienti tra {m >= 24 ? `${Math.round(m / 12)} anni` : `${m} mesi`}</div>; })()}
         <div><dt>Vinto nel mese</dt><dd>{euro(sd.vintoMese)}</dd></div>
         {picco > 0 && (
           // vinto negli ultimi 6 mesi: una serie, barre dalla base, valore al passaggio del mouse e per lo screen reader

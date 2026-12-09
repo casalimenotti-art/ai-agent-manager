@@ -14,6 +14,9 @@
     { "src": "/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Da approvare", "url": "/?p=approvazioni", "icons": [{ "src": "/icona-192.png", "sizes": "192x192" }] },
+    { "name": "Nuovo lavoro", "url": "/?p=lavoro", "icons": [{ "src": "/icona-192.png", "sizes": "192x192" }] },
+    { "name": "Vendite", "url": "/?s=vendite", "icons": [{ "src": "/icona-192.png", "sizes": "192x192" }] },
     { "name": "Parete", "url": "/?parete=1", "icons": [{ "src": "/icona-192.png", "sizes": "192x192" }] }
   ]
 }

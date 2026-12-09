@@ -554,3 +554,4 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .scorciatoie dd { margin: 0; color: rgba(242,246,255,.8); }
 .scorciatoie kbd { display: inline-block; min-width: 28px; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(242,246,255,.25); background: rgba(242,246,255,.06); font: 12px/1.6 ui-monospace, monospace; text-align: center; }
 .scheda-mini .ferma { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; font-size: 12px; color: #FFD9A0; }
+.hud-ritmo { margin: 0; font-size: 11px; line-height: 1.4; }

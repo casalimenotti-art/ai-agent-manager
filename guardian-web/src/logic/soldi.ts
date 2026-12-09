@@ -27,4 +27,12 @@ export function vintoPerMese(vendite: Vendita[], ora = new Date(), n = 6): { mes
   });
 }
 
+/** Mesi per arrivare all'obiettivo al ritmo degli ultimi 90 giorni (vendite vinte); null se il ritmo è zero o l'obiettivo è già preso. */
+export function mesiAllObiettivo(vendite: Vendita[], obiettivo: number, ora = new Date()): number | null {
+  const vinte = vendite.filter((v) => v.fase === 'vinto');
+  const recenti = vinte.filter((v) => ora.getTime() - new Date(v.updated_at).getTime() <= 90 * 86_400_000).length;
+  if (!recenti || vinte.length >= obiettivo) return null;
+  return Math.ceil((obiettivo - vinte.length) / (recenti / 3));
+}
+
 export const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
