@@ -384,3 +384,11 @@ def test_motore_bloccato_dietro_un_cmd_viene_fermato_davvero(tmp_path):
     with pytest.raises(RuntimeError):
         list(cervello._esegui([str(cmd)], "ciao", iter, timeout=2))
     assert time.monotonic() - t0 < 30
+
+
+def test_il_prompt_contiene_il_registro_della_squadra(monkeypatch):
+    monkeypatch.setattr(cervello, "registro_recente", lambda: "- 2026-12-05 amico1 (fatto): memoria a 3 voti")
+    p = cervello.costruisci_prompt({"utente": "francesco", "testo": "cosa ha fatto Niko?"})
+    assert "amico1 (fatto): memoria a 3 voti" in p and p.endswith("cosa ha fatto Niko?")
+    monkeypatch.setattr(cervello, "registro_recente", lambda: "")
+    assert "registro condiviso" not in cervello.costruisci_prompt({"testo": "ciao"})

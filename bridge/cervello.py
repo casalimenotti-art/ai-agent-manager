@@ -32,9 +32,32 @@ _FRASE = re.compile(r"(.+?[.!?])(\s+|$)", re.S)
 STATO = "§stato:"  # le righe che iniziano così sono stati ("Sto ragionando…"), non testo della risposta: l'HQ li mostra nella bolla
 
 
+_registro: tuple[float, str] = (0.0, "")
+
+
+def registro_recente(n: int = 12, ogni: float = 600) -> str:
+    """Ultime n righe del registro condiviso (tutti i branch), così il cervello sa cosa hanno fatto i soci.
+    Ricalcolato al massimo ogni 10 minuti: un git fetch, nessuna IA. Senza git o repo: stringa vuota."""
+    global _registro
+    if _registro[0] and time.monotonic() - _registro[0] < ogni:
+        return _registro[1]
+    testo = ""
+    try:
+        from bridge.guardian_bridge import REPO, righe_registro
+        subprocess.run(["git", "-C", str(REPO), "fetch", "-q", "origin"], capture_output=True, timeout=60)
+        righe = sorted(righe_registro(REPO, branches=True), key=lambda d: str(d.get("ts") or ""))[-n:]
+        testo = "\n".join(f"- {str(d.get('ts') or '')[:10]} {d.get('chi')} ({d.get('esito') or '?'}): {d.get('azione')}"[:260] for d in righe)
+    except Exception:  # il registro è un aiuto: se manca, il cervello risponde lo stesso
+        pass
+    _registro = (time.monotonic(), testo)
+    return testo
+
+
 def costruisci_prompt(r: dict) -> str:
     contesto = json.dumps(r.get("contesto") or {}, ensure_ascii=False)[:4000]
-    return f"{SISTEMA}\n\nChi chiede: {r.get('utente', '?')}\nContesto attuale dell'HQ (JSON): {contesto}\n\nDomanda: {r['testo']}"
+    reg = registro_recente()
+    reg = f"Ultime attività della squadra (registro condiviso):\n{reg}\n" if reg else ""
+    return f"{SISTEMA}\n\nChi chiede: {r.get('utente', '?')}\nContesto attuale dell'HQ (JSON): {contesto}\n{reg}\nDomanda: {r['testo']}"
 
 
 def testi_da_stream(righe: Iterable[str]) -> Iterator[str]:
