@@ -499,3 +499,5 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
   .drawer, .menu-foglio, .header, nav.rail, .dock .bar, .conv-barra { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .drawer, .menu-foglio { background: rgba(4,6,12,.98); }
 }
+.hud-link { border: 0; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(242,246,255,.3); text-underline-offset: 3px; }
+.hud-link:focus-visible { outline: 2px solid #9FE8F5; outline-offset: 2px; }

@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
+import { euro, soldi } from '../logic/soldi';
 import { useG } from '../state';
 
 const STATO = { al_lavoro: ['working', 'al lavoro'], libero: ['online', 'libero'], offline: ['offline', 'spento'], limite: ['error', 'al limite'], errore: ['error', 'errore'] } as const;
 const pct = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
 
 export function Hud() {
-  const { snap, apri } = useG();
+  const { snap, apri, apriStanza } = useG();
   const [ora, setOra] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setOra(Date.now()), 15000); return () => clearInterval(t); }, []);
   const pc = useMemo(() => (snap ? squadra(snap, ora) : []), [snap, ora]);
@@ -19,7 +20,7 @@ export function Hud() {
   const attese = [...richieste.map((a) => ({ k: `a${a.id}`, testo: a.action, p: { p: 'approvazione' as const, id: String(a.id) } })),
     ...snap.tasks.filter((t) => t.stato === 'needs_approval' && !richieste.some((a) => a.task_id === t.id))
       .map((t) => ({ k: `t${t.id}`, testo: `#${t.id} ${t.titolo}`, p: { p: 'task' as const, id: String(t.id) } }))];
-  const aziende = snap.projects.filter((p) => p.stato === 'attivo').length;
+  const sd = soldi(snap.vendite, snap.costi, new Date(ora));
 
   return (<>
     <aside className="hud hud-sx" aria-label="PC e consumi">
@@ -38,7 +39,7 @@ export function Hud() {
         })}
       </ul>
     </aside>
-    <aside className="hud hud-dx" aria-label="Da approvare, clienti e incassi">
+    <aside className="hud hud-dx" aria-label="Da approvare, clienti e soldi">
       <h2 className="hud-titolo">Da approvare <span className="hud-conta">{attese.length}</span></h2>
       {attese.length === 0 ? <p className="dim hud-vuoto">Niente in attesa.</p> : (
         <ul>{attese.slice(0, 3).map((a) => (
@@ -46,10 +47,12 @@ export function Hud() {
             <span className="hud-chi">{a.testo}</span></button></li>))}
           {attese.length > 3 && <li><button type="button" className="hud-riga dim" onClick={() => apri({ p: 'approvazioni' }, true)}>e altre {attese.length - 3}…</button></li>}
         </ul>)}
-      <h2 className="hud-titolo">Clienti e incassi</h2>
+      <h2 className="hud-titolo"><button type="button" className="hud-link" onClick={() => apriStanza('vendite')}>Clienti e soldi</button></h2>
       <dl className="hud-numeri">
-        <div><dt>Aziende attive</dt><dd><button type="button" className="hud-num" onClick={() => apri({ p: 'aziende' }, true)}>{aziende}</button></dd></div>
-        <div><dt>Incassi del mese</dt><dd title="Serve la tabella degli incassi nel database">n/d</dd></div>
+        <div><dt>Clienti (vendite vinte)</dt><dd>{sd.clienti}</dd></div>
+        <div><dt>Vinto nel mese</dt><dd>{euro(sd.vintoMese)}</dd></div>
+        <div><dt>In trattativa</dt><dd>{euro(sd.pipeline)}</dd></div>
+        <div><dt>Costi del mese</dt><dd>{euro(sd.costiMese)}</dd></div>
       </dl>
     </aside>
   </>);
