@@ -183,3 +183,20 @@ def test_consegna_riuscita_scrive_evento_repo_push(monkeypatch):
     e.giro(); e.in_corso["menotti-claude"].join(30)
     ev = [kw for n, kw in cl.chiamate if n == "bridge_event"]
     assert ev and ev[0]["event_type"] == "repo_push" and ev[0]["task_id"] == 5 and "guardian/task-5" in ev[0]["message"]
+
+
+def test_pausa_e_tetto_giornaliero_fermano_i_nuovi_task(tmp_path, monkeypatch):
+    """Freni presi da Paperclip: con il file di pausa non parte nulla; col tetto a 1 il secondo task del giorno aspetta."""
+    pausa = tmp_path / "pausa"; pausa.write_text("")
+    monkeypatch.setenv("GUARDIAN_PAUSA", str(pausa))
+    monkeypatch.setenv("GUARDIAN_MAX_TASK_GIORNO", "1")
+    monkeypatch.setenv("GUARDIAN_CLAUDE_BIN", "claude")
+    cl = Client([{"id": 1, "titolo": "a", "stato": "ready", "assigned_agent_id": "menotti-claude"}])
+    e = esecutore.Esecutore(cl, [("menotti-claude", "Claude", Coll("claude-code"))])
+    monkeypatch.setattr(e, "_lavora", lambda t, a: None)
+    e.giro()
+    assert not any(n == "bridge_claim_task" for n, _ in cl.chiamate)   # in pausa
+    pausa.unlink()
+    e.giro(); e.in_corso["menotti-claude"].join(5)
+    e.giro()
+    assert [n for n, _ in cl.chiamate].count("bridge_claim_task") == 1   # tetto raggiunto

@@ -353,7 +353,15 @@ class Esecutore:
                 self.motori[agent_id] = (motore, binario)
 
     def giro(self) -> None:
-        liberi = [a for a in self.motori if not (a in self.in_corso and self.in_corso[a].is_alive())]
+        # Freni presi da Paperclip: pausa (file ~/guardian-pausa) e tetto di task al giorno per agente (GUARDIAN_MAX_TASK_GIORNO, 0 = nessuno).
+        if Path(os.environ.get("GUARDIAN_PAUSA", Path.home() / "guardian-pausa")).exists():
+            return
+        oggi = time.strftime("%Y-%m-%d")
+        if getattr(self, "giorno", None) != oggi:
+            self.giorno, self.fatti_oggi = oggi, {}
+        tetto = int(os.environ.get("GUARDIAN_MAX_TASK_GIORNO", "0") or 0)
+        liberi = [a for a in self.motori if not (a in self.in_corso and self.in_corso[a].is_alive())
+                  and not (tetto and self.fatti_oggi.get(a, 0) >= tetto)]
         if not liberi:
             return
         for t in self.client.call("bridge_pull_tasks") or []:
@@ -368,6 +376,7 @@ class Esecutore:
                 t = {**t, **(preso or {})}
                 th = threading.Thread(target=self._lavora, args=(t, a), daemon=True)
                 self.in_corso[a] = th; th.start(); liberi.remove(a)
+                self.fatti_oggi[a] = self.fatti_oggi.get(a, 0) + 1
 
     def memoria(self, t: dict) -> str:
         try:
