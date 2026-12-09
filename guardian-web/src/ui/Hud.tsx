@@ -14,7 +14,11 @@ export function Hud() {
   useEffect(() => { const t = setInterval(() => setOra(Date.now()), 15000); return () => clearInterval(t); }, []);
   const pc = useMemo(() => (snap ? squadra(snap, ora) : []), [snap, ora]);
   if (!snap) return null;
-  const attese = snap.approvals.filter((a) => a.status === 'richiesta');
+  const richieste = snap.approvals.filter((a) => a.status === 'richiesta');
+  // stesso conto della riga di stato (report): richieste + lavori fermi in attesa di approvazione senza richiesta
+  const attese = [...richieste.map((a) => ({ k: `a${a.id}`, testo: a.action, p: { p: 'approvazione' as const, id: String(a.id) } })),
+    ...snap.tasks.filter((t) => t.stato === 'needs_approval' && !richieste.some((a) => a.task_id === t.id))
+      .map((t) => ({ k: `t${t.id}`, testo: `#${t.id} ${t.titolo}`, p: { p: 'task' as const, id: String(t.id) } }))];
   const aziende = snap.projects.filter((p) => p.stato === 'attivo').length;
 
   return (<>
@@ -38,8 +42,8 @@ export function Hud() {
       <h2 className="hud-titolo">Da approvare <span className="hud-conta">{attese.length}</span></h2>
       {attese.length === 0 ? <p className="dim hud-vuoto">Niente in attesa.</p> : (
         <ul>{attese.slice(0, 3).map((a) => (
-          <li key={a.id}><button type="button" className="hud-riga" onClick={() => apri({ p: 'approvazione', id: String(a.id) }, true)}>
-            <span className="hud-chi">{a.action}</span></button></li>))}
+          <li key={a.k}><button type="button" className="hud-riga" onClick={() => apri(a.p, true)}>
+            <span className="hud-chi">{a.testo}</span></button></li>))}
           {attese.length > 3 && <li><button type="button" className="hud-riga dim" onClick={() => apri({ p: 'approvazioni' }, true)}>e altre {attese.length - 3}…</button></li>}
         </ul>)}
       <h2 className="hud-titolo">Clienti e incassi</h2>
