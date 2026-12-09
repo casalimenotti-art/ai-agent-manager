@@ -45,3 +45,15 @@ Claude Code e i Codex dei soci restano connessi SENZA rileggere la repo a ogni g
 3. **Quando finisci:** una riga in `registro/<tuo-id>.jsonl` (cosa, file, esito), commit e push sul tuo branch. È così che gli altri ti "sentono".
 4. **Passaggi di lavoro tra agenti:** `python bridge/guardian_bridge.py checkpoint ... --to-agent <id>` per lasciarlo, `handoff-take <n>` per prenderlo. Mai copiare a mano lunghe conversazioni.
 5. **Mai controlli periodici fatti dall'IA** (loop che rileggono repo o dashboard). Se serve aspettare qualcosa, lo aspetta uno script senza IA, che sveglia l'agente solo quando cambia qualcosa.
+
+## Memoria comune e passaggi tra modelli (regola del titolare, 09/12/2026)
+
+GitHub è la memoria comune di TUTTI i modelli (Claude, Codex, Ollama). Vale per ogni lavoro, anche una richiesta piccola: clienti, Guardian, HQ, siti, pratiche.
+
+1. **Alla fine di ogni lavoro:** riga nel registro (vedi sopra) e aggiorna il TUO file `continua/<tuo-id>.md`: come vuole il lavoro il titolare, cosa è aperto, prossimo passo preciso, file toccati, decisioni prese. Commit e push sul tuo branch. Scrivi solo nel tuo file (niente conflitti tra branch).
+2. **Passaggio a un altro modello** (token quasi finiti, limite raggiunto, o il lavoro è più adatto a un altro motore: design e codice difficile → Claude; lavori leggeri e paralleli → Codex; riassunti lunghi → Ollama):
+   - aggiorna `continua/<tuo-id>.md` con una sezione `## Passaggio` (cosa stavi facendo, a che punto, prossimo passo, cosa NON rifare);
+   - `python bridge/guardian_bridge.py checkpoint --summary "…" --next "…" --to-agent <id>` così Guardian lo assegna;
+   - commit e push SUBITO, prima che il limite ti fermi.
+3. **Quando parti:** `git fetch`, poi leggi `continua/*.md` dagli altri branch (`git show origin/<branch>:continua/<id>.md`) e le ultime righe del registro. Se c'è un `## Passaggio` per te, riparti dal suo prossimo passo.
+4. Mai segreti, password, documenti d'identità o dati personali dei clienti in questi file.

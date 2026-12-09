@@ -1,0 +1,25 @@
+# Continua: lavoro aperto di Menotti (Claude Code)
+
+Aggiornato: 2026-12-09 18:00. Chi riprende legge questo file, il registro (ultime righe di tutti) e poi riparte dal "Prossimo passo".
+
+## Come vuole il lavoro il titolare
+- Chiamarlo "fratello", in italiano semplice. Niente online da soli: siti in pratiche/da-approvare, messaggi/email solo dopo il suo ok ("manda").
+- Siti: ricetta in ~/.claude/CLAUDE.md (taste-skill, awesome-design-md, impeccable, web-design-guidelines, ui-ux-pro-max, apple-design, entrata-3d-sito) + checklist legale pratiche/regole-legali-siti-nexo.md.
+- HQ: leggere guardian-web/DESIGN-GUARDIAN.md; collaudo sul sito vero a 1512px e 390px; niente sovrapposizioni.
+
+## Aperti
+1. **HQ "nucleo che parla" + HUD + parola chiave** (scelte del titolare 09/12):
+   - Centro: il nucleo resta e diventa il volto di Guardian (pulsa quando ascolta, si anima quando parla). Esiste già src/volto/ (stati reali) e src/voce/motore.ts (conversazione con F2 / pulsante).
+   - HUD ai bordi, sempre visibili: lavori in corso, da approvare, consumi token per PC, clienti e incassi (solo dati veri dallo snapshot).
+   - Parola chiave "Guardian" per avviare la conversazione a mani libere (solo a pagina aperta; preferire l'ascolto locale sherpa, Web Speech manda l'audio a Google: dirlo nell'interfaccia e renderlo attivabile).
+   - Prossimo passo: progettare l'ascolto "in attesa" in src/voce (riconosce solo "Guardian" e chiama motore.avvia), poi HUD in Shell.tsx.
+2. **Bot WhatsApp con lo stile del titolare**: il titolare voleva che rispondesse da solo agli amici come fosse lui; deciso: bozze nel suo stile, invio uno a uno dopo "manda". Prossimo passo: ricavare lo stile dai SUOI messaggi inviati (niente dati degli amici nel file), skill humanizer da installare (blader/humanizer, verdetto PROVA: pratiche/skill-da-valutare/voce-video-humanizer-2026-12-09.md; l'installazione la fa il titolare).
+3. **Video**: claude-popcorn o ffmpeg + whisper locale per i video ricevuti (stesso rapporto). Niente download da Instagram con cookie.
+4. **Chiamate al telefono**: solo idee (Twilio + agentcall/voice-call-mcp), servono account e costi: decide il titolare.
+5. **PC di Niko**: deve fare git pull e riavviare avvia-bridge.bat (il suo cervello restava bloccato su Codex; corretto in bridge/cervello.py). Eventuale `codex login`.
+6. **Skill Cloudflare security-audit**: la installa il titolare con `! npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit -g -y`, poi audit di Guardian.
+7. Proposti, in attesa di ok: pulsante Pausa nell'HQ (serve modifica al database), tetto GUARDIAN_MAX_TASK_GIORNO (proposto 5), workflow "Caccia clienti" da incollare nell'HQ.
+
+## Chiusi oggi
+- Rinuncia semestre filtro UniCa inviata (pratiche/rinuncia-unica.md): si aspetta la conferma.
+- Cervello: niente più domande bloccate, legge il registro con i nomi veri; esecutore con pausa e tetto.
