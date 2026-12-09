@@ -555,3 +555,10 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .scorciatoie kbd { display: inline-block; min-width: 28px; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(242,246,255,.25); background: rgba(242,246,255,.06); font: 12px/1.6 ui-monospace, monospace; text-align: center; }
 .scheda-mini .ferma { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; font-size: 12px; color: #FFD9A0; }
 .hud-ritmo { margin: 0; font-size: 11px; line-height: 1.4; }
+.hud-evento { align-items: flex-start; }
+.hud-evento .hud-chi { display: grid; white-space: normal; }
+.hud-evento .hud-chi > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-evento small { font-size: 11px; font-variant-numeric: tabular-nums; }
+.hud-gravita { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: rgba(159,232,245,.7); }
+.hud-gravita.warning { background: #FFD9A0; }
+.hud-gravita.error, .hud-gravita.critical { background: var(--crit); }

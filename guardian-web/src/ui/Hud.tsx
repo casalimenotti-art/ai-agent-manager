@@ -6,6 +6,8 @@ import { squadra } from '../logic/squadra';
 import { euro, mesiAllObiettivo, soldi, vintoPerMese } from '../logic/soldi';
 import { report } from '../logic/report';
 import { testoRiassunto } from '../logic/automazioni';
+import { eventiImportanti } from '../logic/rumore';
+import { fa } from '../logic/status';
 import { parla, supportoParlato, useVoce, zitto } from './voce';
 
 import { useG } from '../state';
@@ -53,6 +55,14 @@ export function Hud() {
             </li>);
         })}
       </ul>
+      <h2 className="hud-titolo">Appena successo</h2>
+      {(() => { const ev = eventiImportanti(snap.events).slice(0, 4);
+        return ev.length === 0 ? <p className="dim hud-vuoto">Niente di nuovo.</p> : (
+          <ul>{ev.map((e) => (
+            <li key={e.id}><button type="button" className="hud-riga hud-evento" onClick={() => apri(e.task_id ? { p: 'task', id: String(e.task_id) } : { p: 'attivita' }, true)}>
+              <span className={`hud-gravita ${e.severity}`} aria-hidden />
+              <span className="hud-chi"><span title={e.message}>{e.message}</span><small className="dim">{fa(e.timestamp, ora)}{e.severity === 'error' || e.severity === 'critical' ? ' · errore' : ''}</small></span>
+            </button></li>))}</ul>); })()}
     </aside>
     <aside className="hud hud-dx" aria-label="Da approvare, clienti e soldi">
       {bottoneMossa('hud-mossa')}
@@ -68,7 +78,7 @@ export function Hud() {
         <div><dt>Clienti (vendite vinte)</dt><dd>{sd.clienti} / {OBIETTIVO_CLIENTI}</dd></div>
         <div className="hud-barra" aria-hidden><i style={{ width: `${Math.min(100, (sd.clienti / OBIETTIVO_CLIENTI) * 100)}%` }} /></div>
         {(() => { const m = mesiAllObiettivo(snap.vendite, OBIETTIVO_CLIENTI, new Date(ora));
-          return m !== null && <div className="hud-ritmo dim">Al ritmo degli ultimi 3 mesi: {OBIETTIVO_CLIENTI} clienti tra {m >= 24 ? `${Math.round(m / 12)} anni` : `${m} mesi`}</div>; })()}
+          return m !== null && <div className="hud-ritmo dim"><span title="Al ritmo delle vendite vinte negli ultimi 3 mesi">Di questo passo: {OBIETTIVO_CLIENTI} clienti tra {m >= 24 ? `${Math.round(m / 12)} anni` : `${m} mesi`}</span></div>; })()}
         <div><dt>Vinto nel mese</dt><dd>{euro(sd.vintoMese)}</dd></div>
         {picco > 0 && (
           // vinto negli ultimi 6 mesi: una serie, barre dalla base, valore al passaggio del mouse e per lo screen reader
