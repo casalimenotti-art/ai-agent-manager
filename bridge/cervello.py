@@ -45,8 +45,9 @@ def registro_recente(n: int = 12, ogni: float = 600) -> str:
     try:
         from bridge.guardian_bridge import REPO, righe_registro
         subprocess.run(["git", "-C", str(REPO), "fetch", "-q", "origin"], capture_output=True, timeout=60)
+        nomi = {p["id"]: p["nome"] for p in json.loads((REPO / "registro" / "persone.json").read_text(encoding="utf-8"))}
         righe = sorted(righe_registro(REPO, branches=True), key=lambda d: str(d.get("ts") or ""))[-n:]
-        testo = "\n".join(f"- {str(d.get('ts') or '')[:10]} {d.get('chi')} ({d.get('esito') or '?'}): {d.get('azione')}"[:260] for d in righe)
+        testo = "\n".join(f"- {str(d.get('ts') or '')[:10]} {nomi.get(d.get('chi'), d.get('chi'))} ({d.get('esito') or '?'}): {d.get('azione')}"[:260] for d in righe)
     except Exception:  # il registro è un aiuto: se manca, il cervello risponde lo stesso
         pass
     _registro = (time.monotonic(), testo)
