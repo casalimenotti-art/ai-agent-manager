@@ -11,6 +11,7 @@ import { creaOrbite } from './orbite3d';
 import { postiPC } from '../logic/stazione';
 import { StazioneSpaziale } from './StazioneSpaziale';
 import { suona } from './suoni';
+import { eVinta } from '../logic/soldi';
 
 const ZONE = ['sviluppo', 'vendite', 'amministrazione'] as const; // frontale, temporale sinistro, temporale destro
 
@@ -72,6 +73,10 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
   };
   const ultimoEventoRef = useRef(0);
   ultimoEventoRef.current = eventi.reduce((m, e) => Math.max(m, Date.parse(e.timestamp) || 0), 0);
+  // colore della scarica = cosa è successo: oro nuovo cliente, verde lavoro finito, rosso fallito, ciano il resto
+  const ultimo = eventi.reduce<(typeof eventi)[number] | null>((m, e) => (!m || (Date.parse(e.timestamp) || 0) > (Date.parse(m.timestamp) || 0) ? e : m), null);
+  const coloreEventoRef = useRef(0x9fe8f5);
+  coloreEventoRef.current = !ultimo ? 0x9fe8f5 : eVinta(ultimo) ? 0xffc24d : ultimo.event_type === 'task_completed' ? 0x9ff5c8 : ultimo.event_type === 'task_failed' ? 0xff8a8a : 0x9fe8f5;
   const zone = ZONE.map((id) => stanze.find((st) => st.id === id && st.attiva));
   const stanzeInLavoro = new Set(agenti.filter((a) => statoAgenteVisuale(a) === 'working').map((a) => {
     const progettoId = task.find((t) => t.id === a.current_task_id)?.project_id;
@@ -611,7 +616,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           lente.lookAt(camera.position);
           grigliaMat.uniforms.uTime.value = ridotto ? 0 : t;
           grigliaMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xff2bd6 : 0x22f0ff);
-          if (ultimoEventoRef.current > eventoVisto) { eventoVisto = ultimoEventoRef.current; if (!ridotto) lanciaOnda(now, 0x9fe8f5); }
+          if (ultimoEventoRef.current > eventoVisto) { eventoVisto = ultimoEventoRef.current; if (!ridotto) lanciaOnda(now, coloreEventoRef.current); }
           if (now === cambiatoStato && !ridotto && (statoAttuale === 'completed' || statoAttuale === 'approval')) lanciaOnda(now, statoAttuale === 'approval' ? 0xffd9a0 : 0x9ff5c8);
           for (const w of onde) {
             const u = (now - w.partenza) / 2200; w.o.visible = w.partenza >= 0 && u >= 0 && u < 1;

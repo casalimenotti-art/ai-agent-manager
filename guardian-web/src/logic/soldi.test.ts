@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Costo, Vendita } from '../types';
-import { mesiAllObiettivo, soldi, vintoPerMese } from './soldi';
+import { eVinta, mesiAllObiettivo, soldi, vintoPerMese } from './soldi';
 
 const v = (fase: Vendita['fase'], valore: number | null, quando: string): Vendita => ({ id: 1, azienda: 'x', fase, valore_eur: valore, fonte: 'f', created_by: 'm', created_at: quando, updated_at: quando });
 const c = (importo: number, data: string, ricorrenza: Costo['ricorrenza']): Costo => ({ id: 1, descrizione: 'x', importo_eur: importo, data, categoria: 'software', ricorrenza, fonte: 'f', created_by: 'm', created_at: data });
@@ -25,5 +25,10 @@ describe('soldi', () => {
     expect(mesiAllObiettivo(vinte, 30, ora)).toBe(26); // 3 in 90 g = 1 al mese, mancano 26
     expect(mesiAllObiettivo([v('vinto', 1, '2026-01-01T10:00:00')], 30, ora)).toBeNull();
     expect(mesiAllObiettivo(vinte, 4, ora)).toBeNull();
+  });
+  it('riconosce la vendita vinta dai messaggi di demo e Supabase', () => {
+    expect(eVinta({ event_type: 'vendita_fase', message: 'Pipeline: Bar trattativa → vinto' })).toBe(true);
+    expect(eVinta({ event_type: 'vendita_fase', message: 'Pipeline: Bar → vinto' })).toBe(true);
+    expect(eVinta({ event_type: 'vendita_fase', message: 'Pipeline: Bar vinto → perso' })).toBe(false);
   });
 });

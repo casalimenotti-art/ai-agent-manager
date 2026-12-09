@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { AGENTI_AL_LAVORO, fa, statoAgente } from '../logic/status';
 import { daSeguire, faseGiorno, testoRiassunto } from '../logic/automazioni';
+import { eVinta } from '../logic/soldi';
 import { report } from '../logic/report';
 import type { ActivityEvent } from '../types';
 import { leggiPreferenze, salvaPreferenze, useG, type Messaggio, type Pannello } from '../state';
@@ -525,6 +526,17 @@ ${testoRiassunto(snap)}`, fonte: 'tasks, approvals, agents' });
     setEvidenza(nuovi[0]); // gli eventi arrivano dal più recente
     if (nuovi[0].event_type === 'task_completed') suona('completato'); // fallimenti ed errori suonano già con la loro notifica
   }, [snap]);
+  // nuovo cliente: la vendita passa a «vinto» = festa (toast d'oro + suono; il nucleo si accende d'oro da solo)
+  const vinteViste = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    if (!snap) return;
+    const vinte = snap.events.filter(eVinta);
+    if (vinteViste.current === null) { vinteViste.current = new Set(vinte.map((e) => e.id)); return; }
+    const nuove = vinte.filter((e) => !vinteViste.current!.has(e.id)); nuove.forEach((e) => vinteViste.current!.add(e.id));
+    if (!nuove.length) return;
+    const clienti = snap.vendite.filter((v) => v.fase === 'vinto').length;
+    toast(`Nuovo cliente! ${nuove[0].message.replace(/^Pipeline: /, '').replace(/( (contatto|visita|proposta|trattativa|perso))? → vinto$/, '')} · ${clienti} su 30`); suona('completato');
+  }, [snap, toast]);
   useEffect(() => { if (!evidenza) return; const t = setTimeout(() => setEvidenza(null), 6000); return () => clearTimeout(t); }, [evidenza]);
   // la regione live resta montata (così gli screen reader la annunciano); con un pannello aperto niente sopra la tendina
   if (!evidenza || pannello) return <div className="segue" role="status" />;

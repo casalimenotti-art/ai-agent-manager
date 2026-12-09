@@ -35,4 +35,7 @@ export function mesiAllObiettivo(vendite: Vendita[], obiettivo: number, ora = ne
   return Math.ceil((obiettivo - vinte.length) / (recenti / 3));
 }
 
+/** Evento «vendita passata a vinto» (messaggio scritto da demo e Supabase: «Pipeline: X … → vinto»). */
+export const eVinta = (e: { event_type: string; message: string }) => e.event_type === 'vendita_fase' && /→ vinto$/.test(e.message);
+
 export const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
