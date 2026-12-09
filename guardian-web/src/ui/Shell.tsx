@@ -471,6 +471,15 @@ function Annunci() {
     aggiungiMessaggio({ id: Date.now(), da: 'guardian', testo: `Riassunto della sera
 ${testoRiassunto(snap)}`, fonte: 'tasks, approvals, agents' });
   }, [snap, aggiungiMessaggio]);
+  // buongiorno a voce: il browser parla solo dopo un gesto, quindi aspetta il primo clic o tasto del mattino (6-12), una volta al giorno
+  useEffect(() => {
+    const p = leggiPreferenze(); const ora = new Date(); const oggi = ora.toDateString();
+    if (!snap || !p.buongiorno || !supportoParlato || ora.getHours() < 6 || ora.getHours() >= 12 || localStorage.getItem('guardian:mattino') === oggi || inSilenzio(p.silenzioDa, p.silenzioA)) return;
+    const via = () => { window.removeEventListener('pointerdown', via); window.removeEventListener('keydown', via);
+      localStorage.setItem('guardian:mattino', oggi); parla(`Buongiorno. ${testoRiassunto(snap)}`); };
+    window.addEventListener('pointerdown', via); window.addEventListener('keydown', via);
+    return () => { window.removeEventListener('pointerdown', via); window.removeEventListener('keydown', via); };
+  }, [snap]);
   const visti = useRef<Set<number> | null>(null);
   const perOra = useRef<number[]>([]);
   useEffect(() => {

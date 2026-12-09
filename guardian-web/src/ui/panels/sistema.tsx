@@ -285,6 +285,8 @@ export function ImpostazioniPanel() {
         Suoni discreti (notifiche, conversazione, lavoro finito, pianeti che nascono e spariscono)</label>
       <label className="row"><input type="checkbox" checked={p.riassuntoSera !== false} onChange={(e) => salva({ ...p, riassuntoSera: e.target.checked })} />
         Riassunto della sera in chat (dopo le 19, una volta al giorno)</label>
+      <label className="row"><input type="checkbox" checked={p.buongiorno} disabled={!supportoParlato} onChange={(e) => salva({ ...p, buongiorno: e.target.checked })} />
+        Buongiorno a voce: al primo clic del mattino Guardian dice il punto della situazione (voce del PC)</label>
       <label className="row"><input type="checkbox" checked={p.parolaGuardian} onChange={(e) => salva({ ...p, parolaGuardian: e.target.checked })} />
         Di' «Guardian» per accenderlo (microfono aperto con la pagina visibile; spia in alto)</label>
       <label className="row"><input type="checkbox" checked={p.parolaBrowser} onChange={(e) => salva({ ...p, parolaBrowser: e.target.checked })} />
