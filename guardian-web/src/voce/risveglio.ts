@@ -13,12 +13,12 @@ export class Sentinella {
   private versione = 0;
   constructor(private sveglia: () => void) {}
 
-  /** Restituisce come ascolta, oppure null se non può (niente voce locale e browser non permesso). */
-  async avvia(browser: boolean): Promise<ModoAscolto | null> {
+  /** Come ascolta; null se non può (niente voce locale e browser non permesso); undefined se un avvio più nuovo l'ha superato. */
+  async avvia(browser: boolean): Promise<ModoAscolto | null | undefined> {
     this.ferma();
     const mia = ++this.versione;
     const locale = await LocaleTrascrittore.disponibile();
-    if (mia !== this.versione) return null; // fermata nel frattempo
+    if (mia !== this.versione) return undefined; // superata da un avvio più nuovo
     const tr = locale ? new LocaleTrascrittore() : browser && WebSpeechTrascrittore.disponibile() ? new WebSpeechTrascrittore() : null;
     if (!tr) return null;
     this.tr = tr;
@@ -26,7 +26,7 @@ export class Sentinella {
     try {
       await tr.avvia({ parziale: senti, finale: senti, errore: () => this.ferma() });
     } catch { this.ferma(); return null; }
-    if (mia !== this.versione) { tr.ferma(); return null; }
+    if (mia !== this.versione) { tr.ferma(); return undefined; }
     return locale ? 'locale' : 'browser';
   }
 

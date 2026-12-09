@@ -99,7 +99,7 @@ export function Risveglio() {
     const s = sentinella.current;
     if (!s) return;
     const accendi = () => {
-      if (pref.parolaGuardian && conv.fase === 'spento' && !document.hidden) void s.avvia(pref.parolaBrowser).then(setModo);
+      if (pref.parolaGuardian && conv.fase === 'spento' && !document.hidden) void s.avvia(pref.parolaBrowser).then((m) => { if (m !== undefined) setModo(m); });
       else { s.ferma(); setModo(null); }
     };
     accendi();
