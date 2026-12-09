@@ -285,6 +285,12 @@ export function ImpostazioniPanel() {
         Suoni discreti (notifiche, conversazione, lavoro finito, pianeti che nascono e spariscono)</label>
       <label className="row"><input type="checkbox" checked={p.riassuntoSera !== false} onChange={(e) => salva({ ...p, riassuntoSera: e.target.checked })} />
         Riassunto della sera in chat (dopo le 19, una volta al giorno)</label>
+      <label className="row"><input type="checkbox" checked={p.parolaGuardian} onChange={(e) => salva({ ...p, parolaGuardian: e.target.checked })} />
+        Di' «Guardian» per accenderlo (microfono aperto con la pagina visibile; spia in alto)</label>
+      <label className="row"><input type="checkbox" checked={p.parolaBrowser} onChange={(e) => salva({ ...p, parolaBrowser: e.target.checked })} />
+        Se la voce locale del PC non c'è, ascolta col browser (l'audio va ai server di Google)</label>
+      <label className="row"><input type="checkbox" checked={p.calma} onChange={(e) => salva({ ...p, calma: e.target.checked })} />
+        Modalità Calma: HUD e controlli compaiono solo quando muovi il mouse</label>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Tacciono nell'orario di silenzio. Nessun file audio: sono note brevi generate dal browser.</p>
       <div><button className="btn sm" onClick={() => setParete(true)}>Apri la modalità parete</button></div>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Per uno schermo grande in ufficio: solo lettura, scritte grandi. Indirizzo: <code>?parete=1</code>. Esc per uscire.</p>

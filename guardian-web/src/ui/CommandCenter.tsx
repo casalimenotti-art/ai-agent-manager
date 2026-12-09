@@ -6,10 +6,10 @@ import { report } from '../logic/report';
 import { rigaStato } from '../logic/rigaStato';
 import { eventiImportanti } from '../logic/rumore';
 import { fa, statoAgente, statoDispositivo } from '../logic/status';
-import { quotaAttiva } from '../logic/smistatore';
 import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
 import { GuardianCore } from './GuardianCore';
+import { Hud } from './Hud';
 import { SquadraAdesso } from './Squadra';
 import { Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './kit';
 import { OrbitaStanze, VistaStanza } from './Stanze';
@@ -48,18 +48,6 @@ export function taskImportanti(tasks: Task[], n = 7) {
     .slice(0, n);
 }
 
-/** Utilizzo Claude/Codex per PC (finestra 5 ore e settimana): solo valori letti dal bridge, scritti piccoli. */
-function UsoPc() {
-  const { snap } = useG();
-  const righe = (snap?.agents ?? []).filter((a) => a.usage && (a.usage.five_hour || a.usage.seven_day)).map((a) => {
-    const pc = snap!.devices.find((d) => d.id === a.device_id)?.nome ?? a.id;
-    const f = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
-    return { id: a.id, testo: `${pc} ${a.nome} ${f(quotaAttiva(a.usage!.five_hour))} / ${f(quotaAttiva(a.usage!.seven_day))}` };
-  });
-  if (!righe.length) return null;
-  return <ul className="uso-pc" aria-label="Utilizzo Claude e Codex per PC: 5 ore / settimana"><li aria-hidden="true">uso 5 h / settimana</li>{righe.map((r) => <li key={r.id}>{r.testo}</li>)}</ul>;
-}
-
 /** Modalità Calma: di base solo sfera, stato e chat. Controlli e telemetria compaiono al movimento/tocco o con H e svaniscono dopo 4 s di quiete. */
 function useCalma(attiva: boolean) {
   useEffect(() => {
@@ -87,7 +75,9 @@ export function CommandCenter() {
   const opz = { pingOk, ascolta, pensa: pensa || conv.fase === 'elaborazione', parla: conv.fase === 'parla' };
   const stato = statoNucleo(snap, opz);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [stanza]);
-  useCalma(!stanza);
+  const [calma, setCalma] = useState(() => leggiPreferenze().calma);
+  useEffect(() => { const f = () => setCalma(leggiPreferenze().calma); window.addEventListener('guardian:preferenze', f); return () => window.removeEventListener('guardian:preferenze', f); }, []);
+  useCalma(!stanza && calma);
   // scorrendo sotto la scena, l'overlay fisso della scena (stelle, pulsanti, chip) sparisce: sotto restano solo i pannelli
   useEffect(() => {
     const r = document.documentElement;
@@ -124,7 +114,7 @@ export function CommandCenter() {
           <div className="stellar-status" aria-label="Stato dei collegamenti">
             <button type="button" onClick={() => apri({ p: 'dispositivi' }, true)}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${Math.max(4, snap.devices.length)}` : '—'}</button>
           </div>
-          <UsoPc />
+          <Hud />
           {errore && <p className="err" role="alert">{errore}</p>}
           <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro" aria-live="polite">
             {r ? rigaStato(snap!).map((x) => (
