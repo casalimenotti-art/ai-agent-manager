@@ -1,13 +1,14 @@
-// HUD del Centro, sempre visibile sui bordi (da 1024 px): a sinistra PC e consumi, a destra decisioni e clienti.
-// Sopra c'è già la riga di stato (lavori in corso). Solo dati veri: quello che non c'è si scrive «n/d».
+// HUD del Centro sui bordi (da 1024 px): a sinistra PC e consumi, a destra prossima mossa, decisioni, clienti e soldi.
+// Sul telefono resta solo la prossima mossa, su una riga. Solo dati veri: quello che non c'è si scrive «n/d».
 import { useEffect, useMemo, useState } from 'react';
 import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
 import { euro, soldi } from '../logic/soldi';
 import { report } from '../logic/report';
 
-const OBIETTIVO_CLIENTI = 30; // obiettivo di Nova in 3 anni (pratiche/marketing-nova/0-piano.md)
 import { useG } from '../state';
+
+const OBIETTIVO_CLIENTI = 30; // obiettivo di Nova in 3 anni (pratiche/marketing-nova/0-piano.md)
 
 const STATO = { al_lavoro: ['working', 'al lavoro'], libero: ['online', 'libero'], offline: ['offline', 'spento'], limite: ['error', 'al limite'], errore: ['error', 'errore'] } as const;
 const pct = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
