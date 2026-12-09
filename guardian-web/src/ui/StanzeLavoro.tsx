@@ -1,10 +1,11 @@
 // Ondate 5 e 7: pannelli di lavoro delle stanze Vendite (pipeline) e Amministrazione (scadenze, costi).
 // Solo dati inseriti a mano con fonte; niente dati personali dei clienti (li rifiutano sia il browser sia il DB).
-import { CalendarClock, Plus, Receipt, TrendingUp } from 'lucide-react';
+import { CalendarClock, FileUp, Plus, Receipt, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { costoMese, euro, giorniA, pipelinePerFase, scadenzeDaGuardare } from '../logic/amministrazione';
 import { useG } from '../state';
 import { VENDITA_FERMA_GIORNI } from '../logic/report';
+import { leadNuovi, type LeadNuovo } from '../logic/leadCsv';
 import { etaSecondi } from '../logic/status';
 import { FASI_VENDITA, type CategoriaCosto, type FaseVendita, type Ricorrenza, type Stanza, type TipoScadenza } from '../types';
 import { Sezione, Vuoto } from './kit';
@@ -23,10 +24,20 @@ export function LavoroStanza({ st }: { st: Stanza }) {
 }
 
 function Pipeline() {
-  const { snap, source, esegui, user } = useG();
+  const { snap, source, esegui, user, toast } = useG();
   const [nuova, setNuova] = useState(false);
   const [f, setF] = useState({ azienda: '', fase: 'contatto' as FaseVendita, valore: '', passo: '', fonte: '' });
+  const [lead, setLead] = useState<{ nuovi: LeadNuovo[]; gia: number } | null>(null);
   if (!snap) return null;
+  const leggiFile = async (file?: File) => {
+    if (!file) return;
+    try { setLead(leadNuovi(await file.text(), snap.vendite, file.name)); } catch (e) { toast(e instanceof Error ? e.message : 'CSV non leggibile', true); }
+  };
+  const importa = async () => {
+    if (!lead) return;
+    const ok = await esegui(async () => { for (const l of lead.nuovi) await source.creaVendita({ ...l, fase: 'contatto' }, user.id); return true; }, `${lead.nuovi.length} lead aggiunti alla pipeline`);
+    if (ok) setLead(null);
+  };
   const p = pipelinePerFase(snap.vendite);
   const salva = async () => {
     const ok = await esegui(async () => { await source.creaVendita({ azienda: f.azienda, fase: f.fase, valore_eur: numero(f.valore), prossimo_passo: f.passo, fonte: f.fonte }, user.id); return true; }, 'Aggiunta alla pipeline');
@@ -34,7 +45,17 @@ function Pipeline() {
   };
   return (
     <Sezione titolo="Pipeline vendite" icona={TrendingUp} conta={snap.vendite.length} className="col-12 pipeline"
-      azione={<button className="btn sm" onClick={() => setNuova(!nuova)}><Plus size={14} aria-hidden />{nuova ? 'Chiudi' : 'Aggiungi'}</button>}>
+      azione={<div className="row" style={{ gap: 6 }}>
+        <label className="btn sm"><FileUp size={14} aria-hidden />Importa lead (CSV)
+          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { void leggiFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        <button className="btn sm" onClick={() => setNuova(!nuova)}><Plus size={14} aria-hidden />{nuova ? 'Chiudi' : 'Aggiungi'}</button></div>}>
+      {lead && (
+        <div className="card row" role="status" style={{ margin: '0 0 12px', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <span>{lead.nuovi.length ? `${lead.nuovi.length} aziende nuove da aggiungere come «Contatto»` : 'Nessuna azienda nuova'}{lead.gia ? ` (${lead.gia} già in pipeline o ripetute)` : ''}. Si prendono solo nome, categoria e zona.</span>
+          <span className="row" style={{ gap: 6 }}>
+            {lead.nuovi.length > 0 && <button className="btn sm primary" onClick={() => void importa()}>Aggiungi {lead.nuovi.length}</button>}
+            <button className="btn sm" onClick={() => setLead(null)}>Annulla</button></span>
+        </div>)}
       <div className="porta-numeri">
         <span><b className="mono">{p.aperte}</b> aperte</span><span><b className="mono">{euro(p.valoreAperto)}</b> in ballo</span>
         <span><b className="mono">{p.tassoVittoria === null ? '—' : `${p.tassoVittoria}%`}</b> vinte sulle chiuse</span>
