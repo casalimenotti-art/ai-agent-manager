@@ -396,6 +396,13 @@ class Esecutore:
         def aggiorna():
             return self.client.call("bridge_stato_esecuzione", **controllo) or {}
 
+        def stato_remoto():  # un singhiozzo di rete (timeout SSL) non blocca il task: si ricontrolla dopo 3 s
+            try:
+                return aggiorna().get("stato")
+            except OSError as e:  # URLError e timeout sono OSError
+                print(f"[guardian] stato del task #{t['id']} non letto, riprovo: {e}")
+                return "running"
+
         try:
             try:
                 fresco = aggiorna()
@@ -421,7 +428,7 @@ class Esecutore:
                 threading.Thread(target=wip, daemon=True).start()
             try:
                 stato, rapporto, files, negati, cartella = esegui(
-                    t, motore, binario, comandi, (lambda: aggiorna().get("stato")) if v2 else None,
+                    t, motore, binario, comandi, stato_remoto if v2 else None,
                 )
             finally:
                 fine.set()

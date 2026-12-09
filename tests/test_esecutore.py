@@ -200,3 +200,28 @@ def test_pausa_e_tetto_giornaliero_fermano_i_nuovi_task(tmp_path, monkeypatch):
     e.giro(); e.in_corso["menotti-claude"].join(5)
     e.giro()
     assert [n for n, _ in cl.chiamate].count("bridge_claim_task") == 1   # tetto raggiunto
+
+
+def test_singhiozzo_di_rete_non_blocca_il_task(monkeypatch):
+    """Task #31/#32 del 09/12: un timeout SSL verso Supabase mentre l'agente lavora bloccava il task."""
+    import urllib.error
+
+    class ClientRete(Client):
+        def call(self, nome, **kw):
+            if nome == "bridge_stato_esecuzione" and any(n == nome for n, _ in self.chiamate):
+                self.chiamate.append((nome, kw))
+                raise urllib.error.URLError("_ssl.c:993: The handshake operation timed out")
+            self.chiamate.append((nome, kw))
+            return {"stato": "running"} if nome == "bridge_stato_esecuzione" else super().call(nome, **kw) if nome == "bridge_pull_tasks" else {}
+
+    visto = {}
+    def finto_esegui(t, motore, binario, comandi, stato_remoto):
+        visto["stato"] = stato_remoto()
+        return "completed", "[codex x] fatto", [], [], None
+    monkeypatch.setattr(esecutore, "esegui", finto_esegui)
+    monkeypatch.setattr(esecutore.Esecutore, "memoria", lambda self, t: "")
+    cl = ClientRete([{"id": 32, "titolo": "x", "stato": "ready", "assigned_agent_id": "amico1-codex"}])
+    e = esecutore.Esecutore(cl, [("amico1-codex", "Codex", Coll("codex"))])
+    e.motori["amico1-codex"] = ("codex", "codex")
+    e.giro(); e.in_corso["amico1-codex"].join(30)
+    assert visto["stato"] == "running"
