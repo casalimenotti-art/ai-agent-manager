@@ -531,6 +531,29 @@ ${testoRiassunto(snap)}`, fonte: 'tasks, approvals, agents' });
   );
 }
 
+// Tasti singoli per lavorare veloce (mai mentre scrivi in un campo); «?» mostra l'elenco
+const TASTI: [string, string, Pannello['p'] | null][] = [['a', 'Da approvare', 'approvazioni'], ['n', 'Nuovo lavoro', 'lavoro'], ['t', 'Tutti i task', 'tasks'],
+  ['m', 'Mappa operativa', 'mappa'], ['i', 'Impostazioni', 'impostazioni'], ['Ctrl K', 'Cerca e comandi', null], ['F2', 'Tieni premuto e parla', null],
+  ['H', 'Mostra i controlli (modalità Calma)', null], ['Esc', 'Chiudi pannello o stanza', null], ['?', 'Questo elenco', null]];
+function Scorciatoie() {
+  const { apri } = useG(); const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable], dialog[open]:not(.scorciatoie)'))) return;
+      if (e.key === '?') { e.preventDefault(); ref.current?.open ? ref.current.close() : ref.current?.showModal(); return; }
+      const t = TASTI.find(([k, , p]) => p && k === e.key.toLowerCase());
+      if (t && !ref.current?.open) { e.preventDefault(); apri({ p: t[2]! }, true); }
+    };
+    window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
+  }, [apri]);
+  return (
+    <dialog ref={ref} className="scorciatoie" aria-labelledby="scorciatoie-titolo" onClick={(e) => { if (e.target === ref.current) ref.current.close(); }}>
+      <h2 id="scorciatoie-titolo">Scorciatoie da tastiera</h2>
+      <dl>{TASTI.map(([k, nome]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{nome}</dd></div>)}</dl>
+      <button type="button" className="btn sm" onClick={() => ref.current?.close()}>Chiudi</button>
+    </dialog>);
+}
+
 function Toasts() {
   const { toasts } = useG();
   return <div className="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`toast ${t.errore ? 'err' : ''}`}>{t.testo}
@@ -553,6 +576,7 @@ export function Shell() {
       <Dock />
       <Telemetria />
       <Palette />
+      <Scorciatoie />
       <Annunci />
       <Toasts />
     </div></>

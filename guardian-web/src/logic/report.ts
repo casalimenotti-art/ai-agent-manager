@@ -7,6 +7,7 @@ import { etaSecondi, statoAgente } from './status';
 
 export const FERMO_ORE = 24;
 export const USO_ALTO = 90;
+export const VENDITA_FERMA_GIORNI = 7;
 
 export interface Azione { priorita: 1 | 2 | 3; testo: string; ref: { tipo: 'task' | 'agent' | 'approval' | 'stanza'; id: string | number } }
 export interface Report { conteggi: Record<TaskStato, number>; aperti: number; approvazioni: number; prossime: Azione[] }
@@ -42,6 +43,12 @@ export function report(s: Snapshot, ora?: number): Report {
     const g = giorniA(sc.data, ora ? new Date(ora) : undefined);
     az.push({ priorita: g < 0 ? 1 : 2, testo: g < 0 ? `Scadenza passata da ${-g} g: ${sc.titolo}` : `Scadenza ${g === 0 ? 'oggi' : `tra ${g} g`}: ${sc.titolo}`,
       ref: { tipo: 'stanza', id: 'amministrazione' } });
+  }
+  // Solo web: vendite aperte che nessuno tocca da una settimana = cliente che si raffredda
+  for (const v of s.vendite ?? []) {
+    const g = Math.floor((etaSecondi(v.updated_at, ora) ?? 0) / 86400);
+    if (v.fase !== 'vinto' && v.fase !== 'perso' && g >= VENDITA_FERMA_GIORNI)
+      az.push({ priorita: 2, testo: `Ricontatta ${v.azienda}: ${v.fase} ferma da ${g} g${v.prossimo_passo ? ` (prossimo passo: ${v.prossimo_passo})` : ''}`, ref: { tipo: 'stanza', id: 'vendite' } });
   }
   const conteggi = Object.fromEntries(TASK_STATI.map((st) => [st, s.tasks.filter((t) => t.stato === st).length])) as Record<TaskStato, number>;
   return {

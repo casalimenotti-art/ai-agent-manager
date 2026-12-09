@@ -544,3 +544,12 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
   body:has(.spia-parola.aperta) .mossa-telefono, .shell.con-pannello .mossa-telefono, body:has(.menu-foglio) .mossa-telefono,
   body:has(.conv-barra) .mossa-telefono, .scena-sotto .mossa-telefono { display: none; }
 }
+
+/* Scorciatoie da tastiera («?») */
+.scorciatoie { width: min(420px, calc(100vw - 24px)); padding: 20px; border-radius: 14px; border: 1px solid rgba(159,232,245,.25); background: rgba(6,9,18,.97); color: #F2F6FF; }
+.scorciatoie::backdrop { background: rgba(2,4,10,.6); }
+.scorciatoie h2 { margin: 0 0 12px; font-size: 16px; }
+.scorciatoie dl { display: grid; gap: 6px; margin: 0 0 16px; }
+.scorciatoie dl div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.scorciatoie dd { margin: 0; color: rgba(242,246,255,.8); }
+.scorciatoie kbd { display: inline-block; min-width: 28px; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(242,246,255,.25); background: rgba(242,246,255,.06); font: 12px/1.6 ui-monospace, monospace; text-align: center; }

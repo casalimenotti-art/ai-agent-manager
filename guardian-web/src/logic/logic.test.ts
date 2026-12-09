@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Agent, Snapshot, Task } from '../types';
+import type { Agent, Snapshot, Task, Vendita } from '../types';
 import { suggerisci } from './assign';
 import { attivitaPerGiorno, completatiOggi, durataMediaOre, tassoCompletamento } from './metrics';
 import { DOMANDE_ESEMPIO, rispondi } from './intents';
@@ -60,6 +60,15 @@ describe('report e prossime azioni', () => {
     const approvals = [{ id: 9, task_id: 7, action: 'x', status: 'richiesta' as const, action_type: 'altro' as const, created_at: iso(5) }];
     const tasks = [task({ id: 7, stato: 'needs_approval' }), task({ id: 8, stato: 'needs_approval' })];
     expect(report(snap({ tasks, approvals }), ORA).approvazioni).toBe(2);
+  });
+
+  it('vendite aperte ferme da 7+ giorni = ricontattare; vinte, perse e recenti no', () => {
+    const v = (id: number, fase: Vendita['fase'], giorni: number, passo?: string): Vendita => ({ id, azienda: `Az${id}`, fase, prossimo_passo: passo,
+      fonte: 'f', created_by: 'm', created_at: iso(giorni * 1440), updated_at: iso(giorni * 1440) });
+    const testi = report(snap({ vendite: [v(1, 'proposta', 9, 'mandare il preventivo'), v(2, 'contatto', 3), v(3, 'vinto', 30), v(4, 'perso', 30)] }), ORA).prossime;
+    expect(testi).toHaveLength(1);
+    expect(testi[0]).toMatchObject({ priorita: 2, ref: { tipo: 'stanza', id: 'vendite' } });
+    expect(testi[0].testo).toBe('Ricontatta Az1: proposta ferma da 9 g (prossimo passo: mandare il preventivo)');
   });
 });
 
