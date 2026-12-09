@@ -116,7 +116,7 @@ const leggiMemoria = (source: ReturnType<typeof useG>['source'], id: number) => 
 };
 
 export function TasksPanel({ filtro }: Pannello) {
-  const { snap, apri, source } = useG();
+  const { snap, apri, source, esegui, user } = useG();
   const [f, setF] = useState(filtro && FILTRI[filtro] ? filtro : 'attivi');
   const [nuovo, setNuovo] = useState(filtro === 'nuovo');
   const [azienda, setAzienda] = useState('');
@@ -133,7 +133,10 @@ export function TasksPanel({ filtro }: Pannello) {
     </div>
     {nuovo && <NuovoTask onFatto={() => setNuovo(false)} />}
     {stessaCausa(lista, snap.events).map((g) => <p key={g.motivo} className="avviso-causa" role="status">
-      <b>{g.ids.length} lavori fermi per lo stesso motivo:</b> {g.motivo} <span className="dim">({g.ids.map((i) => `#${i}`).join(', ')})</span></p>)}
+      <b>{g.ids.length} lavori fermi per lo stesso motivo:</b> {g.motivo} <span className="dim">({g.ids.map((i) => `#${i}`).join(', ')})</span>
+      {/* causa sistemata (es. rete tornata): tutti di nuovo «pronti», l'agente li riprende al prossimo giro */}
+      <button type="button" className="btn sm" onClick={() => void esegui(async () => { for (const id of g.ids) await source.modificaTask(id, { stato: 'ready' }, user.id); },
+        `${g.ids.length} lavori rimessi in coda`)}>Rimetti in coda ({g.ids.length})</button></p>)}
     {lista.length === 0 ? <Vuoto icona={ListTodo} passo={f === 'attivi' ? { testo: 'Nuovo lavoro', p: 'lavoro' } : { testo: 'Vedi tutti', p: 'tasks', filtro: 'tutti' }}>Nessun task in questo filtro.</Vuoto> : (
       <div className="list">{lista.map((t) => {
         const fase = faseTask(t); const riga = t.stato === 'running' ? ultimaRiga(t, snap.logs) : undefined;
