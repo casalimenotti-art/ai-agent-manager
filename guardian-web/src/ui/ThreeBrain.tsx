@@ -215,17 +215,18 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         // impulsi che viaggiano lungo le sinapsi: più veloci e frequenti quando Guardian lavora
         const impulsi = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
           uniforms: { uTime: { value: 0 }, uAttivita: { value: 0.3 }, uColore: { value: new THREE.Color(0xdceBff) },
-            uZona1: { value: new THREE.Color() }, uZona2: { value: new THREE.Color() }, uZona3: { value: new THREE.Color() }, uAttZona: { value: new THREE.Vector3() } },
-          vertexShader: `attribute float aT; attribute float aSeme; attribute float aZona; varying float vT; varying float vSeme; varying float vZona;
-            void main() { vT = aT; vSeme = aSeme; vZona = aZona; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+            uZona1: { value: new THREE.Color() }, uZona2: { value: new THREE.Color() }, uZona3: { value: new THREE.Color() }, uAttZona: { value: new THREE.Vector3() },
+            uScO: { value: new THREE.Vector3(0, 0, 1) }, uScF: { value: 99 }, uScC: { value: new THREE.Color() } },
+          vertexShader: `attribute float aT; attribute float aSeme; attribute float aZona; uniform vec3 uScO; uniform float uScF; varying float vT; varying float vSeme; varying float vZona; varying float vSc;
+            void main() { vT = aT; vSeme = aSeme; vZona = aZona; vSc = exp(-pow((acos(clamp(dot(normalize(position), uScO), -1.0, 1.0)) - uScF) * 6.0, 2.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
           fragmentShader: `uniform float uTime; uniform float uAttivita; uniform vec3 uColore; uniform vec3 uZona1; uniform vec3 uZona2; uniform vec3 uZona3; uniform vec3 uAttZona;
-            varying float vT; varying float vSeme; varying float vZona;
+            uniform vec3 uScC; varying float vT; varying float vSeme; varying float vZona; varying float vSc;
             void main() { float ciclo = fract(uTime * (0.25 + uAttivita * 0.6) + vSeme * 7.0);
               float acceso = step(vSeme, 0.18 + uAttivita * 0.5);
               float scintilla = acceso * (1.0 - smoothstep(0.0, 0.12, abs(vT - (ciclo * 1.6 - 0.3))));
               vec3 c = uColore; float a = 0.0;
               if (vZona > 0.5 && vZona < 1.5) { c = uZona1; a = uAttZona.x; } else if (vZona > 1.5 && vZona < 2.5) { c = uZona2; a = uAttZona.y; } else if (vZona > 2.5) { c = uZona3; a = uAttZona.z; }
-              gl_FragColor = vec4(mix(uColore, c * 1.4, a), 0.14 + a * 0.12 + scintilla * (0.75 + a * 0.4)); }`,
+              gl_FragColor = vec4(mix(mix(uColore, c * 1.4, a), uScC, vSc), 0.14 + a * 0.12 + scintilla * (0.75 + a * 0.4) + vSc * 0.85); }`,
         });
         neural.add(new THREE.LineSegments(filamentGeometry, impulsi));
         coloriZona.forEach((c, k) => (impulsi.uniforms[`uZona${k + 1}`].value as import('three').Color).copy(c));
@@ -457,7 +458,9 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           return { o, m, partenza: -1 };
         });
         let prossimaOnda = 0; let eventoVisto = ultimoEventoRef.current;
-        const lanciaOnda = (now: number, colore: number) => { const w = onde[prossimaOnda]; prossimaOnda = (prossimaOnda + 1) % onde.length; w.partenza = now; w.m.color.setHex(colore); };
+        // scarica sulla rete: ogni evento vero accende i neuroni con un'onda che parte da un punto a caso (come l'accensione)
+        const scarica = { t0: -1e9, o: new THREE.Vector3(0, 0, 1), c: new THREE.Color() };
+        const lanciaOnda = (now: number, colore: number) => { scarica.t0 = now; scarica.o.randomDirection(); scarica.c.setHex(colore); const w = onde[prossimaOnda]; prossimaOnda = (prossimaOnda + 1) % onde.length; w.partenza = now; w.m.color.setHex(colore); };
 
         let larghezza = 0; let altezza = 0;
         const size = () => {
@@ -565,8 +568,16 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           impulsi.uniforms.uAttZona.value.set(attivitaZona[0], attivitaZona[1], attivitaZona[2]);
           const ampiezza = statoAttuale === 'offline' ? 0 : (busy ? 1.1 : 0.5) + lampo * 1.6;
           const velocita = busy ? 3.2 : 1.2; const dx = Math.cos(t * 0.35); const dz = Math.sin(t * 0.35);
+          const fronte = (now - scarica.t0) / 1000 * 1.4; const scaricaViva = !ridotto && fronte < Math.PI + 0.6;
+          impulsi.uniforms.uScF.value = scaricaViva ? fronte : 99; impulsi.uniforms.uScO.value.copy(scarica.o); impulsi.uniforms.uScC.value.copy(scarica.c);
           for (let offset = 0; offset < puntiVisibili; offset++) {
             const i = indiciPunti[offset];
+            if (scaricaViva && i < N) { // il fronte corre sulla superficie: il neurone si accende del colore dell'evento e poi torna
+              const px = shellPositions[i * 3], py = shellPositions[i * 3 + 1], pz = shellPositions[i * 3 + 2];
+              const d = Math.acos(Math.max(-1, Math.min(1, (px * scarica.o.x + py * scarica.o.y + pz * scarica.o.z) / Math.hypot(px, py, pz))));
+              const e = Math.exp(-(((d - fronte) * 6) ** 2));
+              if (e > 0.02) { const v = luciBase[i * 3] * (0.6 + 2.2 * e); luci[i * 3] = v * scarica.c.r; luci[i * 3 + 1] = v * scarica.c.g; luci[i * 3 + 2] = v * scarica.c.b; continue; }
+            }
             const fase = shellPositions[i * 3] * dx + shellPositions[i * 3 + 1] * 0.45 + shellPositions[i * 3 + 2] * dz;
             const onda = Math.max(0, Math.sin(fase * 5 - t * velocita)) ** 4;
             const v = luciBase[i * 3] * (0.55 + ampiezza * onda); const k = zona[i] - 1; const a = k >= 0 ? attivitaZona[k] : 0;
