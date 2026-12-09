@@ -56,7 +56,7 @@ export function Hud() {
         })}
       </ul>
       <h2 className="hud-titolo">Appena successo</h2>
-      {(() => { const ev = eventiImportanti(snap.events).slice(0, 4);
+      {(() => { const ev = eventiImportanti(snap.events).slice(0, 3);
         return ev.length === 0 ? <p className="dim hud-vuoto">Niente di nuovo.</p> : (
           <ul>{ev.map((e) => (
             <li key={e.id}><button type="button" className="hud-riga hud-evento" onClick={() => apri(e.task_id ? { p: 'task', id: String(e.task_id) } : { p: 'attivita' }, true)}>
