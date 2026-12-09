@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
 import { euro, soldi } from '../logic/soldi';
+import { report } from '../logic/report';
 import { useG } from '../state';
 
 const STATO = { al_lavoro: ['working', 'al lavoro'], libero: ['online', 'libero'], offline: ['offline', 'spento'], limite: ['error', 'al limite'], errore: ['error', 'errore'] } as const;
@@ -21,6 +22,7 @@ export function Hud() {
     ...snap.tasks.filter((t) => t.stato === 'needs_approval' && !richieste.some((a) => a.task_id === t.id))
       .map((t) => ({ k: `t${t.id}`, testo: `#${t.id} ${t.titolo}`, p: { p: 'task' as const, id: String(t.id) } }))];
   const sd = soldi(snap.vendite, snap.costi, new Date(ora));
+  const mossa = report(snap, ora).prossime[0];
 
   return (<>
     <aside className="hud hud-sx" aria-label="PC e consumi">
@@ -40,6 +42,9 @@ export function Hud() {
       </ul>
     </aside>
     <aside className="hud hud-dx" aria-label="Da approvare, clienti e soldi">
+      {mossa && <button type="button" className={`hud-mossa p${mossa.priorita}`} onClick={() => mossa.ref.tipo === 'stanza' ? apriStanza(String(mossa.ref.id))
+        : apri(mossa.ref.tipo === 'task' ? { p: 'task', id: String(mossa.ref.id) } : mossa.ref.tipo === 'agent' ? { p: 'agente', id: String(mossa.ref.id) } : { p: 'approvazione', id: String(mossa.ref.id) }, true)}>
+        <span className="hud-titolo">Prossima mossa · {mossa.priorita === 1 ? 'ora' : mossa.priorita === 2 ? 'presto' : 'poi'}</span>{mossa.testo}</button>}
       <h2 className="hud-titolo">Da approvare <span className="hud-conta">{attese.length}</span></h2>
       {attese.length === 0 ? <p className="dim hud-vuoto">Niente in attesa.</p> : (
         <ul>{attese.slice(0, 3).map((a) => (

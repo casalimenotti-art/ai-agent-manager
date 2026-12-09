@@ -501,3 +501,10 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 }
 .hud-link { border: 0; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(242,246,255,.3); text-underline-offset: 3px; }
 .hud-link:focus-visible { outline: 2px solid #9FE8F5; outline-offset: 2px; }
+.hud-mossa { display: grid; gap: 2px; width: 100%; margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(159,232,245,.35); background: rgba(159,232,245,.07);
+  color: #F2F6FF; font: inherit; text-align: left; cursor: pointer; }
+.hud-mossa .hud-titolo { margin: 0; color: #9FE8F5; }
+.hud-mossa.p1 { border-color: rgba(255,217,160,.55); background: rgba(255,217,160,.08); }
+.hud-mossa.p1 .hud-titolo { color: #FFD9A0; }
+.hud-mossa:hover { background: rgba(159,232,245,.12); }
+.hud-mossa:focus-visible { outline: 2px solid #9FE8F5; outline-offset: 2px; }
