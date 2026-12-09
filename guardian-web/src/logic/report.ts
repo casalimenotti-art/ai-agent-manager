@@ -4,6 +4,7 @@ import { TASK_STATI, TASK_TERMINALI } from '../types';
 import { suggerisci } from './assign';
 import { giorniA, scadenzeDaGuardare } from './amministrazione';
 import { etaSecondi, statoAgente } from './status';
+import { quotaAttiva } from './smistatore';
 
 export const FERMO_ORE = 24;
 export const USO_ALTO = 90;
@@ -21,8 +22,14 @@ export function report(s: Snapshot, ora?: number): Report {
     const st = statoAgente(a, ora);
     if (st === 'error') az.push({ priorita: 1, testo: `Controlla l'agente ${a.nome}: ${a.error || 'in errore'}`, ref: { tipo: 'agent', id: a.id } });
     else if (st === 'needs_approval') az.push({ priorita: 1, testo: `${a.nome} aspetta un permesso sul PC di ${a.user_id}`, ref: { tipo: 'agent', id: a.id } });
-    const uso = Math.max(0, ...Object.values(a.usage || {}).map((w) => (w && typeof w.pct === 'number' ? w.pct : 0)));
-    if (uso >= USO_ALTO) az.push({ priorita: 2, testo: `${a.nome} è al ${Math.round(uso)}% di utilizzo: salva un handoff prima del limite`, ref: { tipo: 'agent', id: a.id } });
+    // solo finestre ancora valide (oltre il reset la percentuale è vecchia); al 100% il limite c'è già: niente «prima del limite»
+    const finestre = Object.values(a.usage || {}).filter((w) => quotaAttiva(w, ora) !== undefined);
+    const piena = finestre.find((w) => w!.pct >= 100);
+    const uso = Math.max(0, ...finestre.map((w) => w!.pct));
+    if (piena) {
+      const r = typeof piena.resets_at === 'number' ? new Date(piena.resets_at < 1e12 ? piena.resets_at * 1000 : piena.resets_at) : typeof piena.resets_at === 'string' ? new Date(piena.resets_at) : null;
+      az.push({ priorita: 3, testo: `${a.nome} ha finito la quota${r && !Number.isNaN(r.getTime()) ? `: riparte ${r.toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}; il lavoro va agli altri agenti`, ref: { tipo: 'agent', id: a.id } });
+    } else if (uso >= USO_ALTO) az.push({ priorita: 2, testo: `${a.nome} è al ${Math.round(uso)}% di utilizzo: salva un handoff prima del limite`, ref: { tipo: 'agent', id: a.id } });
   }
   for (const t of s.tasks) {
     const ref = { tipo: 'task' as const, id: t.id };

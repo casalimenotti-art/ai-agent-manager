@@ -56,6 +56,14 @@ describe('report e prossime azioni', () => {
     expect(r.aperti).toBe(4); // failed e completed sono chiusi
   });
 
+  it('quota finita = priorità bassa senza «prima del limite»; quota scaduta = ignorata', () => {
+    const futuro = Math.floor(ORA / 1000) + 3600, passato = Math.floor(ORA / 1000) - 3600;
+    const t = (u: Agent['usage']) => report(snap({ agents: [agente({ nome: 'Codex', usage: u })] }), ORA).prossime;
+    expect(t({ seven_day: { pct: 100, resets_at: futuro } })[0]).toMatchObject({ priorita: 3 });
+    expect(t({ seven_day: { pct: 100, resets_at: futuro } })[0].testo).toMatch(/^Codex ha finito la quota: riparte /);
+    expect(t({ seven_day: { pct: 100, resets_at: passato } })).toHaveLength(0);
+  });
+
   it('conta i task da approvare anche senza richiesta, senza doppioni', () => {
     const approvals = [{ id: 9, task_id: 7, action: 'x', status: 'richiesta' as const, action_type: 'altro' as const, created_at: iso(5) }];
     const tasks = [task({ id: 7, stato: 'needs_approval' }), task({ id: 8, stato: 'needs_approval' })];
