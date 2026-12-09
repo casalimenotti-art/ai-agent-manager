@@ -58,7 +58,7 @@ class Motore {
     this.set({ fase: 'ascolto', trascrittore: this.tr.nome, privato: this.tr.privato });
     const ciclo = () => {
       const liv = this.mic?.livello() ?? 0;
-      if (Math.abs(liv - this.stato.livello) > 0.004) this.set({ livello: liv });
+      this.stato.livello = liv; // letto a ogni frame dal volto: niente notifica a React (niente render per frame)
       document.documentElement.style.setProperty('--livello', String(Math.min(1, liv * 8)));
       if (this.stato.fase === 'parla' && this.barge.passo(liv, performance.now())) this.interrompi(true);
       if (this.stato.fase === 'ascolto' && Date.now() - this.ultimaAttivita > SILENZIO_FINE_MS) { this.ferma(); return; }

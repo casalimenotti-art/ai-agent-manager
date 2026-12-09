@@ -1,5 +1,6 @@
 // Sfondo vivo dell'HQ: il volto di Nova Sentinel. Strati renderizzati in Blender, composti dal vivo con WebGL2.
 // Si anima solo con stati reali (conversazione, nucleo, richieste, eventi). Non segue il cursore.
+import { motore } from '../voce/motore';
 import { useEffect, useRef, useState } from 'react';
 import { statoNucleo } from '../logic/guardian';
 import { leggiPreferenze, useG } from '../state';
@@ -89,7 +90,7 @@ export default function VoltoSfondo({ punto = [0.62, 0.42] }: { punto?: [number,
         if (document.hidden) return;
         const dt = Math.min(0.1, (ora - ultimo) / 1000); ultimo = ora;
         decadiAmpiezza(dt);
-        const i: Ingressi = { ...ingressi.current, ampiezzaVoce: segnali.ampiezza, ultimaRichiesta: segnali.ultimaRichiesta, ultimoEvento: segnali.ultimoEvento, adesso: ora };
+        const i: Ingressi = { ...ingressi.current, livelloMic: motore.stato.livello, ampiezzaVoce: segnali.ampiezza, ultimaRichiesta: segnali.ultimaRichiesta, ultimoEvento: segnali.ultimoEvento, adesso: ora };
         prec = statoVolto(i, prec, dt);
         rot += prec.velocitaAnelli * dt * 0.8;
         if (prec.flash > 0.05 && !inLampo) { lampi++; contenitore.current?.setAttribute('data-volto-lampi', String(lampi)); }
