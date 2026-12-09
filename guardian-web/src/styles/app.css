@@ -493,3 +493,4 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .calma:not(.calma-visibile) .hud:not(:focus-within) { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) { .calma .hud { transition: opacity .7s ease; } }
 @media (min-width: 1024px) { .stellar-status { display: none; } } /* i PC li mostra l'HUD a sinistra */
+@media (min-width: 1280px) { .cc .hero-comandi { position: fixed; top: auto; left: auto; right: 16px; bottom: 16px; transform: none; z-index: 4; } } /* fuori dalla sfera, nell'angolo libero */

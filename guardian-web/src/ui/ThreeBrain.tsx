@@ -94,7 +94,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
         camera.position.z = 7.2;
         renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-        const rapportoPixel = Math.min(innerWidth < 600 ? 1 : 1.5, window.devicePixelRatio || 1); // telefono: DPR 1
+        const rapportoPixel = Math.min(innerWidth < 600 ? 1.5 : 2, window.devicePixelRatio || 1); // nitido anche sul telefono (la rete è leggera)
         renderer.setPixelRatio(rapportoPixel);
         renderer.setClearColor(0x000000, 0);
         renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -127,19 +127,16 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const fuoco = new THREE.Vector3(); const raggio = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let clicDa: { x: number; y: number } | null = null;
 
         const piccolo = innerWidth < 600;
-        const N = piccolo ? 3200 : 7600; const NC = piccolo ? 520 : 1100; const NI = piccolo ? 500 : 1300; const NT = piccolo ? 120 : 260;
+        // rete neurale dell'accensione (scelta del titolare 09/12): neuroni sparsi sulla sfera e sinapsi ai vicini, niente bande né anelli
+        const N = piccolo ? 900 : 1800; const NC = 0; const NI = 0; const NT = 0;
         const TOT = N + NC + NI + NT;
         const shellPositions = new Float32Array(TOT * 3); const luci = new Float32Array(TOT * 3);
         let seme = 7; const rnd = () => { seme = (seme * 16807) % 2147483647; return seme / 2147483647; };
-        const cresta = (v: number) => 1 - Math.abs(Math.sin(v)); // pieghe nette come i giri cerebrali
         // nucleo astratto: sfera di energia a bande (scelta del titolare), anelli di particelle, nucleo interno e getti ai poli
-        for (let i = 0; i < N; i++) {
-          const y = 1 - (2 * (i + 0.5)) / N; const r = Math.sqrt(1 - y * y); const t = i * 2.399963;
-          const x = Math.cos(t) * r; const z = Math.sin(t) * r;
-          const bande = 0.06 * cresta(y * 9 + Math.sin(x * 3 + z * 2) * 1.4) + 0.035 * cresta((x - z) * 7 + y * 3) + 0.02 * rnd();
-          const raggio = 0.86 + bande;
-          shellPositions.set([x * raggio, y * raggio * 0.94, z * raggio], i * 3);
-          const l = 0.32 + 0.68 * bande / 0.115; luci.set([l, l, l], i * 3);
+        for (let i = 0; i < N; i++) { // direzione a caso uniforme + leggero spessore: sembra viva, non una gabbia
+          const y = 2 * rnd() - 1; const a = rnd() * Math.PI * 2; const r = Math.sqrt(1 - y * y); const raggio = 0.86 + rnd() * 0.09;
+          shellPositions.set([Math.cos(a) * r * raggio, y * raggio, Math.sin(a) * r * raggio], i * 3);
+          const l = 0.55 + 0.45 * rnd(); luci.set([l, l, l], i * 3);
         }
         for (let k = 0; k < NC; k++) { // anello di energia inclinato attorno al nucleo
           const i = N + k; const a = rnd() * Math.PI * 2; const rr = 1.16 + (rnd() - 0.5) * 0.08;
@@ -183,7 +180,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const gr = tc.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
         tc.fillStyle = gr; tc.fillRect(0, 0, 32, 32);
         const stella = new THREE.CanvasTexture(tela);
-        const shellPoints = new THREE.Points(shell, new THREE.PointsMaterial({ color: 0xdceBff, size: piccolo ? 0.04 : 0.032, map: stella, vertexColors: true, transparent: true,
+        const shellPoints = new THREE.Points(shell, new THREE.PointsMaterial({ color: 0xdceBff, size: piccolo ? 0.07 : 0.055, map: stella, vertexColors: true, transparent: true,
           opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
         // materiale bianco: il colore dello stato va nei punti, così le zone delle stanze tengono il loro colore
         shellPoints.material.color.setHex(0xffffff);
@@ -191,7 +188,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         neural.add(shellPoints);
 
         // sinapsi: ogni punto di un campione si collega ai 3 vicini più prossimi (griglia spaziale: niente confronti tutti-con-tutti)
-        const M = piccolo ? 900 : 2200; const passo = 0.16; const griglia = new Map<string, number[]>();
+        const M = TOT; const passo = 0.16; const griglia = new Map<string, number[]>();
         const campione = Array.from({ length: M }, (_, i) => Math.floor((i * TOT) / M));
         const cella = (i: number) => [0, 1, 2].map((c) => Math.floor(shellPositions[i * 3 + c] / passo));
         for (const i of campione) { const k = cella(i).join(','); const lista = griglia.get(k); if (lista) lista.push(i); else griglia.set(k, [i]); }
@@ -228,7 +225,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
               float scintilla = acceso * (1.0 - smoothstep(0.0, 0.12, abs(vT - (ciclo * 1.6 - 0.3))));
               vec3 c = uColore; float a = 0.0;
               if (vZona > 0.5 && vZona < 1.5) { c = uZona1; a = uAttZona.x; } else if (vZona > 1.5 && vZona < 2.5) { c = uZona2; a = uAttZona.y; } else if (vZona > 2.5) { c = uZona3; a = uAttZona.z; }
-              gl_FragColor = vec4(mix(uColore, c * 1.4, a), 0.07 + a * 0.12 + scintilla * (0.75 + a * 0.4)); }`,
+              gl_FragColor = vec4(mix(uColore, c * 1.4, a), 0.14 + a * 0.12 + scintilla * (0.75 + a * 0.4)); }`,
         });
         neural.add(new THREE.LineSegments(filamentGeometry, impulsi));
         coloriZona.forEach((c, k) => (impulsi.uniforms[`uZona${k + 1}`].value as import('three').Color).copy(c));
@@ -558,7 +555,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           const breath = 1 + Math.sin(t * (busy ? 1.8 : 0.55)) * (busy ? 0.045 : 0.03) + pulse + apertura * 0.09 - chiusura * 0.06;
           neural.scale.setScalar(breath);
           fresnelMat.uniforms.uTime.value = ridotto ? 0 : t;
-          fresnelMat.uniforms.uForza.value = statoAttuale === 'offline' ? 0.1 : 0.28 + apertura * 0.55 + chiusura * 0.9;
+          fresnelMat.uniforms.uForza.value = statoAttuale === 'offline' ? 0.05 : 0.1 + apertura * 0.35 + chiusura * 0.9;
           fresnelMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xff2bd6 : busy ? 0xff5fc8 : 0x22f0ff);
           // onde di attività che attraversano la corteccia (direzione che ruota) + lampo dopo un evento degli agenti
           const lampo = ridotto ? 0 : Math.max(0, 1 - (Date.now() - ultimoEventoRef.current) / 4000);
@@ -688,7 +685,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             shell.setDrawRange(0, puntiVisibili);
             filamentGeometry.setDrawRange(0, sinapsiVisibili * 2);
             starGeometry.setDrawRange(0, 280);
-            renderer?.setPixelRatio(rapportoPixel * (livelloQualita === 1 ? 0.75 : 0.55));
+            renderer?.setPixelRatio(Math.max(1, rapportoPixel * (livelloQualita === 1 ? 0.75 : 0.6))); // mai sotto 1: sgranato si vede
             rootEl?.setAttribute('data-atlas-polvere', '280');
             rootEl?.setAttribute('data-atlas-punti', String(puntiVisibili));
             rootEl?.setAttribute('data-atlas-sinapsi', String(sinapsiVisibili));
