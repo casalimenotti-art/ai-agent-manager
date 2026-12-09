@@ -101,6 +101,10 @@ describe('router di intenti senza AI', () => {
     expect(rispondi('Quanti agenti sono attivi?', s, ORA)!.testo).toContain('1 agenti al lavoro');
     expect(rispondi('Cosa è bloccato?', s, ORA)!.testo).toContain('#1 Sito');
     expect(rispondi('Scrivimi una poesia', s, ORA)).toBeNull();
+    const vendite: Vendita[] = [{ id: 1, azienda: 'Ottica', fase: 'proposta', fonte: 'f', created_by: 'm', created_at: iso(15000), updated_at: iso(12000) },
+      { id: 2, azienda: 'Palestra', fase: 'vinto', valore_eur: 900, fonte: 'f', created_by: 'm', created_at: iso(600), updated_at: iso(60) }];
+    expect(rispondi('Chi devo ricontattare?', snap({ vendite }), ORA)!.testo).toBe('1 da ricontattare (ferme da almeno 7 giorni):\n- Ottica: proposta ferma da 8 g');
+    expect(rispondi('Quanti clienti abbiamo?', snap({ vendite }), ORA)!.testo).toMatch(/^1 clienti su 30\. Vinto nel mese 900/);
   });
 });
 

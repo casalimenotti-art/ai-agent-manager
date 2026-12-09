@@ -2,7 +2,8 @@
 import type { Snapshot } from '../types';
 import { costoMese, euro, giorniA, pipelinePerFase, scadenzeDaGuardare } from './amministrazione';
 import { agentiAlLavoro, completatiOggi, tassoCompletamento } from './metrics';
-import { report } from './report';
+import { report, VENDITA_FERMA_GIORNI } from './report';
+import { mesiAllObiettivo, soldi } from './soldi';
 import { statoAgente } from './status';
 
 export interface Risposta { testo: string; fonte: string; apri?: { p: string; filtro?: string }; /** stanza da aprire (Vendite, Amministrazione) */ stanza?: string }
@@ -47,6 +48,16 @@ export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta |
     return { testo: s.costi?.length ? `Questo mese: ${euro(m.totale)} (${m.ricorrenti} costi ricorrenti).` : 'Nessun costo inserito: la stanza Amministrazione è vuota.',
       fonte: 'tabella costi: mensili + annuali/12 + una tantum del mese', stanza: 'amministrazione' };
   }
+  if (ha(q, 'ricontatt', 'richiam', 'chi devo chiamare', 'chi chiamo', 'clienti fermi', 'vendite ferme')) {
+    const r = report(s, ora).prossime.filter((a) => a.testo.startsWith('Ricontatta '));
+    return { testo: r.length ? `${r.length} da ricontattare (ferme da almeno ${VENDITA_FERMA_GIORNI} giorni):\n${r.slice(0, 5).map((a) => `- ${a.testo.slice(11)}`).join('\n')}`
+      : `Nessuna vendita aperta ferma da più di ${VENDITA_FERMA_GIORNI} giorni.`, fonte: 'vendite_pipeline: ultimo aggiornamento', stanza: 'vendite' };
+  }
+  if (ha(q, 'clienti') && ha(q, 'quant', 'obiettiv', 'come va', 'a che punto')) {
+    const sd = soldi(s.vendite ?? [], s.costi ?? [], ora ? new Date(ora) : undefined); const m = mesiAllObiettivo(s.vendite ?? [], 30, ora ? new Date(ora) : undefined);
+    return { testo: `${sd.clienti} clienti su 30. Vinto nel mese ${euro(sd.vintoMese)}, in trattativa ${euro(sd.pipeline)}.${m !== null ? ` Di questo passo l'obiettivo arriva tra ${m} mesi.` : ''}`,
+      fonte: 'vendite_pipeline (fase vinto) e costi', stanza: 'vendite' };
+  }
   if (ha(q, 'pipeline', 'preventiv', 'trattativ') || (ha(q, 'vendit') && ha(q, 'come va', 'andamento', 'quant'))) {
     const p = pipelinePerFase(s.vendite ?? []);
     return { testo: s.vendite?.length ? `Pipeline: ${p.aperte} aperte per ${euro(p.valoreAperto)}; ${p.fasi.proposta.numero} proposte e ${p.fasi.trattativa.numero} trattative; ${p.fasi.vinto.numero} vinte.`
@@ -67,7 +78,7 @@ export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta |
 }
 
 export const DOMANDE_ESEMPIO = ['Quanti agenti sono attivi?', 'Quanti task abbiamo completato oggi?', 'Cosa è bloccato?',
-  'Ci sono approvazioni in attesa?', 'Cosa mi consigli di fare?', 'Fammi un riepilogo della giornata'];
+  'Ci sono approvazioni in attesa?', 'Chi devo ricontattare?', 'Quanti clienti abbiamo?', 'Cosa mi consigli di fare?', 'Fammi un riepilogo della giornata'];
 
 /** Domande su "questo task / questo agente / questa azienda" usando solo il contesto minimo del pannello aperto. */
 export function rispondiConContesto(domanda: string, s: Snapshot, ctx: { p: string; id?: string } | null, ora?: number): Risposta | null {
