@@ -335,6 +335,21 @@ def esegui(t: dict, motore: str, binario: str, comandi=(), stato_remoto=None) ->
     return ("completed" if ok else "blocked"), rapporto, files, [], cartella
 
 
+RIPROVA_PAUSA = 5
+
+
+def riprova(f, volte=3):
+    """Scrittura finale del task: un errore di rete passeggero non deve lasciarlo appeso in «running»."""
+    for i in range(volte):
+        try:
+            return f()
+        except OSError as e:  # URLError, timeout, connessione chiusa
+            if i == volte - 1:
+                raise
+            print(f"[guardian] rete instabile, riprovo tra {RIPROVA_PAUSA} s: {e}")
+            time.sleep(RIPROVA_PAUSA)
+
+
 class Esecutore:
     """Da chiamare a ogni giro del bridge: prende al massimo un task per agente libero e lo lancia in un thread."""
 
@@ -437,14 +452,14 @@ class Esecutore:
                                            richieste=[{"comando": c, "giudizio": giudizio(c)} for c in negati]):
                     return
                 stato, rapporto = "blocked", "Comandi sospesi. Il centro approvazioni del bridge non è disponibile. " + rapporto
-            fresco = aggiorna() if v2 else self.client.call("bridge_task_update", task_id=t["id"]) or {}
+            fresco = riprova(aggiorna) if v2 else self.client.call("bridge_task_update", task_id=t["id"]) or {}
             t = {**t, "next_step": fresco.get("next_step") or t.get("next_step")}
             sb_mio = SBLOCCA.search(t.get("next_step") or "")
             prossimo = (rapporto[:900] + (f"\n{sb_mio.group(0).strip()}" if sb_mio else ""))[:1000]
             if v2:
-                scritto = self.client.call("bridge_termina_esecuzione", **controllo,
-                                          stato="blocked" if stato == "cancelled" else stato,
-                                          rapporto=rapporto, files=files, prossimo=prossimo)
+                scritto = riprova(lambda: self.client.call("bridge_termina_esecuzione", **controllo,
+                                                           stato="blocked" if stato == "cancelled" else stato,
+                                                           rapporto=rapporto, files=files, prossimo=prossimo))
                 if not scritto:
                     return
             else:

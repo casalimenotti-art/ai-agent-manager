@@ -225,3 +225,26 @@ def test_singhiozzo_di_rete_non_blocca_il_task(monkeypatch):
     e.motori["amico1-codex"] = ("codex", "codex")
     e.giro(); e.in_corso["amico1-codex"].join(30)
     assert visto["stato"] == "running"
+
+
+def test_scrittura_finale_riprova_se_la_rete_cade(monkeypatch):
+    import urllib.error
+    monkeypatch.setattr(esecutore, "RIPROVA_PAUSA", 0)
+    errori = iter([urllib.error.URLError("RemoteDisconnected")])
+
+    class ClientFine(Client):
+        def call(self, nome, **kw):
+            if nome == "bridge_termina_esecuzione" and (e := next(errori, None)):
+                self.chiamate.append((nome, kw)); raise e
+            if nome == "bridge_stato_esecuzione":
+                self.chiamate.append((nome, kw)); return {"stato": "running"}
+            return super().call(nome, **kw)
+
+    monkeypatch.setattr(esecutore, "esegui", lambda *a, **k: ("completed", "[codex x] fatto", [], [], None))
+    monkeypatch.setattr(esecutore.Esecutore, "memoria", lambda self, t: "")
+    cl = ClientFine([{"id": 31, "titolo": "x", "stato": "ready", "assigned_agent_id": "amico1-codex"}])
+    e = esecutore.Esecutore(cl, [("amico1-codex", "Codex", Coll("codex"))])
+    e.motori["amico1-codex"] = ("codex", "codex")
+    e.giro(); e.in_corso["amico1-codex"].join(30)
+    fine = [kw for n, kw in cl.chiamate if n == "bridge_termina_esecuzione"]
+    assert len(fine) == 2 and fine[-1]["stato"] == "completed"
