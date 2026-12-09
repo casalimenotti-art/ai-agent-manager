@@ -51,7 +51,7 @@ export function Hud() {
       {attese.length === 0 ? <p className="dim hud-vuoto">Niente in attesa.</p> : (
         <ul>{attese.slice(0, 3).map((a) => (
           <li key={a.k}><button type="button" className="hud-riga" onClick={() => apri(a.p, true)}>
-            <span className="hud-chi">{a.testo}</span></button></li>))}
+            <span className="hud-chi" title={a.testo}>{a.testo}</span></button></li>))}
           {attese.length > 3 && <li><button type="button" className="hud-riga dim" onClick={() => apri({ p: 'approvazioni' }, true)}>e altre {attese.length - 3}…</button></li>}
         </ul>)}
       <h2 className="hud-titolo"><button type="button" className="hud-link" onClick={() => apriStanza('vendite')}>Clienti e soldi</button></h2>
