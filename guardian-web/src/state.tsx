@@ -159,8 +159,9 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
 /** Preferenze personali (solo interfaccia): localStorage, con fallback se non disponibile. */
 export interface Preferenze { voce: boolean; livello: 'silenzio' | 'critici' | 'importanti' | 'tutti'; silenzioDa: string; silenzioA: string; animazioni: boolean; coloriStanze: 'accesa' | 'soft'; suoni: boolean;
   /** volto di Nova Sentinel come sfondo: animato (WebGL), immagine ferma o spento */ volto: 'acceso' | 'immagine' | 'spento'; /** sfondo del Centro: Atlas (costellazione) o Volto */ sfondo: 'atlas' | 'volto'; vetro: 'forte' | 'leggero' | 'spento';
-  /** tendina dei numeri del Centro: chiusa all'avvio */ numeriAperti: boolean; dettagliAperti: boolean; /** proposta 23 */ riassuntoSera: boolean }
-const PREF_DEFAULT: Preferenze = { voce: false, livello: 'critici', silenzioDa: '22:00', silenzioA: '08:00', animazioni: true, coloriStanze: 'accesa', suoni: false, volto: 'acceso', sfondo: 'atlas', vetro: 'leggero', numeriAperti: false, dettagliAperti: false, riassuntoSera: true };
+  /** tendina dei numeri del Centro: chiusa all'avvio */ numeriAperti: boolean; dettagliAperti: boolean; /** proposta 23 */ riassuntoSera: boolean;
+  /** di' «Guardian» per svegliarlo (ascolto locale); browser = anche col riconoscimento di Chrome, che manda l'audio a Google */ parolaGuardian: boolean; parolaBrowser: boolean }
+const PREF_DEFAULT: Preferenze = { voce: false, livello: 'critici', silenzioDa: '22:00', silenzioA: '08:00', animazioni: true, coloriStanze: 'accesa', suoni: false, volto: 'acceso', sfondo: 'atlas', vetro: 'leggero', numeriAperti: false, dettagliAperti: false, riassuntoSera: true, parolaGuardian: true, parolaBrowser: false };
 export function leggiPreferenze(): Preferenze {
   try { return { ...PREF_DEFAULT, ...JSON.parse(localStorage.getItem('guardian.pref') || '{}') }; } catch { return PREF_DEFAULT; }
 }

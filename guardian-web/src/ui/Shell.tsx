@@ -10,6 +10,7 @@ import type { ActivityEvent } from '../types';
 import { leggiPreferenze, salvaPreferenze, useG, type Messaggio, type Pannello } from '../state';
 import { CommandCenter } from './CommandCenter';
 import { BarraConversazione, PulsanteConversazione, useConversazione } from './Conversazione';
+import { Risveglio } from './Risveglio';
 import { useRispondi } from './useRispondi';
 import { suona } from './suoni';
 import { Parete } from './Parete';
@@ -534,7 +535,7 @@ export function Shell() {
   if (parete) return <>{volto}<Parete /><Annunci /><Toasts /></>;
   const classi = ['shell', pannello && PANNELLI[pannello.p] ? 'con-pannello' : '', pannello && PANNELLI[pannello.p]?.largo ? 'pannello-lg' : ''].join(' ');
   return (
-    <>{volto}<div className={classi}>
+    <>{volto}<Risveglio /><div className={classi}>
       <Header />
       <Rail />
       <main className="main" id="centro"><CommandCenter /></main>
