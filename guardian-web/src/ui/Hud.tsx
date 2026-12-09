@@ -26,7 +26,13 @@ export function Hud() {
   const sd = soldi(snap.vendite, snap.costi, new Date(ora));
   const mossa = report(snap, ora).prossime[0];
 
+  const bottoneMossa = (classe: string) => mossa && (
+    <button type="button" className={`${classe} p${mossa.priorita}`} onClick={() => mossa.ref.tipo === 'stanza' ? apriStanza(String(mossa.ref.id))
+        : apri(mossa.ref.tipo === 'task' ? { p: 'task', id: String(mossa.ref.id) } : mossa.ref.tipo === 'agent' ? { p: 'agente', id: String(mossa.ref.id) } : { p: 'approvazione', id: String(mossa.ref.id) }, true)}>
+        <span className="hud-titolo">Prossima mossa · {mossa.priorita === 1 ? 'ora' : mossa.priorita === 2 ? 'presto' : 'poi'}</span>{mossa.testo}</button>);
+
   return (<>
+    {bottoneMossa('mossa-telefono')}
     <aside className="hud hud-sx" aria-label="PC e consumi">
       <h2 className="hud-titolo">PC e consumi</h2>
       <ul>
@@ -44,9 +50,7 @@ export function Hud() {
       </ul>
     </aside>
     <aside className="hud hud-dx" aria-label="Da approvare, clienti e soldi">
-      {mossa && <button type="button" className={`hud-mossa p${mossa.priorita}`} onClick={() => mossa.ref.tipo === 'stanza' ? apriStanza(String(mossa.ref.id))
-        : apri(mossa.ref.tipo === 'task' ? { p: 'task', id: String(mossa.ref.id) } : mossa.ref.tipo === 'agent' ? { p: 'agente', id: String(mossa.ref.id) } : { p: 'approvazione', id: String(mossa.ref.id) }, true)}>
-        <span className="hud-titolo">Prossima mossa · {mossa.priorita === 1 ? 'ora' : mossa.priorita === 2 ? 'presto' : 'poi'}</span>{mossa.testo}</button>}
+      {bottoneMossa('hud-mossa')}
       <h2 className="hud-titolo">Da approvare <span className="hud-conta">{attese.length}</span></h2>
       {attese.length === 0 ? <p className="dim hud-vuoto">Niente in attesa.</p> : (
         <ul>{attese.slice(0, 3).map((a) => (

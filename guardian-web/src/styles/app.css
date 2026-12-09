@@ -522,3 +522,16 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .hud ul, .hud li { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .hud-riga { min-width: 0; }
 .hud { overflow-x: hidden; }
+/* telefono: la prossima mossa su una riga nella fascia libera tra i chip e i bottoni del Centro */
+.mossa-telefono { display: none; }
+@media (max-width: 600px) {
+  .cc .mossa-telefono, .mossa-telefono { position: fixed; z-index: 4; left: 8px; right: 8px; top: calc(166px + env(safe-area-inset-top)); display: block;
+    min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(159,232,245,.35); background: rgba(2,3,10,.88); color: #F2F6FF;
+    font: inherit; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .mossa-telefono .hud-titolo { display: inline; margin: 0 6px 0 0; font-size: 11px; color: #9FE8F5; }
+  .mossa-telefono.p1 { border-color: rgba(255,217,160,.55); }
+  .mossa-telefono.p1 .hud-titolo { color: #FFD9A0; }
+  .mossa-telefono:focus-visible { outline: 2px solid #9FE8F5; outline-offset: 2px; }
+  body:has(.spia-parola.aperta) .mossa-telefono, .shell.con-pannello .mossa-telefono, body:has(.menu-foglio) .mossa-telefono,
+  body:has(.conv-barra) .mossa-telefono, .scena-sotto .mossa-telefono { display: none; }
+}
