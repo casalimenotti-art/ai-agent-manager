@@ -372,3 +372,15 @@ def test_pc_solo_codex_claude_senza_login_non_si_riprova(s, tmp_path, monkeypatc
     assert not any("Not logged" in x["testo"] for x in risposte(s, r1) + risposte(s, r2))
     ultima_a_claude = json.loads(open(bin_claude + ".args", encoding="utf-8").read())[-1]
     assert "ciao" in ultima_a_claude and "chi è libero?" not in ultima_a_claude  # Claude provato solo alla prima domanda
+
+
+@pytest.mark.skipif(os.name != "nt", reason="il blocco nasce dai wrapper .CMD di Windows")
+def test_motore_bloccato_dietro_un_cmd_viene_fermato_davvero(tmp_path):
+    """Un .CMD che lancia un figlio muto (come codex): alla scadenza va chiuso tutto l'albero, non solo cmd.exe."""
+    import time
+    figlio = tmp_path / "muto.py"; figlio.write_text("import time; time.sleep(120)\n")
+    cmd = tmp_path / "motore.cmd"; cmd.write_text(f'@"{sys.executable}" "{figlio}"\n')
+    t0 = time.monotonic()
+    with pytest.raises(RuntimeError):
+        list(cervello._esegui([str(cmd)], "ciao", iter, timeout=2))
+    assert time.monotonic() - t0 < 30

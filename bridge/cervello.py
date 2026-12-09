@@ -94,6 +94,17 @@ def _avvia(cmd: list[str]) -> subprocess.Popen:
                             env=ambiente_pulito())
 
 
+def _uccidi(proc: subprocess.Popen) -> None:
+    """Su Windows claude/codex partono da un .CMD: kill() chiude solo cmd.exe e il figlio tiene aperto stdout, così la
+    lettura resta appesa per sempre (domanda bloccata su "la passo a Codex…"). taskkill /T chiude tutto l'albero."""
+    if proc.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=10)
+    if proc.poll() is None:
+        proc.kill()
+
+
 def ambiente_pulito(env: dict | None = None) -> dict:
     """Senza le variabili di una sessione Claude Code: se il bridge parte da lì, il Claude figlio risponde "Not logged in"."""
     env = dict(os.environ if env is None else env)
@@ -111,7 +122,7 @@ def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subproces
         proc.stdin.write(prompt); proc.stdin.close()  # type: ignore[union-attr]
     except OSError:
         pass  # il processo ha già chiuso: si legge comunque quello che ha scritto
-    scaduto = threading.Timer(timeout, proc.kill)  # scatta anche se il processo non scrive nulla (Codex stampa solo alla fine)
+    scaduto = threading.Timer(timeout, _uccidi, args=(proc,))  # scatta anche se il processo non scrive nulla (Codex stampa solo alla fine)
     scaduto.start()
     visto = False
     try:
@@ -123,8 +134,7 @@ def _esegui(cmd: list[str], prompt: str, estrai, timeout: float, proc: subproces
             yield riga
     finally:
         scaduto.cancel()
-        if proc.poll() is None:
-            proc.kill()
+        _uccidi(proc)
         proc.wait(timeout=5)
     if proc.returncode and not visto:  # es. limite raggiunto: nessuna risposta → si prova l'altro motore
         raise RuntimeError(f"uscito con codice {proc.returncode}")
@@ -152,8 +162,7 @@ def scalda(bin_claude: str) -> None:
 
 def spegni_caldi() -> None:
     for p in _caldi.values():
-        if p.poll() is None:
-            p.kill()
+        _uccidi(p)
     _caldi.clear()
 
 
