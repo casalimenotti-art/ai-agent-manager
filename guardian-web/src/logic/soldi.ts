@@ -10,6 +10,7 @@ export function soldi(vendite: Vendita[], costi: Costo[], ora = new Date()): Sol
   const vinte = vendite.filter((v) => v.fase === 'vinto');
   return {
     clienti: vinte.length,
+    // shortcut: usa updated_at (manca la data di chiusura): una vendita vinta ritoccata il mese dopo cambia mese; aggiungere vinta_il se serve precisione
     vintoMese: vinte.filter((v) => stessoMese(v.updated_at, ora)).reduce((s, v) => s + (v.valore_eur ?? 0), 0),
     pipeline: vendite.filter((v) => v.fase !== 'vinto' && v.fase !== 'perso').reduce((s, v) => s + (v.valore_eur ?? 0), 0),
     // costi del mese: quelli con data nel mese + i mensili già iniziati (gli annuali e le una tantum contano solo nel loro mese)
