@@ -5,6 +5,8 @@ import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
 import { euro, soldi } from '../logic/soldi';
 import { report } from '../logic/report';
+
+const OBIETTIVO_CLIENTI = 30; // obiettivo di Nova in 3 anni (pratiche/marketing-nova/0-piano.md)
 import { useG } from '../state';
 
 const STATO = { al_lavoro: ['working', 'al lavoro'], libero: ['online', 'libero'], offline: ['offline', 'spento'], limite: ['error', 'al limite'], errore: ['error', 'errore'] } as const;
@@ -54,7 +56,8 @@ export function Hud() {
         </ul>)}
       <h2 className="hud-titolo"><button type="button" className="hud-link" onClick={() => apriStanza('vendite')}>Clienti e soldi</button></h2>
       <dl className="hud-numeri">
-        <div><dt>Clienti (vendite vinte)</dt><dd>{sd.clienti}</dd></div>
+        <div><dt>Clienti (vendite vinte)</dt><dd>{sd.clienti} / {OBIETTIVO_CLIENTI}</dd></div>
+        <div className="hud-barra" aria-hidden><i style={{ width: `${Math.min(100, (sd.clienti / OBIETTIVO_CLIENTI) * 100)}%` }} /></div>
         <div><dt>Vinto nel mese</dt><dd>{euro(sd.vintoMese)}</dd></div>
         <div><dt>In trattativa</dt><dd>{euro(sd.pipeline)}</dd></div>
         <div><dt>Costi del mese</dt><dd>{euro(sd.costiMese)}</dd></div>

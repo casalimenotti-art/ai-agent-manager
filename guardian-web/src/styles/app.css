@@ -517,3 +517,5 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
   .spia-corto { display: inline; }
   .solo-stretto { display: inline-flex; }
 }
+.hud-numeri .hud-barra { display: block; height: 3px; margin: -1px 0 4px; border-radius: 2px; background: rgba(242,246,255,.1); overflow: hidden; }
+.hud-barra i { display: block; height: 100%; min-width: 3px; background: linear-gradient(90deg, #9FE8F5, #DCEBFF); border-radius: inherit; }
