@@ -11,7 +11,10 @@ Aggiornato: 2026-12-09 18:00. Chi riprende legge questo file, il registro (ultim
 1. **HQ "nucleo che parla" + HUD + parola chiave** (scelte del titolare 09/12):
    - FATTO 09/12 sera: `src/ui/Risveglio.tsx` + `src/voce/risveglio.ts` (entrata a schermo intero una volta per sessione, saltabile; dici «Guardian» → nucleo che si accende a tutto schermo e parte la conversazione; spia microfono in alto a destra). Online su guardian-nexo.pages.dev.
    - BLOCCATO: la voce locale (127.0.0.1:8765) non trascrive, manca `pip install sherpa-onnx` + modello parakeet: serve l'ok del titolare. Senza, la parola funziona solo con «Usa il browser» (audio a Google).
-   - PROSSIMO: HUD sempre visibile sui 4 bordi (lavori sopra, PC/consumi a sinistra, da approvare a destra, clienti/incassi in basso = n/d finché non c'è la tabella, schema da approvare).
+   - FATTO 09/12 notte: accensione 3D con scintilla (src/ui/accensione3d.ts: scintilla dietro, camera 180° sul semicerchio, onda sui neuroni). HUD ai lati (src/ui/Hud.tsx: PC e consumi | da approvare, aziende attive, incassi n/d); Calma ora facoltativa in Sistema; interruttori parola Guardian in Sistema.
+   - Siti demo: la stessa accensione è nella skill entrata-3d-sito (assets/accensione.js, canvas 2D senza dipendenze, provata a 1536).
+   - DA FARE: HUD sul telefono (sotto 1024 px è nascosto); incassi veri (serve tabella DB: chiedere ok); voce locale (ok per sherpa-onnx).
+   - VECCHIO: HUD sempre visibile sui 4 bordi (lavori sopra, PC/consumi a sinistra, da approvare a destra, clienti/incassi in basso = n/d finché non c'è la tabella, schema da approvare).
    - Centro: il nucleo resta e diventa il volto di Guardian (pulsa quando ascolta, si anima quando parla). Esiste già src/volto/ (stati reali) e src/voce/motore.ts (conversazione con F2 / pulsante).
    - HUD ai bordi, sempre visibili: lavori in corso, da approvare, consumi token per PC, clienti e incassi (solo dati veri dallo snapshot).
    - Parola chiave "Guardian" per avviare la conversazione a mani libere (solo a pagina aperta; preferire l'ascolto locale sherpa, Web Speech manda l'audio a Google: dirlo nell'interfaccia e renderlo attivabile).
