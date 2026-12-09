@@ -75,6 +75,11 @@ export function Risveglio() {
     return () => { document.removeEventListener('visibilitychange', accendi); s.ferma(); };
   }, [pref.parolaGuardian, pref.parolaBrowser, conv.fase]);
 
+  // ogni conversazione a voce (bottone, F2 o parola) accende Guardian a schermo intero; l'entrata in corso lascia il posto
+  useEffect(() => {
+    if (conv.fase === 'avvio' && scena !== 'risveglio') { partita.current = false; setScena('risveglio'); }
+  }, [conv.fase, scena]);
+
   // finita la conversazione si chiude la scena
   useEffect(() => {
     if (scena !== 'risveglio') return;
