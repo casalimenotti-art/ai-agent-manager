@@ -259,7 +259,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           return { orbita: pannelliMat, anello: pannelli, luce, node, fermo: true, offline: true, angolo: index * Math.PI / 2 + 0.5,
             etichetta: null as HTMLElement | null };
         });
-        let boxHost: DOMRect | null = null;
+        let boxHost: DOMRect | null = null; let boxHud: DOMRect[] = [];
         const proiezione = new THREE.Vector3();
         const posizionaSatelliti = (dt: number, ridotto: boolean) => nodiPC.forEach((n, i) => {
           // velocità dallo stato vero: fermo se scollegato, lento se inattivo, più svelto se lavora
@@ -271,12 +271,15 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           if (!n.etichetta?.isConnected) n.etichetta = document.querySelector<HTMLElement>(`.machine-stars .machine-star[data-i='${i}']`); // React può ricrearla
           if (!n.etichetta || !boxHost) return;
           proiezione.copy(machinePositions[i]).applyMatrix4(machineGroup.matrixWorld).project(camera);
-          n.etichetta.style.left = `${boxHost.left + (1 + proiezione.x) * boxHost.width / 2}px`;
-          n.etichetta.style.top = `${boxHost.top + (1 - proiezione.y) * boxHost.height / 2 + 26}px`; // sotto il satellite
+          const x = boxHost.left + (1 + proiezione.x) * boxHost.width / 2, y = boxHost.top + (1 - proiezione.y) * boxHost.height / 2 + 26;
+          n.etichetta.style.left = `${x}px`; n.etichetta.style.top = `${y}px`; // sotto il satellite
+          // dietro un pannello dell'HUD l'etichetta non si vede (si vede solo l'oggetto davanti)
+          n.etichetta.style.visibility = boxHud.some((h) => x > h.left - 90 && x < h.right + 90 && y > h.top - 20 && y < h.bottom + 30) ? 'hidden' : '';
         });
         // ritrova le etichette dei PC (si ricreano quando cambiano i dati) e la posizione della scena sullo schermo
         const allineaPC = () => {
           boxHost = host.current?.getBoundingClientRect() ?? null;
+          boxHud = [...document.querySelectorAll<HTMLElement>('.hud')].map((h) => h.getBoundingClientRect()).filter((r) => r.width > 0);
           nodiPC.forEach((n, i) => {
             n.etichetta = document.querySelector<HTMLElement>(`.machine-stars .machine-star[data-i='${i}']`);
             const punto = n.etichetta?.querySelector('.machine-star-point')?.getBoundingClientRect();

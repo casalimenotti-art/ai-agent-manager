@@ -572,3 +572,5 @@ label.btn { text-transform: none; letter-spacing: normal; font-weight: inherit; 
 .hud-quota b { display: block; height: 100%; border-radius: 2px; background: #9FE8F5; }
 .hud-quota.alta b { background: #FFD9A0; } .hud-quota.alta small:last-child { color: #FFD9A0; }
 .hud-quota.piena b { background: var(--crit); } .hud-quota.piena small:last-child { color: var(--crit); font-weight: 600; }
+@media (min-width: 601px) and (max-width: 1279px) { /* schermi medi: la spia lunga coprirebbe i chip al centro */
+  .spia-parola.spenta { display: none; } .spia-parola .spia-lungo { display: none; } .spia-parola .spia-corto { display: inline; } }
