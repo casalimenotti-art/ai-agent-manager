@@ -14,6 +14,7 @@ export function testoRiassunto(s: Snapshot, ora: number = Date.now()): string {
     r.approvazioni ? `${r.approvazioni} da approvare` : 'Niente da approvare',
     fermi ? `${fermi} bloccati o falliti` : '',
     lavorano.length ? `Al lavoro: ${lavorano.join(', ')}` : 'Nessun agente al lavoro',
+    s.vendite?.length ? `Clienti ${s.vendite.filter((v) => v.fase === 'vinto').length} su 30` : '',
     r.prossime[0] ? `Prima cosa da fare: ${r.prossime[0].testo.slice(0, 140)}` : '', // parla() legge al massimo 400 caratteri
   ].filter(Boolean).join('. ') + '.';
 }

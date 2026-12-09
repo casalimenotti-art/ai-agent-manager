@@ -514,10 +514,6 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .hud-mesi i { display: block; width: 70%; max-width: 14px; border-radius: 4px 4px 0 0; background: #9FE8F5; opacity: .85; }
 .hud-mesi span:hover i { opacity: 1; }
 .hud-mesi small { font-size: 10px; color: rgba(242,246,255,.6); line-height: 1.4; }
-.hud-voce { margin-top: 10px; width: 100%; min-height: 32px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(159,232,245,.25); background: transparent;
-  color: #9FE8F5; font: inherit; font-size: 12px; cursor: pointer; transition: background-color .15s ease; }
-.hud-voce:hover, .hud-voce[data-attivo] { background: rgba(159,232,245,.1); }
-.hud-voce:focus-visible { outline: 2px solid #9FE8F5; outline-offset: 2px; }
 .spia-corto, .solo-stretto { display: none; }
 .solo-stretto { align-items: center; gap: 4px; }
 @media (max-width: 600px) {

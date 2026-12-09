@@ -5,10 +5,8 @@ import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
 import { euro, mesiAllObiettivo, soldi, vintoPerMese } from '../logic/soldi';
 import { report } from '../logic/report';
-import { testoRiassunto } from '../logic/automazioni';
 import { eventiImportanti } from '../logic/rumore';
 import { fa } from '../logic/status';
-import { parla, supportoParlato, useVoce, zitto } from './voce';
 
 import { useG } from '../state';
 
@@ -19,7 +17,6 @@ const pct = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(
 
 export function Hud() {
   const { snap, apri, apriStanza } = useG();
-  const voce = useVoce();
   const [ora, setOra] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setOra(Date.now()), 15000); return () => clearInterval(t); }, []);
   const pc = useMemo(() => (snap ? squadra(snap, ora) : []), [snap, ora]);
@@ -95,11 +92,6 @@ export function Hud() {
         <div><dt>In trattativa</dt><dd>{euro(sd.pipeline)}</dd></div>
         <div><dt>Costi del mese</dt><dd>{euro(sd.costiMese)}</dd></div>
       </dl>
-      {supportoParlato && (
-        // il punto della situazione letto dal PC (voce del sistema, nessun audio esce dal computer)
-        <button type="button" className="hud-voce" data-attivo={voce.parla || undefined}
-          onClick={() => voce.parla ? zitto() : parla(`Clienti ${sd.clienti} su ${OBIETTIVO_CLIENTI}, vinto nel mese ${euro(sd.vintoMese)}. ${testoRiassunto(snap, ora)}`)}>
-          {voce.parla ? 'Ferma la voce' : 'Il punto a voce'}</button>)}
     </aside>
   </>);
 }
