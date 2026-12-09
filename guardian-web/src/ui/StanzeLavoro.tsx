@@ -4,6 +4,8 @@ import { CalendarClock, Plus, Receipt, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { costoMese, euro, giorniA, pipelinePerFase, scadenzeDaGuardare } from '../logic/amministrazione';
 import { useG } from '../state';
+import { VENDITA_FERMA_GIORNI } from '../logic/report';
+import { etaSecondi } from '../logic/status';
 import { FASI_VENDITA, type CategoriaCosto, type FaseVendita, type Ricorrenza, type Stanza, type TipoScadenza } from '../types';
 import { Sezione, Vuoto } from './kit';
 
@@ -61,6 +63,12 @@ function Pipeline() {
                   <div className="t">{v.azienda}</div>
                   {v.prossimo_passo && <div className="s">{v.prossimo_passo}</div>}
                   <div className="s dim">fonte: {v.fonte}</div>
+                  {(() => { // aperta e ferma da una settimana: lo dice e si azzera con «Sentito oggi» (il DB rinnova updated_at)
+                    const g = Math.floor((etaSecondi(v.updated_at) ?? 0) / 86400);
+                    return v.fase !== 'vinto' && v.fase !== 'perso' && g >= VENDITA_FERMA_GIORNI && (
+                      <div className="ferma"><span>Ferma da {g} g</span>
+                        <button type="button" className="btn sm" onClick={() => void esegui(() => source.aggiornaVendita(v.id, { prossimo_passo: v.prossimo_passo ?? null }, user.id), `${v.azienda}: sentito oggi`)}>Sentito oggi</button></div>);
+                  })()}
                   <label className="sr-only" htmlFor={`fase-${v.id}`}>Fase di {v.azienda}</label>
                   <select id={`fase-${v.id}`} className="input sposta" value={v.fase}
                     onChange={(e) => void esegui(() => source.aggiornaVendita(v.id, { fase: e.target.value as FaseVendita }, user.id), `${v.azienda} → ${NOMI_FASE[e.target.value as FaseVendita]}`)}>

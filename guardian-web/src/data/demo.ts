@@ -70,7 +70,7 @@ function seme(): Snapshot & { logs: AgentLog[]; memory: Memory[] } {
       [4, 'Bellini B&B', 'trattativa', 950, 'Approvare l\'invio del preventivo', 'visita 25/11'],
       [5, 'Palestra Fit (esempio)', 'vinto', 2400, null, 'contratto firmato 20/11'],
     ] as const).map(([id, azienda, fase, valore_eur, prossimo_passo, fonte]): Vendita => ({ id, azienda, fase, valore_eur, prossimo_passo, fonte,
-      responsabile: 'amico1', created_by: 'amico1', created_at: min(3000), updated_at: min(200 + id * 30) })),
+      responsabile: 'amico1', created_by: 'amico1', created_at: min(14000), updated_at: min(id === 2 ? 12000 : 200 + id * 30) })), // Ottica ferma da 8 g: mostra «Ricontatta»
     scadenze: ([
       [1, 'F24 acconto IVA', giorno(4), 'fiscale', 'aperta', 640, 'commercialista, mail 20/11'],
       [2, 'Rinnovo dominio nexo', giorno(-1), 'pagamento', 'aperta', 15, 'avviso del registrar'],
