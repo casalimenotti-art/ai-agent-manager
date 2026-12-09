@@ -51,7 +51,12 @@ export function Hud() {
                 <span className={`dot ${STATO[r.stato][0]}`} aria-hidden />
                 <span className="hud-chi"><b translate="no">{r.nome}</b> <span className="dim">{r.persona} · {STATO[r.stato][1]}</span></span>
               </button>
-              {agenti.map((a) => <span key={a.id} className="hud-uso">{a.nome}: 5 h {pct(quotaAttiva(a.usage!.five_hour))} · settimana {pct(quotaAttiva(a.usage!.seven_day))}</span>)}
+              {agenti.map((a) => (
+                <span key={a.id} className="hud-uso"><span className="hud-uso-nome">{a.nome}</span>
+                  {([['5 h', a.usage!.five_hour], ['sett.', a.usage!.seven_day]] as const).map(([et, f]) => { const q = quotaAttiva(f, ora);
+                    return <span key={et} className={`hud-quota${q === undefined ? '' : q >= 100 ? ' piena' : q >= 90 ? ' alta' : ''}`}>
+                      <small>{et}</small><i aria-hidden><b style={{ width: `${Math.min(100, q ?? 0)}%` }} /></i><small>{pct(q)}</small></span>; })}
+                </span>))}
             </li>);
         })}
       </ul>
