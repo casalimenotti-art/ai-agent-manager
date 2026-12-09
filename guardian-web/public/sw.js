@@ -24,3 +24,9 @@ self.addEventListener('fetch', (e) => {
     })));
   }
 });
+
+// clic su un avviso di Guardian: riporta in primo piano la scheda aperta (o ne apre una)
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((c) => (c[0] ? c[0].focus() : self.clients.openWindow('/'))));
+});

@@ -498,8 +498,9 @@ ${testoRiassunto(snap)}`, fonte: 'tasks, approvals, agents' });
       toast(n.message, critica); suona(critica ? 'critico' : 'notifica');
       // scheda nascosta: avviso del PC (solo se acceso in Impostazioni e permesso dato), mai nell'orario di silenzio
       if (pref.notifichePc && document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted' && !inSilenzio(pref.silenzioDa, pref.silenzioA)) {
-        const avviso = new Notification('Guardian', { body: n.message, tag: `g${n.id}` });
-        avviso.onclick = () => { window.focus(); avviso.close(); };
+        // via service worker: su Android `new Notification` è vietato e lancerebbe un errore
+        navigator.serviceWorker?.getRegistration().then((r) => { if (r) return r.showNotification('Guardian', { body: n.message, tag: `g${n.id}` });
+          new Notification('Guardian', { body: n.message, tag: `g${n.id}` }); }).catch(() => { /* avviso non disponibile: resta il toast */ });
       }
       perOra.current = perOra.current.filter((t) => Date.now() - t < 3_600_000);
       if (pref.voce && supportoParlato && !inSilenzio(pref.silenzioDa, pref.silenzioA) && perOra.current.length < 6) { perOra.current.push(Date.now()); parla(n.message); }

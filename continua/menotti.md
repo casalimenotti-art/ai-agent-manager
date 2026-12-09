@@ -1,6 +1,6 @@
 # Continua: lavoro aperto di Menotti (Claude Code)
 
-Aggiornato: 2026-12-09 18:00. Chi riprende legge questo file, il registro (ultime righe di tutti) e poi riparte dal "Prossimo passo".
+Aggiornato: 2026-12-09 23:00. Chi riprende legge questo file, il registro (ultime righe di tutti) e poi riparte dal "Prossimo passo".
 
 ## Come vuole il lavoro il titolare
 - Chiamarlo "fratello", in italiano semplice. Niente online da soli: siti in pratiche/da-approvare, messaggi/email solo dopo il suo ok ("manda").
@@ -15,6 +15,7 @@ Aggiornato: 2026-12-09 18:00. Chi riprende legge questo file, il registro (ultim
    - FATTO 09/12 sera tardi: il nucleo del Centro (ThreeBrain) ora è la rete neurale dell'accensione (scelta del titolare: «tieni quella»); nitidezza: DPR fino a 2, mai sotto 1; niente blur sotto 1024 px; HUD «da approvare» = stesso conto della riga di stato.
    - Siti demo: la stessa accensione è nella skill entrata-3d-sito (assets/accensione.js, canvas 2D senza dipendenze, provata a 1536).
    - FATTO 09/12 20:30-21:00 (lavoro autonomo fino alle 22): scarica neurale sugli eventi veri (ThreeBrain); HUD «Clienti e soldi» dai dati che ci sono già (src/logic/soldi.ts: vendite vinte, vinto nel mese, in trattativa, costi del mese, barra obiettivo 30 clienti) = NIENTE tabella incassi necessaria per ora; «Prossima mossa» in cima all'HUD (report().prossime[0]); ogni conversazione a voce accende la scena a schermo intero; telefono: spia solo quando ascolta, bottone Conversazione a icona (nessuna sovrapposizione a 390); avvia-bridge.bat avvia anche la voce locale se sherpa-onnx è installato.
+   - FATTO 09/12 22:20-23:00 (nuovo giro 5 ore, dal 3%): titolo scheda «(N) Guardian» con le decisioni; avvisi del PC a scheda nascosta (opt-in in Impostazioni, via service worker); HUD: «Il punto a voce», vinto ultimi 6 mesi (barre), ritmo verso 30 clienti, «Appena successo» (3 eventi); scorciatoie a/n/t/m/i + elenco con «?»; prossima mossa «Ricontatta X» per vendite aperte ferme da 7 g (report.ts) + «Ferma da N g / Sentito oggi» nella pipeline; import lead dal CSV nella pipeline (solo azienda, categoria, zona; src/logic/leadCsv.ts); buongiorno a voce (opt-in); festa nuovo cliente (toast d'oro + scarica oro del nucleo); Guardian risponde a «chi devo ricontattare?» e «quanti clienti abbiamo?»; scorciatoie dell'app installata (manifest). Verificato sul sito vero a 1536 e 390.
    - DA FARE: voce locale = il titolare lancia `! pip install sherpa-onnx` (il modello parakeet è GIÀ in ~/.claude/guardian/modelli), poi riavvia avvia-bridge.bat. FATTO anche: prossima mossa sul telefono (una riga sotto i chip), HUD senza scorrimento orizzontale, sfera dell'accensione dei siti demo più grande in verticale (skill entrata-3d-sito, provata a 390).
    - VECCHIO: HUD sempre visibile sui 4 bordi (lavori sopra, PC/consumi a sinistra, da approvare a destra, clienti/incassi in basso = n/d finché non c'è la tabella, schema da approvare).
    - Centro: il nucleo resta e diventa il volto di Guardian (pulsa quando ascolta, si anima quando parla). Esiste già src/volto/ (stati reali) e src/voce/motore.ts (conversazione con F2 / pulsante).
