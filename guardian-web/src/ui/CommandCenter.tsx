@@ -16,6 +16,8 @@ import { OrbitaStanze, VistaStanza } from './Stanze';
 import { useVoce } from './voce';
 import { useConversazione } from './Conversazione';
 import { ETICHETTE_AZIONE } from './panels/lavoro';
+import { GraficoBarre, GraficoLinee } from './charts';
+import { attivitaPerGiorno, caricoPerAgente } from '../logic/metrics';
 
 const DA_CONFERMARE = ['spesa', 'pagamento', 'pubblicazione', 'irreversibile', 'email', 'contatto_cliente', 'comando_pericoloso', 'account_esterno'];
 /** Proposta 21: decidere dalla riga di stato. Spese, pubblicazioni e invii chiedono un secondo clic di conferma. */
@@ -146,6 +148,26 @@ export function CommandCenter() {
           </div>)}
         <p className="dim" style={{ fontSize: 12, margin: '8px 0 0' }}>Calcolate dai dati con regole fisse, senza modelli AI.</p>
       </Sezione>
+
+      {snap && <Sezione titolo="Andamento" icona={BarChart3} className="col-12"><div className="grid2">
+        {(() => {
+          const g = attivitaPerGiorno(snap, 14); const fatti = g.reduce((t, x) => t + x.completati, 0);
+          const sett = g.slice(7).reduce((t, x) => t + x.completati, 0), prima = g.slice(0, 7).reduce((t, x) => t + x.completati, 0);
+          return <GraficoLinee titolo="Lavori finiti e attività, ultimi 14 giorni"
+            etichette={g.map((x) => new Date(x.giorno).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }))}
+            serie={[{ nome: 'Lavori finiti', valori: g.map((x) => x.completati) }, { nome: 'Eventi', valori: g.map((x) => x.eventi) }]}
+            spiega={fatti === 0 ? 'Nessun lavoro finito nelle ultime due settimane.'
+              : `${sett === 1 ? '1 lavoro finito' : `${sett} lavori finiti`} negli ultimi 7 giorni${prima ? `, ${sett >= prima ? 'più' : 'meno'} dei ${prima} della settimana prima` : ''}.`} />;
+        })()}
+        {(() => {
+          const c = caricoPerAgente(snap).filter((a) => a.aperti + a.completati > 0);
+          const piu = c.reduce<(typeof c)[number] | null>((a, b) => (!a || b.aperti > a.aperti ? b : a), null);
+          return c.length === 0 ? <Vuoto icona={Bot}>Nessun lavoro assegnato agli agenti.</Vuoto>
+            : <GraficoBarre titolo="Lavori aperti per agente" ordineColori={snap.agents.map((a) => a.id)}
+              barre={c.map((a) => ({ id: a.id, nome: a.nome, valore: a.aperti, extra: `${a.completati} finiti` }))}
+              spiega={piu && piu.aperti ? `Il più carico è ${piu.nome} con ${piu.aperti === 1 ? '1 lavoro aperto' : `${piu.aperti} lavori aperti`}: se resta fermo, sposta qualcosa su un altro agente.` : 'Nessun agente ha lavori aperti.'} />;
+        })()}
+      </div></Sezione>}
 
       <Sezione titolo="Flotta agenti" icona={Bot} conta={snap?.agents.length} className="col-7"
         azione={<button className="btn ghost sm" onClick={() => apri({ p: 'agenti' })}>Tutti</button>}>

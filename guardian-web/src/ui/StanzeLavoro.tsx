@@ -9,6 +9,7 @@ import { leadNuovi, type LeadNuovo } from '../logic/leadCsv';
 import { etaSecondi } from '../logic/status';
 import { FASI_VENDITA, type CategoriaCosto, type FaseVendita, type Ricorrenza, type Stanza, type TipoScadenza } from '../types';
 import { Sezione, Vuoto } from './kit';
+import { GraficoBarre } from './charts';
 
 export const NOMI_FASE: Record<FaseVendita, string> = { contatto: 'Contatto', visita: 'Visita', proposta: 'Proposta', trattativa: 'Trattativa', vinto: 'Vinto', perso: 'Perso' };
 const NOMI_CATEGORIA: Record<CategoriaCosto, string> = { software: 'Software', abbonamenti_ai: 'Abbonamenti AI', hosting: 'Hosting e domini', marketing: 'Marketing', trasporti: 'Trasporti', altro: 'Altro' };
@@ -60,6 +61,13 @@ function Pipeline() {
         <span><b className="mono">{p.aperte}</b> aperte</span><span><b className="mono">{euro(p.valoreAperto)}</b> in ballo</span>
         <span><b className="mono">{p.tassoVittoria === null ? '—' : `${p.tassoVittoria}%`}</b> vinte sulle chiuse</span>
       </div>
+      {p.valoreAperto + p.fasi.vinto.valore > 0 && (() => {
+        const fasi = FASI_VENDITA.filter((x) => x !== 'perso');
+        const top = fasi.filter((x) => x !== 'vinto').reduce((a, b) => (p.fasi[b].valore > p.fasi[a].valore ? b : a));
+        return <GraficoBarre titolo="Valore per fase" ordineColori={[]} formato={euro}
+          spiega={`In ballo ${euro(p.valoreAperto)} su ${p.aperte} ${p.aperte === 1 ? 'trattativa aperta' : 'trattative aperte'}: la fetta più grande è in «${NOMI_FASE[top]}» (${euro(p.fasi[top].valore)}). Già vinti ${euro(p.fasi.vinto.valore)}.`}
+          barre={fasi.map((x) => ({ id: x, nome: `${NOMI_FASE[x]} (${p.fasi[x].numero})`, valore: p.fasi[x].valore }))} />;
+      })()}
       {nuova && (
         <form className="stack" style={{ margin: '12px 0' }} onSubmit={(e) => { e.preventDefault(); void salva(); }}>
           <div className="grid2">

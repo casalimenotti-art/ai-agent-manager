@@ -585,3 +585,22 @@ label.btn { text-transform: none; letter-spacing: normal; font-weight: inherit; 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .header, .rail, .convo, .conv-barra, .menu-foglio { background: rgba(9,12,16,.96); backdrop-filter: none; }
 }
+
+/* ---------- grafici: spiegazione + animazioni d'entrata (ui-ux-pro-max: 600-900 ms, ease-out, una volta sola) ---------- */
+.grafico-spiega { margin: -2px 0 10px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .barra-cresce, .hud-barra i, .hud-quota b { transform-origin: left center; animation: cresci-x .8s cubic-bezier(.2,.8,.2,1) both; }
+  .hud-mesi i { transform-origin: bottom center; animation: cresci-y .8s cubic-bezier(.2,.8,.2,1) both; }
+  .hud-mesi span:nth-child(2) i { animation-delay: 60ms; } .hud-mesi span:nth-child(3) i { animation-delay: 120ms; }
+  .hud-mesi span:nth-child(4) i { animation-delay: 180ms; } .hud-mesi span:nth-child(5) i { animation-delay: 240ms; }
+  .hud-mesi span:nth-child(6) i { animation-delay: 300ms; }
+  .linea-disegna { stroke-dasharray: 1; stroke-dashoffset: 1; animation: disegna 1.2s cubic-bezier(.3,.7,.2,1) forwards; }
+  .hud > * { animation: entra-su .5s cubic-bezier(.2,.8,.2,1) both; }
+  .hud > :nth-child(2) { animation-delay: 80ms; } .hud > :nth-child(3) { animation-delay: 160ms; } .hud > :nth-child(4) { animation-delay: 240ms; }
+  .hud > :nth-child(n+5) { animation-delay: 320ms; }
+}
+@keyframes cresci-x { from { transform: scaleX(0); } }
+@keyframes cresci-y { from { transform: scaleY(0); } }
+@keyframes disegna { to { stroke-dashoffset: 0; } }
+@keyframes entra-su { from { opacity: 0; transform: translateY(8px); } }
+body:has(.dettagli-centro) .spia-parola { display: none; } /* i dettagli coprono quell'angolo: la spia tornerebbe sopra il testo */
