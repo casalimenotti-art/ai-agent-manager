@@ -11,6 +11,8 @@ export interface StatoConv { fase: Fase; parziale: string; detto: string; fraseG
 export type Risponditore = (testo: string) => Promise<string | AsyncIterable<string>>;
 
 export const SILENZIO_FINE_MS = 60_000;
+const AVVISO_FINE_MS = 2_000;
+const AVVISO_CHIUSURA = 'Chiudo: dimmi Guardian o premi F2 per riprendere';
 let localeVisto = false;
 /** La UI lo segnala quando il servizio vocale locale risponde (abilita la conversazione anche senza Web Speech). */
 export function segnaLocaleDisponibile(v: boolean) { localeVisto = v; }
@@ -22,12 +24,22 @@ class Motore {
   private subs = new Set<() => void>();
   private tr: Trascrittore | null = null; private voce: Parlatore | null = null; private mic: Microfono | FintoMicrofono | null = null;
   private rispondi: Risponditore | null = null; private raf = 0; private turno = 0; private ultimaAttivita = 0;
+  private ultimoLivelloCss = 0;
+  private avvisoDa: number | null = null;
   private barge = new BargeIn(); private tParziale = 0; private trascrittoreScelto: (() => Promise<Trascrittore | null>) | null = null;
 
   iscrivi = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
   private spento() { return this.stato.fase === 'spento'; }
   private set(p: Partial<StatoConv>) { this.stato = { ...this.stato, ...p }; this.subs.forEach((f) => f()); }
   private misura(k: keyof Misure, v: number) { const m = { ...this.stato.misure, [k]: [...this.stato.misure[k].slice(-9), Math.round(v)] }; this.set({ misure: m }); }
+
+  private segnaAttivita() {
+    this.ultimaAttivita = Date.now();
+    if (this.avvisoDa !== null) {
+      this.avvisoDa = null;
+      this.set({ fraseGuardian: '' });
+    }
+  }
 
   /** Permette all'ondata 3 di proporre un trascrittore migliore (locale e privato) prima del browser. */
   preferisci(f: () => Promise<Trascrittore | null>) { this.trascrittoreScelto = f; }
@@ -46,7 +58,7 @@ class Motore {
     try {
       await this.mic.apri();
       await this.tr.avvia({
-        parziale: (t) => { this.tParziale = performance.now(); this.ultimaAttivita = Date.now(); this.set({ parziale: t }); },
+        parziale: (t) => { this.tParziale = performance.now(); this.segnaAttivita(); this.set({ parziale: t }); },
         finale: (t) => void this.frase(t),
         errore: (m) => { this.set({ errore: m }); if (/permesso/i.test(m)) this.ferma(); },
       });
@@ -59,16 +71,29 @@ class Motore {
     const ciclo = () => {
       const liv = this.mic?.livello() ?? 0;
       this.stato.livello = liv; // letto a ogni frame dal volto: niente notifica a React (niente render per frame)
-      document.documentElement.style.setProperty('--livello', String(Math.min(1, liv * 8)));
+      const livelloCss = Math.min(1, liv * 8);
+      if (Math.abs(livelloCss - this.ultimoLivelloCss) > 0.02) {
+        this.ultimoLivelloCss = livelloCss;
+        document.documentElement.style.setProperty('--livello', String(livelloCss));
+      }
       if (this.stato.fase === 'parla' && this.barge.passo(liv, performance.now())) this.interrompi(true);
-      if (this.stato.fase === 'ascolto' && Date.now() - this.ultimaAttivita > SILENZIO_FINE_MS) { this.ferma(); return; }
+      const ora = Date.now();
+      if (this.stato.fase === 'ascolto' && ora - this.ultimaAttivita >= SILENZIO_FINE_MS) {
+        if (this.avvisoDa === null) {
+          this.avvisoDa = ora;
+          this.set({ fraseGuardian: AVVISO_CHIUSURA });
+        } else if (ora - this.avvisoDa >= AVVISO_FINE_MS) {
+          this.ferma();
+          return;
+        }
+      }
       this.raf = requestAnimationFrame(ciclo);
     };
     this.raf = requestAnimationFrame(ciclo);
   }
 
   private async frase(testo: string) {
-    const fine = performance.now(); this.ultimaAttivita = Date.now();
+    const fine = performance.now(); this.segnaAttivita();
     if (this.tParziale) this.misura('fineToTesto', fine - this.tParziale);
     this.set({ detto: testo, parziale: '' });
     const cmd = comandoConversazione(testo);
@@ -88,7 +113,11 @@ class Motore {
         await this.di(f, mio);
       }
     } catch { if (mio === this.turno) await this.di('Non sono riuscito a rispondere.', mio); }
-    if (mio === this.turno && !this.spento()) { this.tr?.riprendi(); this.set({ fase: 'ascolto', fraseGuardian: '' }); }
+    if (mio === this.turno && !this.spento()) {
+      this.tr?.riprendi();
+      this.segnaAttivita();
+      this.set({ fase: 'ascolto', fraseGuardian: '' });
+    }
   }
 
   private async di(frase: string, turno = this.turno) {
@@ -102,7 +131,10 @@ class Motore {
   interrompi(barge: boolean) {
     const t0 = performance.now();
     this.turno++; this.voce?.zitto(); this.tr?.riprendi();
-    if (this.stato.fase !== 'spento') this.set({ fase: 'ascolto', fraseGuardian: '' });
+    if (this.stato.fase !== 'spento') {
+      this.segnaAttivita();
+      this.set({ fase: 'ascolto', fraseGuardian: '' });
+    }
     if (barge) this.misura('bargeInToSilenzio', performance.now() - t0);
   }
 
@@ -110,7 +142,11 @@ class Motore {
     cancelAnimationFrame(this.raf); this.turno++;
     this.voce?.zitto(); this.tr?.ferma(); this.mic?.chiudi();
     this.tr = null; this.voce = null; this.mic = null;
-    document.documentElement.style.setProperty('--livello', '0');
+    this.avvisoDa = null;
+    if (this.ultimoLivelloCss !== 0) {
+      this.ultimoLivelloCss = 0;
+      document.documentElement.style.setProperty('--livello', '0');
+    }
     this.set({ fase: 'spento', livello: 0, parziale: '', fraseGuardian: '' });
   }
 }
