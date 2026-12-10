@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffda1f">
+  <meta name="description" content="Demo non ufficiale per Smash Tag, preparata con contenuti verificati sul sito ufficiale.">
+  <title>Smash Tag — Demo da approvare</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenuto">Vai al contenuto</a>
+  <header class="site-header">
+    <a class="wordmark" href="#inizio" aria-label="Smash Tag, torna all’inizio" translate="no">SMASH<span>TAG</span></a>
+    <nav aria-label="Navigazione principale">
+      <a href="#menu">Menu</a><a href="#sedi">Sedi</a><a href="#contatti">Contatti</a>
+    </nav>
+    <span class="approval-badge">Demo · da approvare</span>
+  </header>
+
+  <main id="contenuto">
+    <section class="hero" id="inizio" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="status-line">Smash burger</p>
+        <h1 id="hero-title">Non abbiamo creato l’hamburger.<br>Lo facciamo meglio.</h1>
+        <p class="hero-note">Contenuti verificati sul sito ufficiale.</p>
+        <div class="hero-actions">
+          <a class="button button-dark" href="#menu">Scopri la selezione</a>
+          <a class="button button-ghost" href="https://www.smashtag.it/it/menu/" target="_blank" rel="noreferrer">Apri il menu ufficiale</a>
+        </div>
+      </div>
+      <div class="smash-mark" aria-hidden="true">
+        <div class="smash-mark__top">SMASH</div><div class="smash-mark__middle"></div><div class="smash-mark__bottom">TAG</div>
+      </div>
+    </section>
+
+    <section class="menu-section" id="menu" aria-labelledby="menu-title">
+      <header class="section-heading">
+        <div><p class="status-line">Dal menu ufficiale</p><h2 id="menu-title">Il nostro menu</h2></div>
+        <p>Selezione dimostrativa. Prezzi e ingredienti da riconfermare prima della pubblicazione.</p>
+      </header>
+      <div class="menu-grid">
+        <article class="menu-card menu-card--yellow">
+          <div class="menu-card__topline"><span>Yellow</span><strong>€ 6,90</strong></div>
+          <h3>Smash Yellow</h3>
+          <p>Salsa Smash Tag, lattuga, smashburger, formaggio americano, anelli di cipolla bianca e pomodoro.</p>
+          <span class="menu-card__meta">Singolo</span>
+        </article>
+        <article class="menu-card menu-card--brown">
+          <div class="menu-card__topline"><span>Brown</span><strong>€ 7,30</strong></div>
+          <h3>Smash Brown</h3>
+          <p>Smashburger, formaggio americano, bacon croccante e salsa affumicata Smash Tag.</p>
+          <span class="menu-card__meta">Singolo</span>
+        </article>
+        <article class="menu-card menu-card--pink">
+          <div class="menu-card__topline"><span>Pink</span><strong>€ 7,50</strong></div>
+          <h3>Smash Pink</h3>
+          <p>Maionese dolce, patatine, smashburger, formaggio americano, bacon croccante e salsa Smash Tag.</p>
+          <span class="menu-card__meta">Singolo</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="locations-section" id="sedi" aria-labelledby="locations-title">
+      <div class="locations-intro">
+        <p class="status-line">Sedi in homepage</p>
+        <h2 id="locations-title">Sedi</h2>
+        <p>Queste sono le 4 sedi elencate nella homepage ufficiale consultata.</p>
+        <label for="location-search">Cerca per sede, città o indirizzo</label>
+        <div class="search-field">
+          <input id="location-search" name="location-search" type="search" autocomplete="off" placeholder="Es. Roma o Prati…">
+          <button id="clear-search" type="button">Azzera</button>
+        </div>
+        <p class="search-status" id="search-status" aria-live="polite"></p>
+      </div>
+      <div>
+        <ul class="location-list" id="location-list" aria-label="Elenco sedi"></ul>
+        <p class="empty-state" id="empty-state" hidden>Nessuna sede corrisponde alla ricerca. Prova con “Roma” o “Latina”.</p>
+      </div>
+    </section>
+
+    <section class="contact-strip" id="contatti" aria-labelledby="contact-title">
+      <div><p class="status-line">Contatti ufficiali</p><h2 id="contact-title">Contatti</h2></div>
+      <address>
+        <a href="mailto:info@smashtag.it">info@smashtag.it</a>
+        <a href="tel:+390686615844">+39 06 8661 5844</a>
+        <a href="https://www.smashtag.it/it/contatti/" target="_blank" rel="noreferrer">Pagina contatti ufficiale</a>
+      </address>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Demo non ufficiale · da approvare</strong></p>
+    <p>Ragione sociale: <strong>da inserire</strong> · P. IVA: <strong>da inserire</strong></p>
+    <p>Privacy: <strong>da inserire</strong> · Cookie policy: <strong>da inserire</strong></p>
+    <p>Nessun cookie, analytics, modulo o pagamento è attivo in questa demo.</p>
+  </footer>
+</body>
+</html>

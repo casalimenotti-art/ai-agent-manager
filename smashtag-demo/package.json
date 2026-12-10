@@ -1,0 +1,8 @@
+{
+  "name": "smashtag-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test locations.test.mjs"
+  }
+}
