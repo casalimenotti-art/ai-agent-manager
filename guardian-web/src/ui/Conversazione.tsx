@@ -24,9 +24,9 @@ export function StatoCervello() {
   const { snap } = useG();
   const on = cervelloOnline(snap?.cervello);
   return (
-    <span className={`pill ${on ? 'ok' : ''}`} title={on ? 'Le domande aperte vanno a Claude Code sul PC del titolare (sola risposta)'
-      : 'Senza cervello Guardian risponde solo dai dati. Per attivarlo: sul PC del titolare «guardian_bridge.py cervello»'}>
-      <Brain aria-hidden />{on ? `Cervello online · ${snap?.cervello?.modello ?? 'Claude Code'}` : 'Cervello offline · risposte dai dati'}</span>
+    <span className={`pill ${on ? 'ok' : ''}`} title={on ? "Le domande aperte le legge un'intelligenza artificiale sul PC del titolare (risponde soltanto, non agisce)"
+      : "Senza l'assistente IA Guardian risponde solo dai dati della dashboard. Si accende dal PC del titolare."}>
+      <Brain aria-hidden />{on ? 'Assistente IA attivo' : 'Assistente IA spento · rispondo dai dati'}</span>
   );
 }
 

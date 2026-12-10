@@ -2,7 +2,7 @@ import { presenzaSquadra } from '../logic/orbite';
 import { ArrowLeft, Bell, Bot, Building2, CircleCheck, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
   MessageCircle, MicOff, Moon, Search, Send, ShieldCheck, Square, TriangleAlert, Volume2, X, type LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { AGENTI_AL_LAVORO, fa, statoAgente } from '../logic/status';
 import { daSeguire, faseGiorno, testoRiassunto } from '../logic/automazioni';
 import { eVinta } from '../logic/soldi';
@@ -406,10 +406,11 @@ function Palette() {
   const [q, setQ] = useState(''); const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true); } };
+    const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(!paletteAperta); } };
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
-  }, [setPalette]);
-  useEffect(() => { if (paletteAperta) { setQ(''); setSel(0); } }, [paletteAperta]);
+  }, [setPalette, paletteAperta]);
+  // Alla chiusura il focus torna dove era (HIG accessibility › Keyboard)
+  useEffect(() => { if (!paletteAperta) return; setQ(''); setSel(0); const prima = document.activeElement as HTMLElement | null; return () => prima?.focus?.(); }, [paletteAperta]);
   const voci = useMemo<Voce[]>(() => {
     const v: Voce[] = [
       { gruppo: 'Azioni', nome: 'Torna al Command Center', azione: () => { chiudi(); apriStanza(null); }, icona: LayoutDashboard },
@@ -446,14 +447,14 @@ function Palette() {
     <div className="scrim" style={{ zIndex: 69 }} onClick={() => setPalette(false)} aria-hidden />
     <div className="palette" role="dialog" aria-modal="true" aria-label="Cerca e comandi">
       <input ref={input} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={tasti} placeholder="Cerca agenti, task, aziende… o scrivi una domanda"
-        role="combobox" aria-expanded="true" aria-controls="palette-lista" aria-activedescendant={`pv-${sel}`} />
+        role="combobox" aria-expanded="true" aria-controls="palette-lista" aria-activedescendant={tutte.length ? `pv-${sel}` : undefined} />
       <ul id="palette-lista" role="listbox">
         {tutte.length === 0 && <li className="dim">Nessun risultato</li>}
         {tutte.map((v, i) => {
           const titolo = v.gruppo !== gruppo ? v.gruppo : null; gruppo = v.gruppo;
-          return (<div key={`${v.gruppo}-${v.nome}-${i}`}>{titolo && <div className="grp">{titolo}</div>}
+          return (<Fragment key={`${v.gruppo}-${v.nome}-${i}`}>{titolo && <li role="presentation" className="grp">{titolo}</li>}
             <li id={`pv-${i}`} role="option" aria-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={() => esegui(v)}>
-              <v.icona size={15} aria-hidden />{v.nome}</li></div>);
+              <v.icona size={15} aria-hidden />{v.nome}</li></Fragment>);
         })}
       </ul>
       <div className="row dim" style={{ padding: '8px 14px', fontSize: 12, borderTop: '1px solid var(--border-1)' }}>

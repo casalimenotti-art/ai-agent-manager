@@ -31,11 +31,11 @@ function AltroPanel() {
 }
 
 export const PANNELLI: Record<string, { titolo: string; componente: ComponentType<Pannello>; largo?: boolean }> = {
-  agenti: { titolo: 'Agenti', componente: AgentiPanel }, agente: { titolo: 'Agente', componente: AgentePanel, largo: true },
+  agenti: { titolo: 'Squadra', componente: AgentiPanel }, agente: { titolo: 'Agente', componente: AgentePanel, largo: true },
   aziende: { titolo: 'Aziende', componente: AziendePanel }, azienda: { titolo: 'Azienda', componente: AziendaPanel, largo: true },
   lavoro: { titolo: 'Nuovo lavoro', componente: NuovoLavoroPanel },
-  tasks: { titolo: 'Task', componente: TasksPanel, largo: true }, task: { titolo: 'Task', componente: TaskPanel, largo: true },
-  approvazioni: { titolo: 'Approvazioni', componente: ApprovalsPanel }, approvazione: { titolo: 'Approvazione', componente: ApprovalPanel },
+  tasks: { titolo: 'Lavori', componente: TasksPanel, largo: true }, task: { titolo: 'Task', componente: TaskPanel, largo: true },
+  approvazioni: { titolo: 'Decisioni', componente: ApprovalsPanel }, approvazione: { titolo: 'Approvazione', componente: ApprovalPanel },
   handoff: { titolo: 'Handoff', componente: HandoffPanel }, memoria: { titolo: 'Memoria condivisa', componente: MemoriaPanel },
   notifiche: { titolo: 'Notifiche', componente: NotifichePanel }, attivita: { titolo: 'Attività', componente: AttivitaPanel, largo: true },
   workflow: { titolo: 'Workflow', componente: WorkflowPanel },

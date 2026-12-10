@@ -73,7 +73,7 @@ function Pipeline() {
           <p className="dim" style={{ fontSize: 12, margin: 0 }}>{AVVISO}</p>
           <div><button className="btn primary" type="submit">Salva</button></div>
         </form>)}
-      {snap.vendite.length === 0 ? <Vuoto icona={TrendingUp}>Pipeline vuota. Aggiungi le aziende man mano (l'import dal CSV dei lead arriverà con il branch vendite).</Vuoto> :
+      {snap.vendite.length === 0 ? <Vuoto icona={TrendingUp}>Pipeline vuota. Aggiungi un'azienda o importa i lead da un file CSV.</Vuoto> :
         <div className="pipeline-fasi" role="list" aria-label="Fasi della pipeline">
           {FASI_VENDITA.map((fase) => (
             <div key={fase} className="pipeline-fase" role="listitem" data-fase={fase}>
@@ -87,7 +87,7 @@ function Pipeline() {
                   {(() => { // aperta e ferma da una settimana: lo dice e si azzera con «Sentito oggi» (il DB rinnova updated_at)
                     const g = Math.floor((etaSecondi(v.updated_at) ?? 0) / 86400);
                     return v.fase !== 'vinto' && v.fase !== 'perso' && g >= VENDITA_FERMA_GIORNI && (
-                      <div className="ferma"><span>Ferma da {g} g</span>
+                      <div className="ferma"><span>Ferma da {g} {g === 1 ? 'giorno' : 'giorni'}</span>
                         <button type="button" className="btn sm" onClick={() => void esegui(() => source.aggiornaVendita(v.id, { prossimo_passo: v.prossimo_passo ?? null }, user.id), `${v.azienda}: sentito oggi`)}>Sentito oggi</button></div>);
                   })()}
                   <label className="sr-only" htmlFor={`fase-${v.id}`}>Fase di {v.azienda}</label>

@@ -63,7 +63,7 @@ export function Hud() {
           <ul>{ev.map((e) => (
             <li key={e.id}><button type="button" className="hud-riga hud-evento" onClick={() => apri(e.task_id ? { p: 'task', id: String(e.task_id) } : { p: 'attivita' }, true)}>
               <span className={`hud-gravita ${e.severity}`} aria-hidden />
-              <span className="hud-chi"><span title={e.message}>{e.message}</span><small className="dim">{fa(e.timestamp, ora)}{e.severity === 'error' || e.severity === 'critical' ? ' · errore' : ''}</small></span>
+              <span className="hud-chi"><span title={e.message}>{e.message}</span><small className="dim">{fa(e.timestamp, ora)}{e.severity === 'error' || e.severity === 'critical' ? ' · errore' : e.severity === 'warning' ? ' · attenzione' : ''}</small></span>
             </button></li>))}</ul>); })()}
     </aside>
     <aside className="hud hud-dx" aria-label="Da approvare, clienti e soldi">
