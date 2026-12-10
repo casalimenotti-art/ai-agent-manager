@@ -284,7 +284,8 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .msg.guardian { background: rgba(8, 12, 20, 0.74); }
   .msg.user { background: rgba(8, 51, 68, 0.76); }
   .dock .bar { background: rgba(8, 12, 20, 0.78); }
-  .drawer { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* senza sfocatura il pannello deve essere pieno, se no si legge il testo che sta sotto */
+  .drawer, .con-volto .drawer { -webkit-backdrop-filter: none; backdrop-filter: none; background: #04060c; }
 }
 
 /* telefono: una cosa per riga, niente sovrapposizioni (stato → comandi → titolo → cervello → numeri → chat) */

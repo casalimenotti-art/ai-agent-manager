@@ -10,6 +10,7 @@ import { useG, type Pannello } from '../../state';
 import { ACTION_TYPES, MEMORY_KINDS, PRIORITA, TASK_STATI, TASK_TERMINALI, type ActionType, type Memory, type Priorita, type TaskStato } from '../../types';
 import { useRispondi } from '../useRispondi';
 import { ETICHETTE_TASK, Scheletro, SegnoAgente, StatoTask, Vuoto } from '../kit';
+import { GraficoBarre } from '../charts';
 
 export const ETICHETTE_AZIONE: Record<ActionType, string> = { email: 'Invio email', pubblicazione: 'Pubblicazione', contatto_cliente: 'Contatto con clienti',
   spesa: 'Spesa', pagamento: 'Pagamento', irreversibile: 'Modifica irreversibile', account_esterno: 'Account esterno',
@@ -122,7 +123,15 @@ export function TasksPanel({ filtro }: Pannello) {
   const [azienda, setAzienda] = useState('');
   if (!snap) return <Scheletro />;
   const lista = snap.tasks.filter((t) => FILTRI[f].stati.includes(t.stato) && (!azienda || String(t.project_id) === azienda));
+  const gruppi: [string, string, TaskStato[]][] = [['pronti', 'Da fare', ['backlog', 'planned', 'ready']], ['corso', 'In corso', ['running', 'waiting']],
+    ['decidi', 'Aspettano te', ['needs_approval']], ['fermi', 'Fermi', ['blocked', 'failed']], ['fatti', 'Finiti', ['completed']]];
+  const conti = gruppi.map(([id, nome, st]) => ({ id, nome, valore: snap.tasks.filter((t) => st.includes(t.stato)).length }));
+  const n = (id: string) => conti.find((c) => c.id === id)!.valore;
   return (<>
+    {snap.tasks.length > 0 && <GraficoBarre titolo="Lavori per stato" ordineColori={[]} barre={conti}
+      spiega={n('fermi') ? `${n('fermi')} ${n('fermi') === 1 ? 'lavoro è fermo' : 'lavori sono fermi'}: guardali per primi. ${n('corso')} in corso, ${n('fatti')} finiti.`
+        : n('decidi') ? `${n('decidi')} ${n('decidi') === 1 ? 'lavoro aspetta' : 'lavori aspettano'} una tua decisione. ${n('corso')} in corso, ${n('fatti')} finiti.`
+        : `Niente di fermo. ${n('corso')} in corso, ${n('pronti')} da fare, ${n('fatti')} finiti.`} />}
     <div className="row">
       {Object.entries(FILTRI).map(([k, v]) => <button key={k} className={`btn sm ${f === k ? 'primary' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{v.nome}</button>)}
     </div>

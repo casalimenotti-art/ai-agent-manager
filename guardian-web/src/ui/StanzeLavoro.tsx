@@ -186,10 +186,11 @@ function Costi() {
           <div><button className="btn primary" type="submit">Salva</button></div>
         </form>)}
       {snap.costi.length === 0 ? <Vuoto icona={Receipt}>Nessun costo inserito. Ogni costo vuole una fonte (fattura, estratto conto).</Vuoto> : <>
+        <p className="grafico-spiega">Questo mese {euro(m.totale)}{categorie[0] ? `: la voce più pesante è ${NOMI_CATEGORIA[categorie[0][0] as CategoriaCosto]} con ${euro(Math.round(categorie[0][1] * 100) / 100)} (${Math.round((categorie[0][1] / (m.totale || 1)) * 100)}%)` : ''}.</p>
         <div className="barre-costi" aria-label="Spesa del mese per categoria">
           {categorie.map(([k, v]) => (
             <div key={k} className="barra-costo"><span>{NOMI_CATEGORIA[k as CategoriaCosto]}</span>
-              <span className="barra" aria-hidden><i style={{ width: `${Math.max(4, (v / (categorie[0][1] || 1)) * 100)}%` }} /></span>
+              <span className="barra" aria-hidden><i className="barra-cresce" style={{ width: `${Math.max(4, (v / (categorie[0][1] || 1)) * 100)}%` }} /></span>
               <b className="mono">{euro(Math.round(v * 100) / 100)}</b></div>))}
         </div>
         <div className="list" style={{ marginTop: 8 }}>{snap.costi.slice(0, 6).map((c) => (
