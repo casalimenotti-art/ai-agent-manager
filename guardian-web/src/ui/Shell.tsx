@@ -2,7 +2,7 @@ import { presenzaSquadra } from '../logic/orbite';
 import { ArrowLeft, Bell, Bot, Building2, CircleCheck, Ellipsis, HeartPulse, LayoutDashboard, ListTodo, LogOut, Menu, Mic,
   MessageCircle, MicOff, Moon, Search, Send, ShieldCheck, Square, TriangleAlert, Volume2, X, type LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KE } from 'react';
 import { AGENTI_AL_LAVORO, fa, statoAgente } from '../logic/status';
 import { daSeguire, faseGiorno, testoRiassunto } from '../logic/automazioni';
 import { eVinta } from '../logic/soldi';
@@ -10,7 +10,7 @@ import { report } from '../logic/report';
 import type { ActivityEvent } from '../types';
 import { leggiPreferenze, salvaPreferenze, useG, type Messaggio, type Pannello } from '../state';
 import { CommandCenter } from './CommandCenter';
-import { BarraConversazione, PulsanteConversazione, useConversazione } from './Conversazione';
+import { BarraConversazione, MotivoConversazione, PulsanteConversazione, useConversazione } from './Conversazione';
 import { Risveglio } from './Risveglio';
 import { useRispondi } from './useRispondi';
 import { suona } from './suoni';
@@ -281,6 +281,7 @@ function useLargo() { // portale fuori dalla barra: .dock ha transform, che spos
 
 function Dock() {
   const { pannello, messaggi, stanza, snap, pensa, apri } = useG();
+  const idMotivoConversazione = useId();
   const [selCmd, setSelCmd] = useState(0);
   const largo = useLargo(); const laterale = largo && !pannello; // proposta 4: su PC la conversazione è un pannello a destra
   const voce = useVoce();
@@ -361,6 +362,7 @@ function Dock() {
         {proposti.map((c, i) => <li key={c.nome} id={`cmd-${c.nome.slice(1)}`} role="option" aria-selected={i === Math.min(selCmd, proposti.length - 1)}
           onMouseDown={(e) => { e.preventDefault(); setTesto(c.nome + ' '); }}><b>{c.nome}</b><span>{c.descrizione}</span></li>)}
       </ul>}
+      <MotivoConversazione id={idMotivoConversazione} />
       <form className={`bar${dett.attiva ? ' dettando' : ''}`} onSubmit={(e) => { e.preventDefault(); chiedi(testo); }}>
         {dett.attiva && <span className="dett-label" role="status" aria-live="polite"><Mic size={15} aria-hidden />{dett.chiusura ? 'Trascrivo…' : 'Ti ascolto… (F2)'}</span>}
         <input ref={campo} value={dett.attiva ? dett.testo : testo} readOnly={dett.attiva} onChange={(e) => { setTesto(e.target.value); posizioneCronologia.current = -1; }}
@@ -386,7 +388,7 @@ function Dock() {
           <span className="solo-largo">{aperta ? 'Nascondi' : `Conversazione (${messaggi.length})`}</span>
           <span className="solo-stretto" aria-hidden><MessageCircle size={16} />{aperta ? '' : messaggi.length}</span></button>}
         {voce.parla && <button type="button" className="btn ghost icon" onClick={zitto} aria-label="Interrompi la voce"><Square size={16} aria-hidden /></button>}
-        <PulsanteConversazione compatto />
+        <PulsanteConversazione compatto idMotivo={idMotivoConversazione} />
         <button type="button" className={`btn icon ${voce.ascolta ? 'mic-on' : ''}`} disabled={!supportoAscolto}
           title={supportoAscolto ? (voce.ascolta ? 'Smetti di ascoltare' : 'Parla con Guardian (F2: tieni premuto e parla; il riconoscimento può passare dai server del browser)')
             : 'Voce non disponibile: questo browser non supporta il riconoscimento vocale'}
