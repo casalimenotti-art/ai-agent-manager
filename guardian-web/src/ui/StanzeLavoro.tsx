@@ -24,7 +24,7 @@ export function LavoroStanza({ st }: { st: Stanza }) {
 }
 
 function Pipeline() {
-  const { snap, source, esegui, user, toast } = useG();
+  const { snap, source, esegui, user, toast, rimanda } = useG();
   const [nuova, setNuova] = useState(false);
   const [f, setF] = useState({ azienda: '', fase: 'contatto' as FaseVendita, valore: '', passo: '', fonte: '' });
   const [lead, setLead] = useState<{ nuovi: LeadNuovo[]; gia: number } | null>(null);
@@ -92,7 +92,9 @@ function Pipeline() {
                   })()}
                   <label className="sr-only" htmlFor={`fase-${v.id}`}>Fase di {v.azienda}</label>
                   <select id={`fase-${v.id}`} className="input sposta" value={v.fase}
-                    onChange={(e) => void esegui(() => source.aggiornaVendita(v.id, { fase: e.target.value as FaseVendita }, user.id), `${v.azienda} → ${NOMI_FASE[e.target.value as FaseVendita]}`)}>
+                    onChange={(e) => { const fase = e.target.value as FaseVendita; const fai = () => void esegui(() => source.aggiornaVendita(v.id, { fase }, user.id), `${v.azienda} → ${NOMI_FASE[fase]}`);
+                      // «perso» chiude la trattativa: 5 s per ripensarci (HIG undo-and-redo)
+                      if (fase === 'perso') rimanda(`${v.azienda} passa a «${NOMI_FASE[fase]}» tra 5 secondi`, fai); else fai(); }}>
                     {FASI_VENDITA.map((x) => <option key={x} value={x}>{NOMI_FASE[x]}</option>)}
                   </select>
                 </div>))}
