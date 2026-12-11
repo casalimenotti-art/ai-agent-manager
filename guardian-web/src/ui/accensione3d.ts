@@ -2,6 +2,7 @@
 // sul semicerchio equatoriale e l'accensione si propaga sulla superficie finché la sfera è tutta viva.
 // Un solo ciclo di render, fermo a scheda nascosta; movimento ridotto = sfera già accesa e ferma.
 import * as THREE from 'three';
+import { distanzaEntrata } from './inquadratura';
 
 const DURATA = 2.9; // secondi del volo; dopo la sfera respira
 
@@ -102,7 +103,7 @@ export function avviaAccensione(canvas: HTMLCanvasElement, opz: { ridotto: boole
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    R = w / h < 1 ? 3.4 / Math.max(w / h, 0.55) * 0.85 : 3.4; // in verticale la camera si allontana: la sfera entra intera
+    R = distanzaEntrata(w, h);
     uni.uPx.value = dpr * (piccolo ? 1.3 : 1.6);
   };
   misura(); addEventListener('resize', misura);

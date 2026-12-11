@@ -8,6 +8,7 @@ import { COLORI_ATLAS } from '../logic/atlas';
 import { PIANETI, scenaOrbite, testoSuggerimento, type Navicella, type Pianeta } from '../logic/orbite';
 import type { AgentLog, User } from '../types';
 import { creaOrbite } from './orbite3d';
+import { raggioEntrataPx, scalaPerRaggioPx } from './inquadratura';
 import { postiPC } from '../logic/stazione';
 import { StazioneSpaziale } from './StazioneSpaziale';
 import { suona } from './suoni';
@@ -244,7 +245,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const tracciaPunti = Array.from({ length: 97 }, (_, k) => { const a = k / 96 * Math.PI * 2;
           return new THREE.Vector3(Math.cos(a) * R_SAT, Math.sin(a) * R_SAT * 0.3, Math.sin(a) * R_SAT * 0.5); });
         const traccia = new THREE.Line(new THREE.BufferGeometry().setFromPoints(tracciaPunti), new THREE.LineDashedMaterial({
-          color: 0x8fa3c4, transparent: true, opacity: 0.18, dashSize: 0.06, gapSize: 0.08, depthWrite: false })).computeLineDistances();
+          color: 0x8fa3c4, transparent: true, opacity: 0.05, dashSize: 0.06, gapSize: 0.08, depthWrite: false })).computeLineDistances();
         machineGroup.add(traccia);
         const corpoGeo = new THREE.BoxGeometry(0.16, 0.12, 0.12), pannelloGeo = new THREE.BoxGeometry(0.26, 0.01, 0.12);
         const nodiPC = machinePositions.map((_, index) => {
@@ -310,8 +311,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
               nodiPC[index].offline = macchina.stato !== 'online';
               // colore del titolare (stesso della sua etichetta); grigio se il PC è spento
               const tinta = macchina.stato === 'online' ? new THREE.Color(macchina.colore).getHex() : 0x8a93a6;
-              orbita.color.setHex(tinta); orbita.opacity = macchina.id === null ? 0.25 : 0.7;
-              luce.color.setHex(tinta); luce.opacity = macchina.id === null ? 0.3 : 0.8;
+              orbita.color.setHex(tinta); orbita.opacity = macchina.id === null ? 0.03 : 0.08; // PC appena percettibili: il protagonista è il nucleo
+              luce.color.setHex(tinta); luce.opacity = macchina.id === null ? 0.04 : 0.1;
             });
           }
           // proposta 19: in Calma l'anello dei PC fermi sparisce, resta solo la lucina
@@ -470,14 +471,17 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         const scarica = { t0: -1e9, o: new THREE.Vector3(0, 0, 1), c: new THREE.Color() };
         const lanciaOnda = (now: number, colore: number) => { scarica.t0 = now; scarica.o.randomDirection(); scarica.c.setHex(colore); const w = onde[prossimaOnda]; prossimaOnda = (prossimaOnda + 1) % onde.length; w.partenza = now; w.m.color.setHex(colore); };
 
-        let larghezza = 0; let altezza = 0;
+        let larghezza = 0; let altezza = 0; let grandezzaNucleo = 1;
         const size = () => {
           if (!host.current || !renderer) return;
           const w = host.current.clientWidth || window.innerWidth;
           const h = host.current.clientHeight || window.innerHeight;
           larghezza = w; altezza = h;
           renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-          root.scale.setScalar(w < 600 ? 0.64 : w < 1100 ? 0.88 : w < 1400 ? 1.08 : 1.32); // telefono: cervello più piccolo, i numeri restano leggibili
+          const scalaRoot = w < 600 ? 0.64 : w < 1100 ? 0.88 : w < 1400 ? 1.08 : 1.32; // pianeti e navicelle
+          root.scale.setScalar(scalaRoot);
+          // il nucleo (raggio medio 0.905, camera a 7.2) grande quanto la sfera alla fine dell'entrata
+          grandezzaNucleo = scalaPerRaggioPx(raggioEntrataPx(innerWidth, innerHeight), h, 0.905, 7.2) / scalaRoot;
           allineaPC();
         };
         size();
@@ -564,7 +568,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           giro += dt * (0.05 + apertura * 0.55);
           const chiusura = !ridotto && statoAttuale === 'completed' ? Math.max(0, 1 - (now - cambiatoStato) / 900) : 0;
           const breath = 1 + Math.sin(t * (busy ? 1.8 : 0.55)) * (busy ? 0.045 : 0.03) + pulse + apertura * 0.09 - chiusura * 0.06;
-          neural.scale.setScalar(breath);
+          neural.scale.setScalar(breath * grandezzaNucleo);
           fresnelMat.uniforms.uTime.value = ridotto ? 0 : t;
           fresnelMat.uniforms.uForza.value = statoAttuale === 'offline' ? 0.05 : 0.1 + apertura * 0.35 + chiusura * 0.9;
           fresnelMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xff2bd6 : busy ? 0xff5fc8 : 0x22f0ff);
@@ -624,7 +628,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           for (const w of onde) {
             const u = (now - w.partenza) / 2200; w.o.visible = w.partenza >= 0 && u >= 0 && u < 1;
             if (!w.o.visible) continue;
-            w.o.scale.setScalar(0.9 + u * 2.6); w.m.opacity = 0.5 * (1 - u) ** 2; w.o.lookAt(camera.position);
+            w.o.scale.setScalar((0.9 + u * 2.6) * grandezzaNucleo); w.m.opacity = 0.5 * (1 - u) ** 2; w.o.lookAt(camera.position);
           }
           for (const c of cadenti) {
             if (ridotto) { c.m.opacity = 0; continue; }
@@ -639,7 +643,8 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
             c.m.opacity = Math.sin(u * Math.PI) * 0.8;
           }
           const shiftX = pannelloRef.current ? 0.52 : 0;
-          const shiftY = pannelloRef.current && innerWidth < 600 ? -0.82 : 0;
+          // telefono: nucleo un po' più in basso (6% dell'altezza), sotto i comandi in alto
+          const shiftY = innerWidth < 600 ? (pannelloRef.current ? -0.82 : 0.33) : 0;
           camera.position.x += (shiftX + fuoco.x * 0.85 + pointerX * 0.036 - camera.position.x) * (ridotto ? 1 : 0.025);
           camera.position.y += (shiftY + fuoco.y * 0.85 - pointerY * 0.036 - camera.position.y) * (ridotto ? 1 : 0.025);
           camera.position.z += (zoom - camera.position.z) * (ridotto ? 1 : 0.08);

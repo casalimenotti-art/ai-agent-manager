@@ -76,7 +76,8 @@
 .machine-stars { position: absolute; inset: 0; }
 .machine-star { position: absolute; display: grid; justify-items: center; gap: 3px; min-width: 40px; min-height: 40px; padding: 4px 8px;
   transform: translate(-50%, -50%); border: 0; border-radius: 999px; background: transparent; color: #f2f6ff; cursor: pointer;
-  opacity: .82; text-align: center; pointer-events: auto; text-shadow: 0 1px 8px #000; }
+  opacity: .22; text-align: center; pointer-events: auto; text-shadow: 0 1px 8px #000; transition: opacity .2s ease-out; }
+/* PC appena percettibili a riposo; col puntatore o la tastiera si leggono pieni (i dati sono anche nell'HUD «PC e consumi») */
 .machine-star:hover, .machine-star:focus-visible { opacity: 1; background: rgba(242,246,255,.05); }
 .machine-star:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
 .machine-star-point { width: 8px; height: 8px; border-radius: 50%; background: #f2f6ff; box-shadow: 0 0 12px rgba(220,232,255,.5); }
@@ -159,8 +160,8 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   background: transparent; border: 0; border-radius: 0; text-align: center; }
 .cc .hero::after, .cc .hero > .core { display: none; }
 .cc .hero > div:last-child { position: absolute; inset: 0; width: auto; padding: 0; }
-.cc .hero h1 { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); margin: 0; font-size: 14px;
-  color: rgba(242,246,255,.72); font-weight: 500; letter-spacing: .12em; }
+/* il nome è già nell'intestazione: sopra il nucleo grande coprirebbe la rete; resta per i lettori di schermo */
+.cc .hero h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cc .hero .stato { position: absolute; top: 59%; left: 50%; transform: translateX(-50%); width: min(80vw, 520px); margin: 0;
   color: rgba(242,246,255,.86); font-size: 14px; text-wrap: balance; }
 .hero-comandi { position: fixed; z-index: 5; top: calc(var(--header-h) + 48px); right: auto; left: calc(var(--rail-w) + 8px); transform: none;
@@ -205,6 +206,9 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .dettagli-centro .details-heading { margin: 0; font-size: 17px; font-weight: 500; }
 .dettagli-centro .card, .dettagli-centro .item { background: rgba(242,246,255,.035); border-color: rgba(242,246,255,.13); }
 .dettagli-centro .btn, .hero-comandi .btn, .hero-comandi button { border-radius: 999px; }
+/* fondo pieno: il nucleo grande passa dietro e non deve trasparire */
+.hero-comandi .btn.ghost { background: #0b111c; }
+.hero-comandi .btn.ghost:hover:not(:disabled) { background: #161d2a; }
 .dettagli-centro h2, .dettagli-centro h3 { color: #f2f6ff; }
 .cc .err { position: fixed; z-index: 4; top: calc(var(--header-h) + 56px); left: 50%; transform: translateX(-50%); }
 @keyframes pannello-arriva { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
@@ -295,7 +299,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .stellar-status::-webkit-scrollbar { display: none; }
   .stellar-status button { flex: 0 0 auto; white-space: nowrap; }
   .hero-comandi { top: calc(var(--header-h) + 56px); }
-  .cc .hero h1 { display: none; } /* il nome è già nell'intestazione */
   .cc .hero .stato { top: 84px; width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stellar-kpis { inset: auto 8px calc(158px + env(safe-area-inset-bottom)) 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .stellar-kpis .kpi, .stellar-kpis .kpi:nth-child(n) { position: static; width: auto; min-height: 58px; padding: 6px 2px; }
@@ -424,7 +427,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .stellar-kpis .kpi .v { font: 300 28px/1.05 var(--font-sans); }
 .stellar-kpis .kpi .v .di-tot { font-size: 12px; font-weight: 400; color: rgba(242,246,255,.72); margin-left: 4px; white-space: nowrap; }
 .stellar-kpis .kpi .l { color: rgba(242,246,255,.82); }
-.cc .hero h1 { top: 78px; }
 .cc .hero .stato { top: 98px; }
 .hero-comandi { top: calc(var(--header-h) + 100px); }
 /* in basso a destra, righe corte: lontano da pianeti, pulsanti e barra chat anche con più PC */
@@ -433,7 +435,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 @media (max-width: 1279px) { .uso-pc { display: none; } } /* shortcut: sotto 1280px la barra chat arriva fin lì; il dato resta nel pannello Sistema */
 @media (max-width: 1023px) {
   .stellar-kpis { inset: 46px 8px auto; }
-  .cc .hero h1 { display: none; }
   .cc .hero .stato { top: 118px; }
   .hero-comandi { top: calc(var(--header-h) + 150px); }
 }
@@ -555,7 +556,7 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 }
 
 /* frase di stato ed etichette dei PC leggibili anche quando pianeti e lune della scena 3D ci passano dietro */
-.cc .hero .stato, .machine-star { background: rgba(5, 9, 18, .72); }
+.cc .hero .stato, .machine-star { background: rgba(5, 9, 18, .94); } /* il nucleo passa dietro: non deve trasparire */
 .cc .hero .stato { padding: 4px 12px; border-radius: 12px; }
 
 /* vista scrollata sotto la scena: l'overlay fisso della scena non copre i pannelli (Squadra adesso, ecc.) */
