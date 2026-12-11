@@ -32,7 +32,6 @@ import { NAV, PANNELLI, titoloPannello } from './panels';
 import { useDettatura } from './useDettatura';
 import { Md } from './Md';
 import { comandiPer, eseguiComando } from '../logic/comandi';
-import { eventiImportanti } from '../logic/rumore';
 import { suggerimenti } from '../logic/suggerimenti';
 import { ascolta, inSilenzio, parla, smettiDiAscoltare, supportoAscolto, supportoParlato, useVoce, zitto } from './voce';
 
@@ -73,7 +72,7 @@ function MenuTelefono() {
 }
 
 function Header() {
-  const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source, pensa, toast } = useG();
+  const { user, snap, diretta, pingOk, pingMs, pingAl, caricato, apri, setPalette, esci, source, pensa } = useG();
   const nonLette = snap?.notifications.filter((n) => !n.read_at).length ?? 0;
   const salute = pingOk === false ? ['crit', 'Database non raggiungibile'] : pingOk ? ['ok', `Database ${Math.round(pingMs ?? 0)} ms`] : ['', 'Verifica…'];
   const aggiornamento = source.modo === 'demo' ? 'Dati locali' : diretta === 'live' ? 'Live' : `Polling 20 s${caricato ? ` · ${fa(new Date(caricato).toISOString())}` : ''}`;
@@ -94,8 +93,6 @@ function Header() {
       <button className="btn ghost icon rel" onClick={() => apri({ p: 'notifiche' }, true)} aria-label={`Notifiche, ${nonLette} non lette`}>
         <Bell size={18} aria-hidden />{nonLette > 0 && <span className="badge">{nonLette}</span>}</button>
       <Notte />
-      {snap && supportoParlato && <button type="button" className="btn ghost sm" onClick={() => { const t = testoRiassunto(snap); toast(t); parla(t); }}
-        aria-label="Riassunto vocale della situazione" title="Ascolta il riassunto della situazione"><Volume2 size={16} aria-hidden /><span className="hide-sm">Riassunto</span></button>}
       <Presenti />
       <span className="hide-sm dim" style={{ fontSize: 14 }}>{user.nome}</span>
       <button className="btn ghost icon hide-sm" onClick={esci} aria-label="Esci"><LogOut size={17} aria-hidden /></button>
@@ -138,12 +135,22 @@ function Presenti() {
 function Rail() {
   const { pannello, apri, chiudi, stanza, apriStanza, snap } = useG();
   const daApprovare = snap ? report(snap).approvazioni : 0; // stesso conto del KPI «Da approvare»
+  const [aperta, setAperta] = useState(false); // aperta col tocco/clic sulla linguetta (senza cursore o tastiera)
+  useEffect(() => {
+    if (!aperta) return;
+    const fuori = (e: PointerEvent) => { if (!(e.target as Element).closest?.('.rail, .rail-bordo')) setAperta(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAperta(false); };
+    window.addEventListener('pointerdown', fuori); window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', fuori); window.removeEventListener('keydown', esc); };
+  }, [aperta]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !pannello && stanza && !document.querySelector('.palette')) apriStanza(null); };
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
   }, [pannello, stanza, apriStanza]);
   return (
-    <nav className="rail" aria-label="Navigazione">
+    <>{/* solo per il puntatore: da tastiera la barra si apre col focus, per i lettori di schermo è sempre nella pagina */}
+    <button type="button" className="rail-bordo" tabIndex={-1} aria-hidden="true" onClick={() => setAperta((a) => !a)} />
+    <nav className={`rail${aperta ? ' aperta' : ''}`} aria-label="Navigazione" onClick={(e) => { if ((e.target as Element).closest('button')) setAperta(false); }}>
       <button title="Centro" aria-label="Centro" onClick={() => { chiudi(); apriStanza(null); }} aria-current={!pannello && !stanza}><Ico3D i={LayoutDashboard} /><span>Centro</span></button>
       {/* proposta 13: su PC 5 voci scritte (Centro, Squadra, Lavori, Decisioni, Workflow) più Altro; il resto sta in Altro */}
       {NAV.filter((n) => n.tab || n.p === 'workflow').map((n) => (
@@ -151,29 +158,7 @@ function Rail() {
           {n.p === 'approvazioni' && daApprovare > 0 && <span className="tab-badge solo-tel" aria-hidden>{daApprovare}</span>}</button>
       ))}
       <button title="Altro" aria-label="Altro" onClick={() => { chiudi(); apri({ p: 'altro' }); }} aria-current={pannello?.p === 'altro'}><Ico3D i={Ellipsis} /><span>Altro</span></button>
-    </nav>
-  );
-}
-
-/** Telemetria al bordo (solo PC): ora, latenza del database, fps della scena, eventi di oggi. Solo valori veri. */
-function Telemetria() {
-  const { pingMs, pingOk, snap } = useG();
-  const [ora, setOra] = useState(() => new Date());
-  const [fps, setFps] = useState<string | null>(null);
-  useEffect(() => {
-    const t = setInterval(() => { setOra(new Date()); setFps(document.querySelector('.atlas-sfondo')?.getAttribute('data-atlas-fps') ?? null); }, 1000);
-    return () => clearInterval(t);
-  }, []);
-  const oggi = new Date().toDateString();
-  const eventi = snap?.events.filter((e) => new Date(e.timestamp).toDateString() === oggi).length;
-  return (
-    <div className="telemetria" aria-hidden>
-      <span className={`punto${pingOk === false ? ' ko' : ''}`} />
-      <span><b>{ora.toLocaleTimeString('it-IT')}</b></span>
-      {pingMs != null && <span>DB <b>{Math.round(pingMs)} ms</b></span>}
-      {fps && fps !== '0' && <span>SCENA <b>{fps} fps</b></span>}
-      {eventi != null && <span>EVENTI OGGI <b>{eventi}</b></span>}
-    </div>
+    </nav></>
   );
 }
 
@@ -317,26 +302,14 @@ function Dock() {
   const testoRef = useRef(''); testoRef.current = testo;
   const dett = useDettatura((detto) => void chiedi(`${testoRef.current} ${detto}`.trim()), () => conv.fase !== 'spento' || voce.ascolta);
   const proposti = dett.attiva || testo.includes(' ') ? [] : comandiPer(testo);
-  const agenteInCorso = snap?.agents.find((a) => ['working', 'waiting', 'needs_approval'].includes(statoAgente(a)));
-  const taskInCorso = agenteInCorso && snap?.tasks.find((t) => t.assigned_agent_id === agenteInCorso.id && !['completed', 'failed', 'cancelled'].includes(t.stato));
-  const pcInCorso = agenteInCorso?.device_id ? snap?.devices.find((d) => d.id === agenteInCorso.device_id) : undefined;
   const ultimo = messaggi[messaggi.length - 1];
   const prioritario = dett.attiva ? 'Rilascia F2 (o premilo ancora) per inviare, Esc annulla'
     : ultimo?.inCorso ? (ultimo.stato ?? 'Guardian sta scrivendo…')
     : conv.fase === 'elaborazione' || pensa ? 'Guardian sta elaborando la richiesta'
     : voce.ascolta || conv.fase === 'ascolto' ? 'In ascolto'
       : voce.parla || conv.fase === 'parla' ? 'Guardian sta rispondendo' : null;
-  // proposta 6: senza niente in corso il fumetto racconta gli ultimi 3 eventi veri, a turno ogni 6 s, con il tempo trascorso
-  const ultimiEventi = useMemo(() => (snap ? eventiImportanti(snap.events).slice(0, 3) : []), [snap]);
-  const [giro, setGiro] = useState(0);
-  useEffect(() => {
-    if (ultimiEventi.length < 2 || MOTO_RIDOTTO) return;
-    const id = setInterval(() => setGiro((g) => g + 1), 6000); return () => clearInterval(id);
-  }, [ultimiEventi.length]);
-  const evento = prioritario ? undefined : ultimiEventi[giro % Math.max(1, ultimiEventi.length)];
-  const statoComando = prioritario ?? (evento ? `${evento.message} · ${fa(evento.timestamp)}`
-    : taskInCorso ? `${agenteInCorso?.nome} lavora a «${taskInCorso.titolo}»${pcInCorso ? ` · ${pcInCorso.nome}` : ''}`
-      : ultimo?.da === 'guardian' ? `Risultato pronto · ${ultimo.testo.slice(0, 72)}` : 'Pronto a ricevere un comando');
+  // scena pulita (11/12): il fumetto compare solo mentre succede qualcosa adesso; gli ultimi eventi sono in Dettagli
+  const statoComando = prioritario;
   useEffect(() => {
     const f = (e: Event) => chiedi((e as CustomEvent<string>).detail);
     window.addEventListener('guardian:chiedi', f); return () => window.removeEventListener('guardian:chiedi', f);
@@ -354,7 +327,7 @@ function Dock() {
         onClick={() => { setEspansa(true); requestAnimationFrame(() => campo.current?.focus()); }}><MessageCircle size={22} aria-hidden /></button>}
       <BarraConversazione />
       {aperta && messaggi.length > 0 && (laterale ? createPortal(convo, document.body) : convo)}
-      <div className={`dock-state${evento ? ` sev-${evento.severity}` : ''}`} role="status" aria-live={prioritario ? 'polite' : 'off'} title={statoComando}>{statoComando}</div>
+      <div className="dock-state" role="status" aria-live="polite" title={statoComando ?? undefined}>{statoComando}</div>
       {!testo && !dett.attiva && <div className="suggerimenti-chat" role="group" aria-label="Domande pronte">
         {suggerimenti(snap, pannello ?? undefined).map((q) => <button key={q} type="button" className="chip-azione"
           onMouseDown={(e) => e.preventDefault()} onClick={() => q.startsWith('/') ? setTesto(q + ' ') : void chiedi(q)}>{q}</button>)}</div>}
@@ -404,7 +377,7 @@ function Dock() {
 
 interface Voce { gruppo: string; nome: string; azione: () => void; icona: LucideIcon }
 function Palette() {
-  const { snap, paletteAperta, setPalette, apri, chiudi, apriStanza, setParete } = useG();
+  const { snap, paletteAperta, setPalette, apri, chiudi, apriStanza, setParete, toast } = useG();
   const [q, setQ] = useState(''); const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -416,9 +389,11 @@ function Palette() {
   const voci = useMemo<Voce[]>(() => {
     const v: Voce[] = [
       { gruppo: 'Azioni', nome: 'Torna al Command Center', azione: () => { chiudi(); apriStanza(null); }, icona: LayoutDashboard },
+      { gruppo: 'Azioni', nome: 'Nuovo lavoro', azione: () => apri({ p: 'lavoro' }, true), icona: ListTodo },
       { gruppo: 'Azioni', nome: 'Nuovo task', azione: () => apri({ p: 'tasks', filtro: 'nuovo' }, true), icona: ListTodo },
       { gruppo: 'Azioni', nome: 'Task bloccati o falliti', azione: () => apri({ p: 'tasks', filtro: 'fermi' }, true), icona: ListTodo },
       { gruppo: 'Azioni', nome: 'Riepilogo di oggi', azione: () => window.dispatchEvent(new CustomEvent('guardian:chiedi', { detail: 'Fammi un riepilogo della giornata' })), icona: HeartPulse },
+      ...(snap && supportoParlato ? [{ gruppo: 'Azioni', nome: 'Riassunto vocale della situazione', azione: () => { const t = testoRiassunto(snap); toast(t); parla(t); }, icona: Volume2 }] : []),
       { gruppo: 'Azioni', nome: 'Modalità parete (schermo grande)', azione: () => setParete(true), icona: LayoutDashboard },
       ...NAV.map((n) => ({ gruppo: 'Sezioni', nome: n.nome === 'PC' ? 'Dispositivi (PC)' : n.nome, azione: () => apri({ p: n.p }, true), icona: n.icona })),
     ];
@@ -431,7 +406,7 @@ function Palette() {
         azione: () => apri({ p: 'approvazione', id: String(a.id) }, true), icona: ShieldCheck })));
     }
     return v;
-  }, [snap, apri, chiudi, apriStanza]);
+  }, [snap, apri, chiudi, apriStanza, toast]);
   if (!paletteAperta) return null;
   const parole = q.toLowerCase().split(/\s+/).filter(Boolean);
   const trovate = voci.filter((v) => parole.every((p) => `${v.gruppo} ${v.nome}`.toLowerCase().includes(p))).slice(0, 30);
@@ -599,7 +574,6 @@ export function Shell() {
       {source.modo === 'demo' && <div className="demo-banner" role="note">Dati di esempio — solo locale</div>}
       <DrawerHost />
       <Dock />
-      <Telemetria />
       <Palette />
       <Scorciatoie />
       <Annunci />

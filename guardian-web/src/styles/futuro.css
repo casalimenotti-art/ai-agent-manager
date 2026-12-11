@@ -75,33 +75,20 @@
 @keyframes giro { to { --giro: 360deg; } }
 
 /* chip e badge */
-.stellar-status button { font-family: var(--font-mono); letter-spacing: .01em; }
-.stellar-status button:hover { border-color: rgba(34, 240, 255, .55); box-shadow: 0 0 16px rgba(34, 240, 255, .2); }
 .rail button[aria-current='true'] { color: var(--neon-ciano); text-shadow: 0 0 12px rgba(34, 240, 255, .6); }
 .rail .tab-badge, .badge { box-shadow: 0 0 10px rgba(255, 184, 77, .55); }
-
-/* telemetria al bordo (solo PC): valori veri, mono 11 px */
-.telemetria { position: fixed; left: calc(var(--rail-w) + 16px); bottom: 16px; z-index: var(--z-dock); display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
-  font: 500 12px/1 var(--font-mono); color: rgba(234, 246, 255, .62); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
-.telemetria b { color: var(--neon-ciano); font-weight: 600; }
-.telemetria .punto { width: 6px; height: 6px; border-radius: 50%; background: var(--neon-acido); box-shadow: 0 0 8px var(--neon-acido); align-self: center;
-  animation: battito 2s ease-in-out infinite; }
-.telemetria .punto.ko { background: var(--neon-magenta); box-shadow: 0 0 8px var(--neon-magenta); }
-@keyframes battito { 50% { opacity: .35; } }
-@media (max-width: 1023px) { .telemetria { display: none; } }
 
 /* testo che si decodifica: i caratteri provvisori sono più tenui */
 .decodifica .nc { color: rgba(34, 240, 255, .7); }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer::after, .glitch, .telemetria .punto { animation: none; }
+  .drawer::after, .glitch { animation: none; }
   .drawer::after { display: none; }
   .dock .bar:focus-within { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .drawer { background-image: none; background-color: #05070d; }
 }
-body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display: none; } /* con un pannello aperto la chat si sposta sopra la telemetria */
 
 /* Proposta 4: su PC la conversazione è un pannello a destra largo 420px, opaco (regola delle sovrapposizioni); la scena resta a sinistra */
 @media (min-width: 1024px) {
@@ -131,8 +118,6 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 .comandi-chat li span { color: rgba(242,246,255,.7); min-width: 0; }
 .comandi-chat li[aria-selected="true"], .comandi-chat li:hover { background: rgba(242,246,255,.1); }
 /* Proposta 6: il colore del fumetto segue la gravità dell'evento (la parola resta nel testo: mai solo colore) */
-.dock-state.sev-warning { color: var(--oro); border-left: 3px solid var(--oro); }
-.dock-state.sev-error, .dock-state.sev-critical { color: #ffb4a8; border-left: 3px solid #ffb4a8; }
 /* Proposte 7 e 8: lavori in diretta con le fasi e il motivo del blocco */
 .task-vivo { display: flex; gap: 10px; align-items: flex-start; }
 .task-apri { flex: 1; min-width: 0; display: grid; gap: 4px; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
@@ -157,13 +142,6 @@ body:has(.drawer) .telemetria, body:has(.dettagli-centro) .telemetria { display:
 .giornata-segno.sev-warning { background: var(--oro); } .giornata-segno.sev-error, .giornata-segno.sev-critical { background: #ffb4a8; width: 4px; }
 .giornata-ora { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #f2f6ff; opacity: .7; }
 .giornata-ore { display: flex; justify-content: space-between; font: 12px "JetBrains Mono", ui-monospace, monospace; color: rgba(242,246,255,.55); font-variant-numeric: tabular-nums; }
-/* Proposta 13: su PC la barra laterale ha 6 voci con il nome sempre scritto sotto l'icona */
-@media (min-width: 721px) {
-  .rail, .rail:hover, .rail:focus-within { width: 64px; padding-inline: 4px; box-shadow: none; background: rgba(0,0,0,.72); }
-  .rail button, .rail:hover button, .rail:focus-within button { flex-direction: column; justify-content: center; align-items: center; width: 56px; min-height: 54px; gap: 3px; padding: 6px 2px; font-size: 12px; }
-  .rail button span, .rail:hover button span, .rail:focus-within button span { width: auto; max-width: 100%; opacity: 1; overflow: hidden; text-overflow: ellipsis; }
-  :root { --rail-w: 64px; } .shell { grid-template-columns: var(--rail-w) 1fr; }
-}
 /* Proposta 24: telefono con pannello aperto → la chat è un bottone tondo in basso a destra; il pannello resta tutto leggibile */
 .dock-tondo { display: none; }
 @media (max-width: 599px) {

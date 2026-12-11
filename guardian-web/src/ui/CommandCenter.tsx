@@ -1,15 +1,15 @@
 // Vista centrale permanente: non viene mai sostituita dai pannelli.
-import { Activity, BarChart3, Bot, Building2, ListTodo, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { Activity, BarChart3, Bot, Building2, ListTodo, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { statoNucleo, testoStato } from '../logic/guardian';
 import { report } from '../logic/report';
 import { rigaStato } from '../logic/rigaStato';
 import { eventiImportanti } from '../logic/rumore';
-import { fa, statoAgente, statoDispositivo } from '../logic/status';
+import { fa, statoAgente } from '../logic/status';
 import { leggiPreferenze, salvaPreferenze, useG } from '../state';
 import { TASK_TERMINALI, type Task } from '../types';
 import { GuardianCore } from './GuardianCore';
-import { Hud } from './Hud';
+import { Hud, ProssimaMossa } from './Hud';
 import { SquadraAdesso } from './Squadra';
 import { Gravita, Scheletro, Sezione, StatoAgente, StatoTask, Vuoto } from './kit';
 import { OrbitaStanze, VistaStanza } from './Stanze';
@@ -133,13 +133,7 @@ export function CommandCenter() {
           <div className="row hero-comandi">
             <button type="button" className="btn ghost sm tendina-btn" aria-expanded={dettagli} aria-controls="dettagli-centro" onClick={cambiaDettagli}>
               <BarChart3 size={14} aria-hidden /> {dettagli ? 'Chiudi dettagli' : 'Dettagli'}</button>
-            <button type="button" className="btn ghost sm" onClick={() => apri({ p: 'lavoro' }, true)}>
-              <Plus size={14} aria-hidden /> Nuovo lavoro</button>
           </div>
-          <div className="stellar-status" aria-label="Stato dei collegamenti">
-            <button type="button" onClick={() => apri({ p: 'dispositivi' }, true)}>PC {snap ? `${snap.devices.filter((d) => statoDispositivo(d) !== 'offline').length}/${Math.max(4, snap.devices.length)}` : '—'}</button>
-          </div>
-          <Hud />
           {errore && <p className="err" role="alert">{errore}</p>}
           <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro">
             {r ? rigaStato(snap!).map((x) => (
@@ -148,8 +142,8 @@ export function CommandCenter() {
                 onClick={() => x.chiave === 'approvazioni' ? setDecVeloci((v) => !v) : apri({ p: x.chiave === 'agenti' ? (x.attenzione ? 'dispositivi' : 'agenti') : 'attivita' }, true)}>{x.testo}</button>
             )) : <span className="riga-parte" aria-busy>Collegamento ai dati…</span>}
           </div>
+          {decVeloci ? <DecisioniVeloci chiudi={() => setDecVeloci(false)} /> : <ProssimaMossa />}
           <AnnuncioDecisioni />
-          {decVeloci && <DecisioniVeloci chiudi={() => setDecVeloci(false)} />}
         </div>
       </section>
 
@@ -157,6 +151,7 @@ export function CommandCenter() {
 
       {dettagli && <aside className="dettagli-centro" id="dettagli-centro" aria-labelledby="titolo-dettagli">
       <h2 id="titolo-dettagli" className="details-heading">Dettagli del Centro</h2>
+      <div className="hud-griglia"><Hud /></div>
       <OrbitaStanze />
 
       <Sezione titolo="Prossime azioni" icona={Sparkles} conta={r?.prossime.length} className="col-5">

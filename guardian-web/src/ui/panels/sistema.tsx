@@ -221,11 +221,15 @@ export function SalutePanel() {
   const { snap, source, pingOk, pingMs, pingAl, diretta, caricato, errore } = useG();
   const pcOn = snap?.devices.filter((d) => statoDispositivo(d) !== 'offline').length ?? 0;
   const conSegnale = snap?.agents.filter((a) => !['unknown', 'offline'].includes(statoAgente(a))).length ?? 0;
+  const fps = document.querySelector('.atlas-sfondo')?.getAttribute('data-atlas-fps');
   const righe: [string, string, string, string][] = [
     ['App', 'ok', 'in esecuzione in questo browser', 'ora'],
     ['Database', pingOk === false ? 'crit' : pingOk ? 'ok' : '', pingOk === false ? 'non raggiungibile' : pingMs !== null ? `${Math.round(pingMs)} ms` : 'verifica…', pingAl ? fa(new Date(pingAl).toISOString()) : '—'],
     ['Dati', errore ? 'crit' : caricato ? 'ok' : '', errore ?? (caricato ? 'caricati' : 'in caricamento'), caricato ? fa(new Date(caricato).toISOString()) : '—'],
     ['Aggiornamenti', diretta === 'live' ? 'ok' : '', source.modo === 'demo' ? 'dati locali (nessuna diretta)' : diretta === 'live' ? 'Realtime attivo' : 'polling ogni 20 s', '—'],
+    // ex telemetria al bordo del Centro (11/12): fps della scena ed eventi di oggi, solo valori misurati
+    ['Scena 3D', '', fps && fps !== '0' ? `${fps} fps` : 'n/d', 'misurati ora'],
+    ['Eventi di oggi', '', snap ? String(snap.events.filter((e) => new Date(e.timestamp).toDateString() === new Date().toDateString()).length) : 'n/d', 'dal registro eventi'],
     ['Bridge dei PC', pcOn ? 'ok' : 'warn', `${pcOn}/${snap?.devices.length ?? 0} PC online`, 'heartbeat < 120 s'],
     ['Agenti', conSegnale ? 'ok' : 'warn', `${conSegnale}/${snap?.agents.length ?? 0} con segnale`, 'bridge < 180 s'],
     ['Cervello (PC del titolare)', cervelloOnline(snap?.cervello) ? 'ok' : '', cervelloOnline(snap?.cervello) ? `online · ${snap?.cervello?.modello ?? ''}` : 'offline: risposte solo dai dati',

@@ -6,7 +6,7 @@ import { PIANETI } from '../logic/orbite';
 type T = typeof THREE_NS;
 const SIMBOLO: Record<Pianeta, string> = { web: 'W', codice: '</>', terminale: '>_', github: 'G', database: 'DB', whatsapp: 'WA', gmail: 'M', calendar: '31' };
 const ORDINE: Pianeta[] = ['web', 'codice', 'terminale', 'github', 'database', 'whatsapp', 'gmail', 'calendar'];
-const R_PIANETI = 2.55, R_ORBITA = 1.45, SCIA = 14;
+const SCIA = 14;
 
 /** Lettera neon su sfondo trasparente: va su uno sprite, quindi guarda sempre la telecamera e non si deforma. */
 function lettera(THREE: T, id: Pianeta) {
@@ -44,19 +44,21 @@ function luna(THREE: T, seme: number) {
 
 export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
   const gruppo = new THREE.Group(); padre.add(gruppo);
+  let rOrbita = 1.45; let conPianeti = true; // aggiornati da misura() quando cambia la grandezza del nucleo
   const geoAlone = new THREE.SphereGeometry(0.29, 20, 14);
   const pianeti = new Map<Pianeta, { mesh: THREE_NS.Mesh; alone: THREE_NS.Mesh; mat: THREE_NS.MeshBasicMaterial; aloneMat: THREE_NS.MeshBasicMaterial;
-    segno: THREE_NS.Sprite; segnoMat: THREE_NS.SpriteMaterial; nato: number; morto: number; pos: THREE_NS.Vector3 }>();
+    segno: THREE_NS.Sprite; segnoMat: THREE_NS.SpriteMaterial; nato: number; morto: number; pos: THREE_NS.Vector3; a: number }>();
   ORDINE.forEach((id, i) => {
-    const a = (i / ORDINE.length) * Math.PI * 2 + 0.4; // posto fisso per ogni pianeta: lo ritrovi sempre nello stesso punto
-    const pos = new THREE.Vector3(Math.cos(a) * R_PIANETI, Math.sin(a) * R_PIANETI * 0.38, Math.sin(a * 2) * 0.6);
+    // posto fisso per ogni pianeta, metà a destra e metà a sinistra del nucleo (mai davanti: titolare 11/12)
+    const a = (i % 2 ? Math.PI : 0) + (Math.floor(i / 2) - 1.5) * 0.32;
+    const pos = new THREE.Vector3();
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0 });
     const aloneMat = new THREE.MeshBasicMaterial({ color: 0xcfd6e4, transparent: true, opacity: 0, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
     const segnoMat = new THREE.SpriteMaterial({ map: lettera(THREE, id), transparent: true, opacity: 0, depthWrite: false });
     const mesh = new THREE.Mesh(luna(THREE, i + 1), mat); const alone = new THREE.Mesh(geoAlone, aloneMat); const segno = new THREE.Sprite(segnoMat);
     mesh.position.copy(pos); alone.position.copy(pos); mesh.visible = alone.visible = segno.visible = false;
     mesh.userData = { tipo: 'pianeta', id, nome: PIANETI[id].nome };
-    gruppo.add(mesh, alone, segno); pianeti.set(id, { mesh, alone, mat, aloneMat, segno, segnoMat, nato: -1, morto: -1, pos });
+    gruppo.add(mesh, alone, segno); pianeti.set(id, { mesh, alone, mat, aloneMat, segno, segnoMat, nato: -1, morto: -1, pos, a });
   });
 
   // agenti = sfere di energia: piccolo nucleo bianco + alone colorato additivo (sprite, sempre rotondo) + scia
@@ -96,11 +98,11 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
         const u = (now - p.morto) / 650;
         if (u >= 1 || ridotto) { p.nato = -1; p.morto = -1; } else { scala = 1 + u * 0.9; opac = 1 - u; alone = 0.8 * (1 - u); } // lampo di uscita
       }
-      p.mesh.visible = p.alone.visible = opac > 0;
+      p.mesh.visible = p.alone.visible = conPianeti && opac > 0;
       p.mesh.scale.setScalar(scala); p.alone.scale.setScalar(scala * (1 + 0.08 * Math.sin(t * 2)));
       p.mat.opacity = opac; p.aloneMat.opacity = alone; p.mesh.rotation.y = t * 0.4; p.mesh.rotation.x = t * 0.13;
       const o = t * 0.9 + p.pos.x; // la lettera è in orbita attorno alla sua luna
-      p.segno.visible = opac > 0; p.segno.position.set(p.pos.x + Math.cos(o) * 0.3 * scala, p.pos.y + 0.06 + Math.sin(o * 0.5) * 0.04, p.pos.z + Math.sin(o) * 0.3 * scala);
+      p.segno.visible = conPianeti && opac > 0; p.segno.position.set(p.pos.x + Math.cos(o) * 0.3 * scala, p.pos.y + 0.06 + Math.sin(o * 0.5) * 0.04, p.pos.z + Math.sin(o) * 0.3 * scala);
       p.segno.scale.setScalar(0.34 * Math.max(0.01, scala)); p.segnoMat.opacity = opac;
     }
     navi.forEach((n, i) => {
@@ -110,10 +112,10 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
       if (n.agentId !== dati.agentId) { n.agentId = dati.agentId; n.prima = true; }
       n.mat.color.set(dati.colore).lerp(BIANCO, 0.55); n.aloneMat.color.set(dati.colore); n.sciaMat.color.set(dati.colore);
       n.anelloMat.color.set(dati.colorePC); n.anelloMat.opacity = 0.95; n.mesh.userData = { tipo: 'agente', agentId: dati.agentId };
-      const p = dati.verso ? pianeti.get(dati.verso) : undefined;
+      const p = dati.verso && conPianeti ? pianeti.get(dati.verso) : undefined;
       const a = t * (p ? 1.6 : 0.35) + n.fase;
       if (p && p.nato >= 0) meta.set(p.pos.x + Math.cos(a) * 0.36, p.pos.y + Math.sin(a) * 0.36 * 0.6, p.pos.z + Math.sin(a) * 0.2); // atterrato: gira attorno al pianeta
-      else meta.set(Math.cos(a) * R_ORBITA, Math.sin(a * 1.3) * 0.35, Math.sin(a) * R_ORBITA * 0.6); // libera: in orbita attorno al nucleo
+      else meta.set(Math.cos(a) * rOrbita, Math.sin(a * 1.3) * 0.35, Math.sin(a) * rOrbita * 0.6); // libera: in orbita appena fuori dal nucleo
       if (n.prima || ridotto) { n.pos.copy(meta); n.prima = false; } else n.pos.lerp(meta, 0.045);
       n.mesh.position.copy(n.pos); n.mat.opacity = 1;
       const battito = p ? 1.2 + 0.35 * Math.sin(t * 7 + n.fase) : 1 + 0.15 * Math.sin(t * 2.5 + n.fase); // al lavoro pulsa più forte
@@ -128,5 +130,12 @@ export function creaOrbite(THREE: T, padre: THREE_NS.Object3D) {
   const cliccabili = () => [...[...pianeti.values()].filter((p) => p.mesh.visible).map((p) => p.mesh), ...navi.filter((n) => n.mesh.visible).map((n) => n.mesh)];
   const chiudi = () => { geoAlone.dispose(); geoNave.dispose(); pianeti.forEach((p) => { p.mesh.geometry.dispose(); p.mat.dispose(); p.aloneMat.dispose(); p.segnoMat.map?.dispose(); p.segnoMat.dispose(); });
     navi.forEach((n) => { n.mat.dispose(); n.aloneMat.dispose(); n.anelloMat.dispose(); n.sciaMat.dispose(); n.linea.geometry.dispose(); }); bagliore.dispose(); cerchio.dispose(); padre.remove(gruppo); };
-  return { anima, cliccabili, chiudi };
+  /** rNucleo = raggio del nucleo nello spazio di `padre`. Pianeti ai lati, fuori dal disco; senza spazio ai lati (telefono) non si mostrano. */
+  function misura(rNucleo: number, spazioAiLati: boolean) {
+    rOrbita = rNucleo + 0.35; conPianeti = spazioAiLati;
+    const r = rNucleo + 0.6;
+    pianeti.forEach((p) => { p.pos.set(Math.cos(p.a) * r, Math.sin(p.a) * r, Math.sin(p.a * 2) * 0.3); p.mesh.position.copy(p.pos); p.alone.position.copy(p.pos); });
+  }
+
+  return { anima, cliccabili, chiudi, misura };
 }

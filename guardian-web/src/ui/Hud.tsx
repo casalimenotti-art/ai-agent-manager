@@ -1,5 +1,5 @@
-// HUD del Centro sui bordi (da 1024 px): a sinistra PC e consumi, a destra prossima mossa, decisioni, clienti e soldi.
-// Sul telefono resta solo la prossima mossa, su una riga. Solo dati veri: quello che non c'è si scrive «n/d».
+// HUD del Centro: PC e consumi, appena successo, decisioni, clienti e soldi. Sta in «Dettagli» (scena pulita, 11/12);
+// sulla scena resta solo la prossima mossa. Solo dati veri: quello che non c'è si scrive «n/d».
 import { useEffect, useMemo, useState } from 'react';
 import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
@@ -16,6 +16,17 @@ const OBIETTIVO_CLIENTI = 30; // obiettivo di Nova in 3 anni (pratiche/marketing
 const STATO = { al_lavoro: ['working', 'al lavoro'], libero: ['online', 'libero'], offline: ['offline', 'spento'], limite: ['error', 'al limite'], errore: ['error', 'errore'] } as const;
 const pct = (q: number | undefined) => (q === undefined ? 'n/d' : `${Math.round(q)}%`);
 
+/** L'unica cosa dell'HUD che resta sulla scena: la prossima mossa, su una riga sotto la riga di stato. */
+export function ProssimaMossa() {
+  const { snap, apri, apriStanza } = useG();
+  const mossa = snap ? report(snap).prossime[0] : undefined;
+  if (!mossa) return null;
+  return (
+    <button type="button" className={`mossa p${mossa.priorita}`} onClick={() => mossa.ref.tipo === 'stanza' ? apriStanza(String(mossa.ref.id))
+      : apri(mossa.ref.tipo === 'task' ? { p: 'task', id: String(mossa.ref.id) } : mossa.ref.tipo === 'agent' ? { p: 'agente', id: String(mossa.ref.id) } : { p: 'approvazione', id: String(mossa.ref.id) }, true)}>
+      <span className="hud-titolo">Prossima mossa · {mossa.priorita === 1 ? 'ora' : mossa.priorita === 2 ? 'presto' : 'poi'}</span>{mossa.testo}</button>);
+}
+
 export function Hud() {
   const { snap, apri, apriStanza } = useG();
   const [ora, setOra] = useState(Date.now());
@@ -28,16 +39,9 @@ export function Hud() {
     ...snap.tasks.filter((t) => t.stato === 'needs_approval' && !richieste.some((a) => a.task_id === t.id))
       .map((t) => ({ k: `t${t.id}`, testo: `#${t.id} ${t.titolo}`, p: { p: 'task' as const, id: String(t.id) } }))];
   const sd = soldi(snap.vendite, snap.costi, new Date(ora));
-  const mossa = report(snap, ora).prossime[0];
   const mesi = vintoPerMese(snap.vendite, new Date(ora)); const picco = Math.max(...mesi.map((m) => m.eur));
 
-  const bottoneMossa = (classe: string) => mossa && (
-    <button type="button" className={`${classe} p${mossa.priorita}`} onClick={() => mossa.ref.tipo === 'stanza' ? apriStanza(String(mossa.ref.id))
-        : apri(mossa.ref.tipo === 'task' ? { p: 'task', id: String(mossa.ref.id) } : mossa.ref.tipo === 'agent' ? { p: 'agente', id: String(mossa.ref.id) } : { p: 'approvazione', id: String(mossa.ref.id) }, true)}>
-        <span className="hud-titolo">Prossima mossa · {mossa.priorita === 1 ? 'ora' : mossa.priorita === 2 ? 'presto' : 'poi'}</span>{mossa.testo}</button>);
-
   return (<>
-    {bottoneMossa('mossa-telefono')}
     <aside className="hud hud-sx" aria-label="PC e consumi">
       <h2 className="hud-titolo">PC e consumi</h2>
       <ul>
@@ -68,7 +72,6 @@ export function Hud() {
             </button></li>))}</ul>); })()}
     </aside>
     <aside className="hud hud-dx" aria-label="Da approvare, clienti e soldi">
-      {bottoneMossa('hud-mossa')}
       <h2 className="hud-titolo">Da approvare <span className="hud-conta">{attese.length}</span></h2>
       {attese.length === 0 ? <p className="dim hud-vuoto">Niente in attesa.</p> : (
         <ul>{attese.slice(0, 3).map((a) => (

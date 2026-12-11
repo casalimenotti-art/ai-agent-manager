@@ -390,15 +390,6 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           });
         const starGeometry = strati[0].g;
 
-        // Stelle cadenti rare (3 code), solo decorazione; ferme con reduced motion.
-        const cadenti = Array.from({ length: 3 }, () => {
-          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
-          g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([1, 1, 1, 0, 0, 0]), 3));
-          const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-          scene.add(new THREE.Line(g, m));
-          return { g, m, partenza: -1, da: new THREE.Vector3(), dir: new THREE.Vector3() };
-        });
-        let prossimaCadente = 4;
 
         // Polvere che orbita attorno al cervello su tre fasce inclinate: scorre più veloce e luminosa quando gli agenti lavorano davvero.
         const NP = piccolo ? 420 : 1100;
@@ -430,35 +421,6 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
         });
         root.add(new THREE.Points(polvereGeo, polvereMat));
 
-        // Anello di vetro dietro il cervello: bordo con aberrazione cromatica e riflesso che gira piano (rifrazione finta, nessuna immagine).
-        const lenteMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-          uniforms: { uTime: { value: 0 }, uForza: { value: 0.7 } },
-          vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-          fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uForza;
-            float bordo(float r, float c, float w) { return exp(-pow((r - c) / w, 2.0)); }
-            void main() { vec2 p = vUv * 2.0 - 1.0; float r = length(p); float a = atan(p.y, p.x);
-              float riflesso = pow(max(0.0, cos(a - uTime * 0.12)), 10.0) + 0.5 * pow(max(0.0, cos(a + 2.4 - uTime * 0.07)), 18.0);
-              vec3 c = vec3(bordo(r, 0.905, 0.012), bordo(r, 0.9, 0.012), bordo(r, 0.895, 0.012)) * (0.3 + 1.0 * riflesso);
-              c += vec3(bordo(r, 0.86, 0.05)) * 0.05;
-              c += vec3(1.0, 0.88, 0.7) * bordo(r, 0.62, 0.32) * 0.025;
-              gl_FragColor = vec4(c, (c.r + c.g + c.b) / 3.0 * uForza); }`,
-        });
-        const lente = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5), lenteMat);
-        lente.position.z = -0.9; root.add(lente);
-
-        // Pavimento a griglia prospettica sotto il cervello: sottile, si perde nel buio e scorre piano verso chi guarda.
-        const grigliaMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-          uniforms: { uTime: { value: 0 }, uColore: { value: new THREE.Color(0x22f0ff) } },
-          vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-          fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uColore;
-            float linea(float x, float w) { float d = abs(fract(x) - 0.5); return 1.0 - smoothstep(0.5 - w, 0.5, d); }
-            void main() { vec2 g = vec2(vUv.x * 28.0, vUv.y * 18.0 + uTime * 0.35);
-              float l = max(linea(g.x, 0.035), linea(g.y, 0.05));
-              float sfuma = smoothstep(0.0, 0.55, vUv.y) * (1.0 - smoothstep(0.75, 1.0, vUv.y)) * (1.0 - smoothstep(0.25, 0.5, abs(vUv.x - 0.5)));
-              gl_FragColor = vec4(uColore, l * sfuma * 0.16); }`,
-        });
-        const pavimento = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), grigliaMat);
-        pavimento.rotation.x = -Math.PI / 2.15; pavimento.position.set(0, -2.3, -2); scene.add(pavimento);
 
         // Onde di luce: partono dal cervello quando arriva un evento reale (task iniziato/completato) o cambia lo stato.
         const onde = Array.from({ length: 3 }, () => {
@@ -482,6 +444,7 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           root.scale.setScalar(scalaRoot);
           // il nucleo (raggio medio 0.905, camera a 7.2) grande quanto la sfera alla fine dell'entrata
           grandezzaNucleo = scalaPerRaggioPx(raggioEntrataPx(innerWidth, innerHeight), h, 0.905, 7.2) / scalaRoot;
+          orbite3d.misura(0.905 * grandezzaNucleo, w / h > 1.2); // pianeti fuori dal nucleo; sul telefono non c'è spazio ai lati
           allineaPC();
         };
         size();
@@ -619,28 +582,12 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
           polvereMat.uniforms.uFlusso.value += (flusso - polvereMat.uniforms.uFlusso.value) * (ridotto ? 1 : 0.03);
           polvereMat.uniforms.uTime.value = ridotto ? 0 : t;
           polvereMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xffd9a0 : busy ? 0xbfefff : 0xffe2b8);
-          lenteMat.uniforms.uTime.value = ridotto ? 2 : t; lenteMat.uniforms.uForza.value = statoAttuale === 'offline' ? 0.25 : 0.55 + flusso * 0.35;
-          lente.lookAt(camera.position);
-          grigliaMat.uniforms.uTime.value = ridotto ? 0 : t;
-          grigliaMat.uniforms.uColore.value.setHex(statoAttuale === 'approval' ? 0xff2bd6 : 0x22f0ff);
           if (ultimoEventoRef.current > eventoVisto) { eventoVisto = ultimoEventoRef.current; if (!ridotto) lanciaOnda(now, coloreEventoRef.current); }
           if (now === cambiatoStato && !ridotto && (statoAttuale === 'completed' || statoAttuale === 'approval')) lanciaOnda(now, statoAttuale === 'approval' ? 0xffd9a0 : 0x9ff5c8);
           for (const w of onde) {
             const u = (now - w.partenza) / 2200; w.o.visible = w.partenza >= 0 && u >= 0 && u < 1;
             if (!w.o.visible) continue;
             w.o.scale.setScalar((0.9 + u * 2.6) * grandezzaNucleo); w.m.opacity = 0.5 * (1 - u) ** 2; w.o.lookAt(camera.position);
-          }
-          for (const c of cadenti) {
-            if (ridotto) { c.m.opacity = 0; continue; }
-            if (c.partenza < 0 && t > prossimaCadente) {
-              c.partenza = t; prossimaCadente = t + 5 + random() * 9;
-              c.da.set((random() - 0.2) * 12, 2.5 + random() * 3, -6); c.dir.set(-1 - random(), -0.45 - random() * 0.3, 0).normalize();
-            }
-            const u = c.partenza < 0 ? 1 : (t - c.partenza) / 1.1;
-            if (u >= 1) { c.partenza = -1; c.m.opacity = 0; continue; }
-            const testa = c.da.clone().addScaledVector(c.dir, u * 9); const coda = testa.clone().addScaledVector(c.dir, -1.6);
-            const attr = c.g.attributes.position; attr.setXYZ(0, testa.x, testa.y, testa.z); attr.setXYZ(1, coda.x, coda.y, coda.z); attr.needsUpdate = true;
-            c.m.opacity = Math.sin(u * Math.PI) * 0.8;
           }
           const shiftX = pannelloRef.current ? 0.52 : 0;
           // telefono: nucleo un po' più in basso (6% dell'altezza), sotto i comandi in alto
@@ -783,10 +730,6 @@ export function ThreeBrain({ stato, ridotto = false, dispositivi = [], agenti = 
 
   return (
     <div className="three-brain" ref={host} data-stato={stato}>
-      <svg className="hud-anelli" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
-        <circle className="hud-a" r="96" />
-        <circle className="hud-b" r="86" />
-      </svg>
       {!pannelloAperto && onApriStanza && createPortal(<div className="brain-zones" role="group" aria-label="Stanze sulla corteccia">
         {zone.map((st, i) => st && <button key={st.id} type="button" className="brain-zone"
           ref={(el) => { bottoniZone.current[i] = el; }}

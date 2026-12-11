@@ -471,11 +471,10 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 @media (prefers-reduced-motion: reduce) { .acc-nome, .spia-punto { animation: none !important; opacity: .9; } }
 
 /* HUD del Centro: pannelli fissi ai lati della sfera (da 1024 px), fondo pieno senza blur, testo almeno 12 px */
-.hud { position: fixed; z-index: 4; top: calc(var(--header-h) + 84px); width: 236px; max-height: calc(100vh - var(--header-h) - 200px); overflow: auto;
-  padding: 12px; border-radius: 14px; background: rgba(2,3,10,.88); border: 1px solid rgba(242,246,255,.14); color: #F2F6FF; font-size: 13px;
+/* HUD dentro «Dettagli» (11/12): riquadri normali nella pagina, non più fissi sulla scena */
+.hud-griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
+.hud { padding: 12px; border-radius: 14px; background: rgba(2,3,10,.88); border: 1px solid rgba(242,246,255,.14); color: #F2F6FF; font-size: 13px;
   scrollbar-width: thin; scrollbar-color: rgba(242,246,255,.22) transparent; overscroll-behavior: contain; }
-.hud-sx { left: calc(var(--rail-w) + 16px); }
-.hud-dx { right: 16px; }
 .hud ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
 .hud li { display: grid; gap: 2px; }
 .hud-titolo { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(242,246,255,.72); display: flex; align-items: center; gap: 6px; }
@@ -491,11 +490,8 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .hud-numeri dt { color: rgba(242,246,255,.72); }
 .hud-numeri dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hud-num { min-width: 32px; min-height: 28px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
-@media (max-width: 1023px) { .hud { display: none; } } /* shortcut: sul telefono i numeri restano nella riga di stato e nei pannelli; HUD mobile da fare */
-.shell.con-pannello .hud-dx, .scena-sotto .hud { display: none; }
 .calma:not(.calma-visibile) .hud:not(:focus-within) { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) { .calma .hud { transition: opacity .7s ease; } }
-@media (min-width: 1024px) { .main .stellar-status { display: none; } } /* i PC li mostra l'HUD a sinistra */
 @media (min-width: 1280px) { .cc .hero-comandi { position: fixed; top: auto; left: auto; right: 16px; bottom: 16px; transform: none; z-index: 4; } } /* fuori dalla sfera, nell'angolo libero */
 /* Telefono e tablet: niente sfocatura su fogli grandi (pesa sulla GPU e scatta): fondo pieno al suo posto */
 @media (max-width: 1023px) {
@@ -504,13 +500,6 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 }
 .hud-link { border: 0; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(242,246,255,.3); text-underline-offset: 3px; }
 .hud-link:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
-.hud-mossa { display: grid; gap: 2px; width: 100%; margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(159,232,245,.35); background: rgba(159,232,245,.07);
-  color: #F2F6FF; font: inherit; text-align: left; cursor: pointer; }
-.hud-mossa .hud-titolo { margin: 0; color: var(--ciano); }
-.hud-mossa.p1 { border-color: rgba(255,217,160,.55); background: rgba(255,217,160,.08); }
-.hud-mossa.p1 .hud-titolo { color: var(--oro); }
-.hud-mossa:hover { background: rgba(159,232,245,.12); }
-.hud-mossa:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
 .hud-numeri .hud-mesi { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; height: 54px; margin: 2px 0 4px; }
 .hud-mesi span { display: grid; grid-template-rows: 1fr auto; align-items: end; justify-items: center; min-width: 0; height: 100%; cursor: default; }
 .hud-mesi i { display: block; width: 70%; max-width: 14px; border-radius: 4px 4px 0 0; background: var(--ciano); opacity: .85; }
@@ -530,18 +519,20 @@ body:has(.con-pannello) .spia-parola, body:has(.menu-foglio) .spia-parola, body:
 .hud ul, .hud li { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .hud-riga { min-width: 0; }
 .hud { overflow-x: hidden; }
-/* telefono: la prossima mossa su una riga nella fascia libera tra i chip e i bottoni del Centro */
-.mossa-telefono { display: none; }
+/* prossima mossa: una riga sotto la riga di stato, l'unico pezzo dell'HUD rimasto sulla scena (11/12) */
+.mossa { position: absolute; z-index: 4; top: 62px; left: 50%; transform: translateX(-50%); display: block; max-width: min(640px, calc(100% - 32px));
+  min-height: 36px; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(159,232,245,.32); background: rgba(5,9,18,.94); color: #F2F6FF;
+  font: inherit; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.mossa .hud-titolo { display: inline; margin: 0 6px 0 0; font-size: 12px; color: var(--ciano); }
+.mossa.p1 { border-color: rgba(255,217,160,.55); }
+.mossa.p1 .hud-titolo { color: var(--oro); }
+.mossa:hover { background: #0d1524; }
+.mossa:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
+.shell.con-pannello .mossa, .scena-sotto .mossa { display: none; }
+@media (max-width: 1023px) { .mossa { top: 100px; } }
 @media (max-width: 600px) {
-  .cc .mossa-telefono, .mossa-telefono { position: fixed; z-index: 4; left: 8px; right: 8px; top: calc(166px + env(safe-area-inset-top)); display: block;
-    min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(159,232,245,.35); background: rgba(2,3,10,.88); color: #F2F6FF;
-    font: inherit; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-  .mossa-telefono .hud-titolo { display: inline; margin: 0 6px 0 0; font-size: 12px; color: var(--ciano); }
-  .mossa-telefono.p1 { border-color: rgba(255,217,160,.55); }
-  .mossa-telefono.p1 .hud-titolo { color: var(--oro); }
-  .mossa-telefono:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
-  body:has(.spia-parola.aperta) .mossa-telefono, .shell.con-pannello .mossa-telefono, body:has(.menu-foglio) .mossa-telefono,
-  body:has(.conv-barra) .mossa-telefono, .scena-sotto .mossa-telefono { display: none; }
+  .cc .mossa { position: fixed; left: 8px; right: 8px; max-width: none; transform: none; top: calc(166px + env(safe-area-inset-top)); min-height: 44px; padding: 6px 12px; }
+  body:has(.spia-parola.aperta) .mossa, body:has(.menu-foglio) .mossa, body:has(.conv-barra) .mossa { display: none; }
 }
 
 /* Scorciatoie da tastiera («?») */

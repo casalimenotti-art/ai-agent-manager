@@ -180,11 +180,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .btn.ghost { background: rgba(242,246,255,.04); border-color: rgba(242,246,255,.22); color: #f2f6ff; }
 .btn.ghost:hover:not(:disabled) { background: rgba(242,246,255,.08); border-color: rgba(242,246,255,.4); color: #f2f6ff; box-shadow: 0 0 14px rgba(220,232,255,.14); }
 .btn:focus-visible, .dock .bar button:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
-.stellar-status { position: fixed; z-index: 4; top: calc(var(--header-h) + 10px); right: 16px; display: flex; gap: 8px; }
-.stellar-status button { min-height: 32px; padding: 5px 12px; border: 1px solid rgba(242,246,255,.2); border-radius: 999px;
-  background: rgba(242,246,255,.035); color: rgba(242,246,255,.88); cursor: pointer; font-size: 12px; }
-.stellar-status button:hover { border-color: rgba(242,246,255,.4); box-shadow: 0 0 14px rgba(220,232,255,.14); }
-.stellar-status button:focus-visible { outline: 2px solid #f2f6ff; outline-offset: 2px; }
 .stellar-kpis { position: absolute; inset: 0; display: block; pointer-events: none; }
 .stellar-kpis .kpi { position: absolute; display: grid; justify-items: center; gap: 4px; width: 190px; min-height: 76px; padding: 8px;
   border: 0; border-radius: 999px; background: transparent; color: #f2f6ff; text-align: center; pointer-events: auto; }
@@ -233,8 +228,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .rail:hover button, .rail:focus-within button { width: auto; }
   .cc .hero { min-height: calc(100svh - var(--header-h)); }
   .cc .hero .stato { top: 62%; font-size: 14px; }
-  .stellar-status { top: calc(var(--header-h) + 8px); right: 8px; gap: 4px; }
-  .stellar-status button { min-height: 40px; padding: 5px 8px; font-size: 12px; }
   .stellar-kpis .kpi { width: 136px; min-height: 68px; }
   .stellar-kpis .kpi:nth-child(1) { left: 0; top: 42%; }
   .stellar-kpis .kpi:nth-child(2) { right: 0; top: 42%; }
@@ -281,7 +274,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 
 /* telefono: meno lavoro per la GPU (niente scanline, bagliori, anelli animati, blur sulle bolle) */
 @media (max-width: 599px) {
-  .cc::after, .hud-anelli circle { display: none; }
   .stellar-kpis.stellar-kpis { filter: none; }
   .convo { max-height: 36vh; }
   .msg, .dock .bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -295,9 +287,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 /* telefono: una cosa per riga, niente sovrapposizioni (stato → comandi → titolo → cervello → numeri → chat) */
 @media (max-width: 599px) {
   .atlas-controlli { top: calc(var(--header-h) + 8px); right: 8px; }
-  .stellar-status { left: 8px; right: 84px; flex-wrap: nowrap; justify-content: flex-end; overflow-x: auto; scrollbar-width: none; }
-  .stellar-status::-webkit-scrollbar { display: none; }
-  .stellar-status button { flex: 0 0 auto; white-space: nowrap; }
   .hero-comandi { top: calc(var(--header-h) + 56px); }
   .cc .hero .stato { top: 84px; width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stellar-kpis { inset: auto 8px calc(158px + env(safe-area-inset-bottom)) 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -357,19 +346,14 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 /* tablet: i comandi del Centro hanno una riga propria, la frase di stato scende sotto */
 @media (min-width: 600px) and (max-width: 1023px) { .cc .hero .stato { top: 6.2rem; } }
 /* chip di stato leggibili (13 px) e intestazione in stile iOS: «Guardian» normale, non maiuscolo spaziato */
-.stellar-status button { font-size: 14px; font-weight: 500; }
 .header .brand { text-transform: none; letter-spacing: normal; font-size: 17px; font-weight: 600; }
 .header .brand small { font-size: 14px; }
-@media (max-width: 599px) { .stellar-status button { font-size: 14px; padding: 5px 12px; } }
 /* il punto del PC lo disegna il 3D (con il filo): qui resta solo lo spazio, così il nome sta sotto la sfera e non sopra */
 .three-brain .machine-star-point { width: 26px; height: 26px; background: transparent; box-shadow: none; }
 .three-brain .machine-star.is-empty .machine-star-point { border: 0; }
 /* telefono: l'ultima riga di un foglio non finisce sotto il dock della chat (dock 52 + riga esecuzione + margini) */
 @media (max-width: 720px) { .drawer .body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); } }
 
-/* luce calda che sale dal basso dietro il cervello (come una lampada fuori campo), sotto la scena 3D */
-.three-brain { background: radial-gradient(60% 45% at 50% 108%, rgba(255, 190, 120, .16), rgba(255, 170, 90, .05) 45%, transparent 70%),
-  radial-gradient(38% 30% at 50% 50%, rgba(120, 200, 255, .05), transparent 70%); }
 
 /* chat viva: stato reale con puntini, poi il testo che si scrive con il cursore (come una IA in tempo reale) */
 .msg-stato { display: flex; align-items: center; gap: 8px; color: rgba(242,246,255,.68); font-size: 14px; }
@@ -457,7 +441,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 @media (prefers-reduced-motion: reduce) { .stellar-kpis .kpi-approva.attivo { box-shadow: 0 0 0 2px rgba(255,217,160,.55); } }
 
 /* contrasto AA sulle scritte piccole e fumetto sempre sopra la barra chat */
-.telemetria { font-size: 12px; color: rgba(242,246,255,.82); }
 .dock-state { right: 12px; bottom: calc(100% + 8px); max-width: calc(100% - 24px); background: rgba(0,0,0,.88); color: rgba(242,246,255,.92); font-size: 14px; }
 .dock-state:empty { display: none; }
 .dim, .kpi .f { color: #a3b0c2; }
@@ -487,24 +470,6 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 /* il pulso ambra non può usare box-shadow (tagliato): pulsa lo sfondo */
 @keyframes ambra-pulsa { 0%, 100% { background: rgba(255,217,160,.14); } 50% { background: rgba(255,217,160,.32); } }
 @media (prefers-reduced-motion: reduce) { .stellar-kpis .kpi-approva.attivo { box-shadow: none; background: rgba(255,217,160,.26); } }
-
-/* HUD: due anelli sottili attorno alla sfera, decorativi */
-.hud-anelli { position: absolute; left: 50%; top: 50%; width: min(66vh, 74vw); aspect-ratio: 1; translate: -50% -50%;
-  pointer-events: none; overflow: visible; }
-.hud-anelli circle { fill: none; stroke: var(--ciano); transform-box: fill-box; transform-origin: center; }
-.hud-a { stroke-width: .5; stroke-dasharray: 1 5.04; opacity: .26; }
-.hud-b { stroke-width: .4; stroke-dasharray: 44 8 10 8 4 8; opacity: .2; }
-@keyframes hud-gira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: no-preference) {
-  .hud-a { animation: hud-gira 140s linear infinite; }
-  .hud-b { animation: hud-gira 90s linear infinite reverse; }
-}
-
-/* HUD: scanline e vignetta leggerissime, sopra la scena e sotto tutti i controlli */
-.cc::after { content: ''; position: fixed; inset: var(--header-h) 0 0 0; z-index: 1; pointer-events: none; opacity: .5;
-  background: repeating-linear-gradient(0deg, rgba(159,232,245,.035) 0 1px, transparent 1px 4px),
-    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(0,0,0,.4) 100%); }
-@media (prefers-reduced-motion: reduce), (forced-colors: active) { .cc::after { display: none; } }
 
 /* tendina aperta: sfondo appena scurito, la sfera resta visibile e in movimento (niente blur a schermo intero: pesa sul telefono) */
 .scrim { background: rgba(2,4,8,.3); }
@@ -560,7 +525,7 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 .cc .hero .stato { padding: 4px 12px; border-radius: 12px; }
 
 /* vista scrollata sotto la scena: l'overlay fisso della scena non copre i pannelli (Squadra adesso, ecc.) */
-.scena-sotto .machine-stars, .scena-sotto .brain-zones, .scena-sotto .hero-comandi, .scena-sotto .stellar-status, .scena-sotto .uso-pc,
+.scena-sotto .machine-stars, .scena-sotto .brain-zones, .scena-sotto .hero-comandi, .scena-sotto .uso-pc,
 .scena-sotto .atlas-controlli { opacity: 0; visibility: hidden; pointer-events: none; }
 .cc .squadra.card { position: relative; z-index: 7; background: #05090f; }
 
@@ -583,9 +548,9 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 }
 
 /* Modalità Calma: controlli e telemetria vanno e vengono; restano raggiungibili col Tab (al focus ricompaiono) */
-.calma:not(.calma-visibile) :is(.machine-stars, .brain-zones, .stellar-status, .hero-comandi, .uso-pc, .telemetria, .atlas-controlli):not(:focus-within) { opacity: 0; pointer-events: none; }
+.calma:not(.calma-visibile) :is(.machine-stars, .brain-zones, .hero-comandi, .uso-pc, .atlas-controlli):not(:focus-within) { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .calma :is(.machine-stars, .brain-zones, .stellar-status, .hero-comandi, .uso-pc, .telemetria, .atlas-controlli) { transition: opacity .7s ease; }
+  .calma :is(.machine-stars, .brain-zones, .hero-comandi, .uso-pc, .atlas-controlli) { transition: opacity .7s ease; }
 }
 
 /* Dettatura F2: la barra pulsa e dice che ascolta */
@@ -594,3 +559,43 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 @media (prefers-reduced-motion: no-preference) { .dock .bar.dettando { animation: dett-pulsa 1.2s ease-in-out infinite; } }
 @keyframes dett-pulsa { 50% { box-shadow: 0 0 0 6px rgba(159,232,245,.08); } }
 @media (max-width: 1023px) { body:has(.drawer) .riga-stato { visibility: hidden; } } /* il foglio del pannello sta sopra: la riga non spunta sopra il bordo */
+
+/* ===== Scena pulita come l'entrata (titolare, 11/12) ===== */
+/* intestazione trasparente sopra la scena; torna scura quando si scorre sotto la scena o con un pannello aperto */
+.shell:not(.con-pannello) .header { background: transparent; border-bottom-color: transparent; }
+.scena-sotto .shell .header { background: rgba(0,0,0,.78); border-bottom-color: rgba(242,246,255,.12); }
+
+/* barra laterale a scomparsa: nascosta a riposo, si apre col cursore sul bordo sinistro, col focus da tastiera o toccando la linguetta.
+   Vetro sottile e chiaro su fondo nero (skill glassmorphism): prima il gemello pieno, il vetro solo dentro @supports. */
+.rail-bordo { display: none; }
+@media (min-width: 721px) {
+  :root { --rail-w: 0px; }
+  .main { grid-column: 1 / -1; }
+  .rail-bordo { display: block; position: fixed; z-index: var(--z-rail); left: 0; top: var(--header-h); bottom: 0; width: 24px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  .rail-bordo::before { content: ''; position: absolute; left: 6px; top: 50%; width: 3px; height: 44px; translate: 0 -50%; border-radius: 3px;
+    background: rgba(242,246,255,.3); transition: background-color 160ms ease, height 160ms ease; }
+  .rail-bordo:hover::before { background: rgba(242,246,255,.75); height: 64px; }
+  .rail, .rail:hover, .rail:focus-within { position: fixed; z-index: calc(var(--z-rail) + 1); left: 8px; top: calc(var(--header-h) + 8px); bottom: 8px; height: auto;
+    width: 200px; padding: 10px 8px; border: 1px solid rgba(242,246,255,.12); border-radius: 18px; overflow-y: auto;
+    background: rgba(8,11,18,.97); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 48px rgba(0,0,0,.55); }
+  .rail { transform: translateX(calc(-100% - 16px)); opacity: 0;
+    transition: transform 200ms cubic-bezier(.4,0,1,1) 300ms, opacity 150ms ease 300ms; } /* si chiude 300 ms dopo che il cursore è uscito */
+  .rail-bordo:hover + .rail, .rail:hover, .rail:has(:focus-visible), .rail.aperta { transform: none; opacity: 1;
+    transition: transform 260ms cubic-bezier(.2,.8,.2,1) 60ms, opacity 180ms ease 60ms; }
+  .rail button, .rail:hover button, .rail:focus-within button { width: 100%; color: rgba(242,246,255,.82); }
+  .rail button span { width: auto; opacity: 1; }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    /* stesse variabili del vetro dei pannelli: segue Impostazioni › Vetro (forte, leggero, spento) e «riduci trasparenza» */
+    .rail, .rail:hover, .rail:focus-within { background: linear-gradient(160deg, rgba(242,246,255,.08), rgba(242,246,255,.02) 60%), var(--vetro-bg);
+      -webkit-backdrop-filter: var(--vetro-filtro); backdrop-filter: var(--vetro-filtro); }
+  }
+  @media (prefers-reduced-motion: reduce) { .rail, .rail-bordo:hover + .rail, .rail:hover, .rail:has(:focus-visible), .rail.aperta { transition-duration: 0s; } }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .rail, .rail:hover, .rail:focus-within { background: #05070d; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: rgba(242,246,255,.3); }
+  }
+  @media (forced-colors: active) { .rail { border: 1px solid CanvasText; } .rail-bordo::before { background: CanvasText; } }
+}
+/* con «Dettagli» aperto a destra, riga di stato e prossima mossa si centrano nello spazio libero (niente sotto la colonna) */
+@media (min-width: 600px) {
+  body:has(.dettagli-centro) :is(.riga-stato, .mossa) { left: calc((100vw - min(36vw, 560px) - 16px) / 2); max-width: calc(100vw - min(36vw, 560px) - 48px); }
+}
