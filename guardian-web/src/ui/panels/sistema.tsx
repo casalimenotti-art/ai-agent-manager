@@ -10,6 +10,8 @@ import { leggiPreferenze, salvaPreferenze, useG, type Pannello, type Preferenze 
 import { TASK_TERMINALI, type AgentLog, type Severita } from '../../types';
 import { Gravita, Scheletro, SegnoAgente, StatoAgente, StatoTask, Vuoto } from '../kit';
 import { supportoAscolto, supportoParlato } from '../voce';
+import { GraficoLinee } from '../charts';
+import { attivitaPerGiorno } from '../../logic/metrics';
 import { suona } from '../suoni';
 import { useConversazione } from '../Conversazione';
 import { conversazioneSupportata } from '../../voce/motore';
@@ -66,6 +68,15 @@ export function AgentePanel({ id }: Pannello) {
       }).join(' · ') || '—'}</dd></>}
       {a.error && <><dt>Errore</dt><dd style={{ color: 'var(--crit)' }}>{a.error}</dd></>}
     </dl>
+    {(() => { // stesso grafico dell'Andamento del Centro, solo con gli eventi di questo agente
+      const g = attivitaPerGiorno({ ...snap, events: snap.events.filter((e) => e.agent_id === a.id) }, 14);
+      const fatti = g.reduce((t, x) => t + x.completati, 0), sett = g.slice(7).reduce((t, x) => t + x.completati, 0);
+      return <GraficoLinee titolo="Lavori finiti e attività, ultimi 14 giorni"
+        etichette={g.map((x) => new Date(x.giorno).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }))}
+        serie={[{ nome: 'Lavori finiti', valori: g.map((x) => x.completati) }, { nome: 'Eventi', valori: g.map((x) => x.eventi) }]}
+        spiega={fatti === 0 ? `${a.nome} non ha finito lavori nelle ultime due settimane.`
+          : `${a.nome}: ${fatti === 1 ? '1 lavoro finito' : `${fatti} lavori finiti`} in due settimane, ${sett} negli ultimi 7 giorni.`} />;
+    })()}
     <div className="row">
       <button className="btn" onClick={() => void esegui(() => source.disponibilitaAgente(a.id, !a.disponibile, user.id), 'Disponibilità aggiornata')}>
         {a.disponibile ? 'Segna come non disponibile' : 'Segna come disponibile'}</button>
