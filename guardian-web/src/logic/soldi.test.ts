@@ -14,6 +14,8 @@ describe('soldi', () => {
   it('costi: del mese + mensili già iniziati, niente annuali di altri mesi né mensili futuri', () => {
     const s = soldi([], [c(100, '2026-10-01', 'mensile'), c(25, '2026-12-05', 'una_tantum'), c(300, '2026-03-01', 'annuale'), c(50, '2027-01-01', 'mensile')], ora);
     expect(s.costiMese).toBe(125);
+    // l'annuale si paga ogni anno nel suo mese, non solo il primo anno
+    expect(soldi([], [c(300, '2025-12-01', 'annuale')], ora).costiMese).toBe(300);
   });
   it('vinto per mese: 6 mesi fino a quello attuale, anche a cavallo di capodanno', () => {
     const m = vintoPerMese([v('vinto', 1490, '2026-12-03T10:00:00'), v('vinto', 990, '2026-07-20T10:00:00'), v('proposta', 500, '2026-12-01T10:00:00')], new Date('2027-01-05T10:00:00'));

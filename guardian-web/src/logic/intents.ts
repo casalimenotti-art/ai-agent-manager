@@ -46,7 +46,7 @@ export function rispondi(domanda: string, s: Snapshot, ora?: number): Risposta |
   if (ha(q, 'costi', 'spend', 'spesa', 'quanto paghiamo')) {
     const m = costoMese(s.costi ?? [], ora ? new Date(ora) : undefined);
     return { testo: s.costi?.length ? `Questo mese: ${euro(m.totale)} (${m.ricorrenti} costi ricorrenti).` : 'Nessun costo inserito: la stanza Amministrazione è vuota.',
-      fonte: 'tabella costi: mensili + annuali/12 + una tantum del mese', stanza: 'amministrazione' };
+      fonte: 'tabella costi: mensili + annuali nel loro mese + una tantum del mese', stanza: 'amministrazione' };
   }
   if (ha(q, 'ricontatt', 'richiam', 'chi devo chiamare', 'chi chiamo', 'clienti fermi', 'vendite ferme')) {
     const r = report(s, ora).prossime.filter((a) => a.testo.startsWith('Ricontatta '));

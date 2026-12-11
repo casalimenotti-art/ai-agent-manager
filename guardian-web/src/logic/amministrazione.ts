@@ -10,12 +10,15 @@ export function scadenzeDaGuardare(sc: Scadenza[], giorni = 14, oggi = new Date(
   return sc.filter((s) => s.stato === 'aperta' && giorniA(s.data, oggi) <= giorni).sort((a, b) => a.data.localeCompare(b.data));
 }
 
-/** Spesa del mese corrente: ricorrenti mensili + annuali divisi per 12 + una tantum con data in questo mese. */
+/** Quello che si paga nel mese corrente (unica regola per HUD, stanza e risposte): mensili già iniziati,
+ *  annuali nel loro mese di ogni anno da quando sono iniziati, una tantum con data in questo mese. */
 export function costoMese(costi: Costo[], oggi = new Date()) {
   const mese = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}`;
   let totale = 0; const perCategoria: Record<string, number> = {};
   for (const c of costi) {
-    const quota = c.ricorrenza === 'mensile' ? c.importo_eur : c.ricorrenza === 'annuale' ? c.importo_eur / 12 : c.data.startsWith(mese) ? c.importo_eur : 0;
+    const iniziato = c.data.slice(0, 7) <= mese; // confronto di testo AAAA-MM: niente fusi orari
+    const quota = !iniziato ? 0 : c.ricorrenza === 'mensile' ? c.importo_eur
+      : c.ricorrenza === 'annuale' ? (c.data.slice(5, 7) === mese.slice(5) ? c.importo_eur : 0) : c.data.startsWith(mese) ? c.importo_eur : 0;
     if (!quota) continue;
     totale += quota; perCategoria[c.categoria] = (perCategoria[c.categoria] ?? 0) + quota;
   }

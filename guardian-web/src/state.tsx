@@ -65,7 +65,7 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
   const [voce, setVoce] = useState<'ascolto' | 'parla' | null>(null);
   const [paletteAperta, setPalette] = useState(false);
   const [stanza, apriStanza] = useState<string | null>(() => new URLSearchParams(location.search).get('s'));
-  const inCorso = useRef(false);
+  const inCorso = useRef(false); const ancora = useRef(false);
   const snapRef = useRef<Snapshot | null>(null); snapRef.current = snap;
   const [presenti, setPresenti] = useState<Presente[]>([]);
   const [parete, setParete] = useState(PARETE_INIZIALE);
@@ -83,11 +83,16 @@ export function GuardianProvider({ source, user, onEsci, children }: { source: D
   }, []);
 
   const ricarica = useCallback(async () => {
-    if (inCorso.current) return;
+    // richiesta durante un caricamento: si rifà subito dopo, sennò la lettura partita prima di una modifica la cancellerebbe dallo schermo
+    if (inCorso.current) { ancora.current = true; return; }
     inCorso.current = true;
-    try { setSnap(await source.carica(user.id)); setErrore(null); setCaricato(Date.now()); }
-    catch (e) { setErrore(e instanceof Error ? e.message : 'Errore di caricamento'); }
-    finally { inCorso.current = false; }
+    try {
+      do {
+        ancora.current = false;
+        try { setSnap(await source.carica(user.id)); setErrore(null); setCaricato(Date.now()); }
+        catch (e) { setErrore(e instanceof Error ? e.message : 'Errore di caricamento'); }
+      } while (ancora.current);
+    } finally { inCorso.current = false; }
   }, [source, user.id]);
 
   const esegui = useCallback(async <T,>(fn: () => Promise<T>, ok?: string) => {

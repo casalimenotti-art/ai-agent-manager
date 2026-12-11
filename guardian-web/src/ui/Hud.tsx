@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { quotaAttiva } from '../logic/smistatore';
 import { squadra } from '../logic/squadra';
-import { euro, mesiAllObiettivo, soldi, vintoPerMese } from '../logic/soldi';
+import { mesiAllObiettivo, soldi, vintoPerMese } from '../logic/soldi';
+import { euro } from '../logic/amministrazione';
 import { report } from '../logic/report';
 import { eventiImportanti } from '../logic/rumore';
 import { fa } from '../logic/status';

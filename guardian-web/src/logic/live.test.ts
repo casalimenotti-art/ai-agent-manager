@@ -56,10 +56,10 @@ describe('stanze Vendite e Amministrazione', () => {
     expect(scadenzeDaGuardare(sc, 7, oggi).map((s) => s.id)).toEqual([2, 4]);
     expect(giorniA('2026-11-26', oggi)).toBe(-1);
   });
-  it('costo del mese: mensili + annuali/12 + una tantum del mese', () => {
+  it('costo del mese: mensili + annuali nel loro mese + una tantum del mese', () => {
     const c = [{ importo_eur: 100, ricorrenza: 'mensile', data: '2026-01-01', categoria: 'abbonamenti_ai' }, { importo_eur: 120, ricorrenza: 'annuale', data: '2026-03-01', categoria: 'hosting' },
       { importo_eur: 45, ricorrenza: 'una_tantum', data: '2026-11-03', categoria: 'marketing' }, { importo_eur: 999, ricorrenza: 'una_tantum', data: '2026-10-03', categoria: 'altro' }] as Costo[];
-    expect(costoMese(c, oggi).totale).toBe(155);
+    expect(costoMese(c, oggi).totale).toBe(145); // l'annuale di marzo non si paga a novembre
   });
   it('pipeline per fase e tasso di vittoria', () => {
     const v = [{ fase: 'proposta', valore_eur: 1000 }, { fase: 'vinto', valore_eur: 500 }, { fase: 'perso' }, { fase: 'perso' }] as Vendita[];
