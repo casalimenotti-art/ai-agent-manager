@@ -16,9 +16,11 @@ Quando due oggetti si sovrappongono si vede SOLO quello in primo piano: quello c
 
 ## Cervello 3D
 Il nucleo Guardian è una geometria 3D reale con prospettiva, luce, guscio di punti, anelli, filamenti e particelle. Ruota e respira lentamente; trascinamento, zoom e reset da tastiera sono accessibili. I suoi stati derivano esclusivamente dallo stato reale di Guardian e della voce. Conservare l’Atlas Canvas 2D come fallback WebGL.
+Grandezza (titolare, 11/12): nel Centro il nucleo è grande quanto la sfera alla fine dell'entrata, a ogni schermo. La formula è una sola, in `src/ui/inquadratura.ts`, usata da entrata e Centro: non rimpicciolirlo con scale fisse.
 
 ## Tre computer e percorsi
 Mostrare i dispositivi registrati e il loro stato effettivo, mai dedurre la connessione senza heartbeat. Completare gli slot mancanti con nodi non collegati. Associare agenti usando le relazioni esistenti; esporre nome, stato e dettagli realmente disponibili. Percorsi tridimensionali collegano ogni computer al nucleo: flussi e marker cambiano solo in risposta a eventi e attività reali; niente metriche o traffico inventati.
+I PC sono appena percettibili (titolare, 11/12): satelliti, orbita ed etichette quasi spenti a riposo, pieni solo con puntatore o tastiera. I loro dati restano leggibili nell'HUD «PC e consumi».
 
 ## Agenti in movimento
 Ogni agente attivo è raggiungibile anche tramite DOM/accessibile. Animazioni e traiettorie seguono stato agente, task ed eventi realtime; approvazione in attesa, completamento ed errore hanno stati leggibili oltre al colore. Nessun movimento casuale.

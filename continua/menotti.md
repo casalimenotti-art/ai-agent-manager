@@ -1,6 +1,6 @@
 # Continua: lavoro aperto di Menotti (Claude Code)
 
-Aggiornato: 2026-12-09 23:00. Chi riprende legge questo file, il registro (ultime righe di tutti) e poi riparte dal "Prossimo passo".
+Aggiornato: 2026-12-11 02:30. Chi riprende legge questo file, il registro (ultime righe di tutti) e poi riparte dal "Prossimo passo".
 
 ## Come vuole il lavoro il titolare
 - Chiamarlo "fratello", in italiano semplice. Niente online da soli: siti in pratiche/da-approvare, messaggi/email solo dopo il suo ok ("manda").
@@ -21,6 +21,11 @@ Aggiornato: 2026-12-09 23:00. Chi riprende legge questo file, il registro (ultim
    - FATTO 10/12 01:30: revisione Apple HIG con 10 agenti (solo lettura) e correzioni: bersagli 44 px e safe-area sul telefono, testi HUD min 12 px, --text-3 #8a99ae (5,3:1 su surface-3), riduci movimento/trasparenza, Palette con struttura valida e focus che torna, «Assistente IA attivo/spento», titoli pannelli = nomi barra (Squadra, Lavori, Decisioni), revoca PC rossa, testo pipeline vuota corretto.
    - FATTO 10/12 02:00: chip «PC 2/4» nascosto davvero sopra 1024 px (volto.css lo riaccendeva); 5 s con Annulla per vendita → «perso» e per «Rimetti in coda».
    - FATTO 10/12 03:00 (titolare: «più grafici che testo, grafico + spiegazione, più animazioni»): grafici con frase di spiegazione in Dettagli del Centro (andamento 14 giorni, lavori aperti per agente), pipeline (valore per fase), pannello Lavori (lavori per stato), frase sui costi; barre che crescono, linee che si disegnano, HUD che entra a scalini (solo senza «riduci movimento»). Pannelli pieni sul telefono (volto.css). PROSSIMO: grafici anche in Squadra/agente e consumi nel tempo.
+   - FATTO 11/12 01:30-02:30 (titolare: «l'interfaccia non è grande quanto l'animazione iniziale, i PC devono essere veramente poco visibili» + «revisiona tutto il codice»):
+     nucleo del Centro grande quanto la fine dell'entrata (src/ui/inquadratura.ts, una formula per entrambi: 704→702 px a 1512, 420 px a 390; prima ~390-450 px); PC (satelliti, orbita, etichette) quasi spenti, pieni con hover/focus; titolo «Guardian» sopra la sfera solo per lettori di schermo; fondo pieno a Dettagli/Nuovo lavoro e allo stato; telefono: nucleo un po' più in basso.
+     Revisione: costi del mese con UNA regola (HUD e Amministrazione davano numeri diversi; ora mensili già iniziati + annuali nel loro mese ogni anno + una tantum del mese); ricarica che non perde una modifica fatta durante un caricamento; sw.js v2 tiene solo gli ultimi 40 file /assets/; stati dei task in italiano nelle risposte; token --ciano/--oro (34 colori a mano); impostazioni in fieldset con legenda; caselle con testo accanto. Uniti codex/hq-niko-voce e codex/hq-niko-a11y (build e 157 test verdi). Grafico 14 giorni nel pannello di ogni agente.
+     NON FATTO: «consumi nel tempo» = serve una tabella storica nuova (migrazione Supabase): decide il titolare. Branch di Francesco (codex/hq-francesco-*) non ancora su GitHub.
+     Collaudo: browser.py con finestra nascosta ferma requestAnimationFrame (scena vuota, etichette fuori posto): riavviato il Chrome di prova con --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion.
    - APERTO dalla revisione (non fatto): gruppi fieldset nelle impostazioni; stati inglesi nelle risposte (intents.ts:99); colori duplicati #FFD9A0/#9FE8F5.
    - Titolare fuori casa (09/12 23:30): niente avvisi né voce sul PC, si comunica solo in chat/app.
    - DA FARE: voce locale = il titolare lancia `! pip install sherpa-onnx` (il modello parakeet è GIÀ in ~/.claude/guardian/modelli), poi riavvia avvia-bridge.bat. FATTO anche: prossima mossa sul telefono (una riga sotto i chip), HUD senza scorrimento orizzontale, sfera dell'accensione dei siti demo più grande in verticale (skill entrata-3d-sito, provata a 390).
