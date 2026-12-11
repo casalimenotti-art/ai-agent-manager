@@ -30,17 +30,26 @@ export function StatoCervello() {
   );
 }
 
-export function PulsanteConversazione({ compatto = false }: { compatto?: boolean }) {
+export function MotivoConversazione({ id }: { id: string }) {
+  if (conversazioneSupportata()) return null;
+  return (
+    <p id={id} className="dim" style={{ margin: '0 0 var(--s-1)', padding: 'var(--s-1) var(--s-2)', background: 'var(--surface-1)', borderRadius: 'var(--r-2)', fontSize: 'var(--fs-sm)' }}>
+      Questo browser non supporta la conversazione vocale. Prova Chrome o Edge.
+    </p>
+  );
+}
+
+export function PulsanteConversazione({ compatto = false, idMotivo }: { compatto?: boolean; idMotivo: string }) {
   const s = useConversazione();
   const rispondi = useRispondi();
   const ok = conversazioneSupportata();
   const attiva = s.fase !== 'spento';
-  const titolo = !ok ? 'Conversazione non disponibile: questo browser non supporta riconoscimento e sintesi vocale (prova Chrome o Edge)'
+  const titolo = !ok ? undefined
     : attiva ? 'Termina la conversazione' : 'Conversazione a voce: parli e Guardian ti risponde a voce (mani libere)';
   const avvia = () => void motore.avvia(async (t) => { const r = await rispondi(t); return typeof r === 'string' ? perLaVoce(r) : r; });
   return (
     <button type="button" className={`btn ${compatto ? 'icon' : 'primary conv-btn'} ${attiva ? 'conv-on' : ''}`} disabled={!ok} title={titolo}
-      aria-label={attiva ? 'Termina la conversazione' : 'Avvia la conversazione a voce'} aria-pressed={attiva}
+      aria-label={attiva ? 'Termina la conversazione' : 'Avvia la conversazione a voce'} aria-pressed={attiva} aria-describedby={ok ? undefined : idMotivo}
       onClick={() => (attiva ? motore.ferma() : avvia())}>
       {attiva ? <PhoneOff size={compatto ? 17 : 18} aria-hidden /> : <AudioLines size={compatto ? 17 : 18} aria-hidden />}
       {!compatto && (attiva ? 'Termina conversazione' : 'Conversazione')}
@@ -56,12 +65,13 @@ export function BarraConversazione() {
     window.addEventListener('keydown', f, true); return () => window.removeEventListener('keydown', f, true);
   }, [pannello, paletteAperta]);
   if (s.fase === 'spento') return s.errore ? <div className="err" role="alert" style={{ marginBottom: 6 }}>{s.errore}</div> : null;
+  const mostraDetto = !s.parziale && s.fase === 'ascolto' && s.detto;
   return (
     <div className="conv-barra" role="region" aria-label="Conversazione a voce" data-fase={s.fase}>
       <div className="row between">
         <span className="row" style={{ gap: 8 }}>
           <span className="conv-onde" aria-hidden><i /><i /><i /><i /></span>
-          <b aria-live="polite">{ETICHETTE[s.fase]}</b>
+          <b>{ETICHETTE[s.fase]}</b>
           <span className={`pill ${s.privato ? 'ok' : ''}`} title={s.privato ? "L'audio resta sul tuo PC" : "Il browser può inviare l'audio ai suoi server per il riconoscimento"}>
             {s.privato && <Lock aria-hidden />}{s.trascrittore}{s.privato ? ' · privato' : ''}</span>
         </span>
@@ -70,9 +80,10 @@ export function BarraConversazione() {
           <button className="btn sm danger" onClick={() => motore.ferma()}><PhoneOff size={14} aria-hidden />Termina</button>
         </span>
       </div>
-      <div className="conv-sub" aria-live="polite">
-        {s.parziale ? <span className="tu">«{s.parziale}…»</span> : s.fase === 'ascolto' && s.detto ? <span className="tu dim">Hai detto: «{s.detto}»</span> : null}
-        {s.fraseGuardian && <span className="lui">{s.fraseGuardian}</span>}
+      <div className="conv-sub">
+        {s.parziale && <span className="tu" aria-hidden="true">«{s.parziale}…»</span>}
+        <span className={mostraDetto ? 'tu dim' : 'sr-only'} aria-live="polite" aria-atomic="true">{s.detto ? `Hai detto: «${s.detto}»` : ''}</span>
+        <span className={s.fraseGuardian ? 'lui' : 'sr-only'} aria-live="polite" aria-atomic="true">{s.fraseGuardian}</span>
         {!s.parziale && !s.fraseGuardian && s.fase === 'ascolto' && !s.detto && <span className="dim">Parla pure. Di' «basta» per chiudere, «silenzio» per zittirmi. Puoi interrompermi parlando.</span>}
       </div>
       {s.errore && <div className="err" role="alert">{s.errore}</div>}

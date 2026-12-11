@@ -1,6 +1,6 @@
 // Vista centrale permanente: non viene mai sostituita dai pannelli.
 import { Activity, BarChart3, Bot, Building2, ListTodo, Plus, ShieldCheck, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { statoNucleo, testoStato } from '../logic/guardian';
 import { report } from '../logic/report';
 import { rigaStato } from '../logic/rigaStato';
@@ -20,6 +20,29 @@ import { GraficoBarre, GraficoLinee } from './charts';
 import { attivitaPerGiorno, caricoPerAgente } from '../logic/metrics';
 
 const DA_CONFERMARE = ['spesa', 'pagamento', 'pubblicazione', 'irreversibile', 'email', 'contatto_cliente', 'comando_pericoloso', 'account_esterno'];
+
+function AnnuncioDecisioni() {
+  const { snap } = useG();
+  const approvazioni = snap?.approvals;
+  const precedenti = useRef<Set<number> | null>(null);
+  const [annuncio, setAnnuncio] = useState({ numero: 0, sequenza: 0 });
+  useEffect(() => {
+    if (!approvazioni) return;
+    const richieste = approvazioni.filter((a) => a.status === 'richiesta').map((a) => a.id);
+    const prima = precedenti.current;
+    precedenti.current = new Set(richieste);
+    if (!prima) return;
+    const numero = richieste.filter((id) => !prima.has(id)).length;
+    if (numero) setAnnuncio((a) => ({ numero, sequenza: a.sequenza + 1 }));
+  }, [approvazioni]);
+  return (
+    <div className="sr-only" role="status" aria-atomic="true">
+      {annuncio.numero > 0 && <span key={annuncio.sequenza}>{annuncio.numero === 1
+        ? 'Nuova decisione da approvare.' : `${annuncio.numero} nuove decisioni da approvare.`}</span>}
+    </div>
+  );
+}
+
 /** Proposta 21: decidere dalla riga di stato. Spese, pubblicazioni e invii chiedono un secondo clic di conferma. */
 function DecisioniVeloci({ chiudi }: { chiudi: () => void }) {
   const { snap, source, esegui, user, apri } = useG(); const [conferma, setConferma] = useState<number | null>(null);
@@ -118,13 +141,14 @@ export function CommandCenter() {
           </div>
           <Hud />
           {errore && <p className="err" role="alert">{errore}</p>}
-          <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro" aria-live="polite">
+          <div className="riga-stato" id="numeri-centro" role="group" aria-label="Stato del lavoro">
             {r ? rigaStato(snap!).map((x) => (
               <button key={x.chiave} type="button" className={`riga-parte${x.attenzione ? ' ambra' : ''}`}
                 aria-expanded={x.chiave === 'approvazioni' ? decVeloci : undefined}
                 onClick={() => x.chiave === 'approvazioni' ? setDecVeloci((v) => !v) : apri({ p: x.chiave === 'agenti' ? (x.attenzione ? 'dispositivi' : 'agenti') : 'attivita' }, true)}>{x.testo}</button>
             )) : <span className="riga-parte" aria-busy>Collegamento ai dati…</span>}
           </div>
+          <AnnuncioDecisioni />
           {decVeloci && <DecisioniVeloci chiudi={() => setDecVeloci(false)} />}
         </div>
       </section>
