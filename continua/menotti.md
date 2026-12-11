@@ -1,6 +1,6 @@
 # Continua: lavoro aperto di Menotti (Claude Code)
 
-Aggiornato: 2026-12-11 02:30. Chi riprende legge questo file, il registro (ultime righe di tutti) e poi riparte dal "Prossimo passo".
+Aggiornato: 2026-12-11 04:00. Chi riprende legge questo file, il registro (ultime righe di tutti) e poi riparte dal "Prossimo passo".
 
 ## Come vuole il lavoro il titolare
 - Chiamarlo "fratello", in italiano semplice. Niente online da soli: siti in pratiche/da-approvare, messaggi/email solo dopo il suo ok ("manda").
@@ -26,6 +26,10 @@ Aggiornato: 2026-12-11 02:30. Chi riprende legge questo file, il registro (ultim
      Revisione: costi del mese con UNA regola (HUD e Amministrazione davano numeri diversi; ora mensili già iniziati + annuali nel loro mese ogni anno + una tantum del mese); ricarica che non perde una modifica fatta durante un caricamento; sw.js v2 tiene solo gli ultimi 40 file /assets/; stati dei task in italiano nelle risposte; token --ciano/--oro (34 colori a mano); impostazioni in fieldset con legenda; caselle con testo accanto. Uniti codex/hq-niko-voce e codex/hq-niko-a11y (build e 157 test verdi). Grafico 14 giorni nel pannello di ogni agente.
      NON FATTO: «consumi nel tempo» = serve una tabella storica nuova (migrazione Supabase): decide il titolare. Branch di Francesco (codex/hq-francesco-*) non ancora su GitHub.
      Collaudo: browser.py con finestra nascosta ferma requestAnimationFrame (scena vuota, etichette fuori posto): riavviato il Chrome di prova con --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion.
+   - FATTO 11/12 03:00-04:00 (titolare: «dashboard molto più pulita come l'animazione iniziale, sfondo più scuro, tendina laterale che si apre solo col cursore a sinistra, trasparente; installa la skill glass MIT e ciò che serve per workflow/automazioni»):
+     scena nera senza lente, pavimento, stelle cadenti, anelli HUD, nebbia e scanline; barra laterale a scomparsa in vetro (volto.css, fondo file); HUD in Dettagli (Hud.tsx + ProssimaMossa); telemetria nel pannello Salute; Nuovo lavoro e Riassunto vocale nella palette; pianeti ai lati del nucleo (orbite3d.misura).
+     Skill installate dopo scout + curatore (verdetti in pratiche/skill-da-valutare/design-glass-workflow-2026-12-11.md): liquid-glass, glassmorphism (senza scripts/), n8n-workflow-patterns, n8n-expression-syntax, n8n-node-configuration, n8n-code-javascript (senza le skill che chiedono il server MCP n8n). graphify update fatto: grafo solo in locale (graphify-out è in .gitignore, mai sul sito).
+     PROSSIMO: se il titolare vuole i workflow n8n veri serve decidere dove gira n8n (server MCP n8n-mcp = rete + chiavi: chiedere prima).
    - APERTO dalla revisione (non fatto): gruppi fieldset nelle impostazioni; stati inglesi nelle risposte (intents.ts:99); colori duplicati #FFD9A0/#9FE8F5.
    - Titolare fuori casa (09/12 23:30): niente avvisi né voce sul PC, si comunica solo in chat/app.
    - DA FARE: voce locale = il titolare lancia `! pip install sherpa-onnx` (il modello parakeet è GIÀ in ~/.claude/guardian/modelli), poi riavvia avvia-bridge.bat. FATTO anche: prossima mossa sul telefono (una riga sotto i chip), HUD senza scorrimento orizzontale, sfera dell'accensione dei siti demo più grande in verticale (skill entrata-3d-sito, provata a 390).

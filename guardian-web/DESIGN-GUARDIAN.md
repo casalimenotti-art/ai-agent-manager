@@ -3,6 +3,11 @@
 ## Visione
 Guardian è un centro di comando personale immerso nello spazio profondo: fondo quasi nero, cervello vivo al centro, tre computer collegati e agenti visibili mentre lavorano. La scena è cinematica, scientifica e sobria; niente griglie, card SaaS o neon invadente. Una sola intelligenza, tre macchine, più agenti.
 
+## Scena pulita (titolare, 11/12)
+Il Centro deve sembrare l'entrata: fondo nero pieno con le stelle, al centro solo il nucleo. Niente nebbie colorate, pavimenti, anelli decorativi, scanline o stelle cadenti. Sulla scena restano solo: nucleo, riga di stato, prossima mossa, barra per parlare con Guardian (e la spia del microfono quando è attiva). Tutto il resto sta in «Dettagli», nella palette (Ctrl K) o nei pannelli: si sposta, non si cancella.
+La barra laterale (da 721 px) è nascosta a riposo. Si apre col cursore sul bordo sinistro, col focus da tastiera o toccando la linguetta, e si chiude 300 ms dopo che il cursore è uscito. È in vetro trasparente con le variabili di Impostazioni › Vetro; con «riduci trasparenza» diventa piena. Sul telefono resta la barra in basso.
+I pianeti degli strumenti stanno ai lati del nucleo, mai davanti. Sul telefono non c'è spazio libero intorno al nucleo, quindi non si mostrano.
+
 ## Palette e controlli
 Fondo `#000000` (massimo `#02030A`), luce stellare `#F2F6FF`; tinte stanza quasi bianche: Sviluppo `#CDEFFF`, Vendite `#FFE7C2`, Amministrazione `#E4DCFF`. In attesa `#FFD9A0`, errore `#FFB4A8`, offline `#8A93A6` al 35%. Percorsi `#DCEBFF`, particelle `#9FE8F5`. Mai comunicare stati solo col colore.
 
