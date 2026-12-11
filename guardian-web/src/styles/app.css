@@ -608,3 +608,6 @@ body:has(.dettagli-centro) .spia-parola { display: none; } /* i dettagli coprono
 /* gruppi nelle impostazioni: fieldset senza cornice, legenda piccola e visibile */
 fieldset.gruppo { border: 0; margin: 0; padding: 0; min-width: 0; }
 .gruppo > legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+/* casella + testo lungo: il testo va a capo accanto alla casella, non sotto */
+label.row { flex-wrap: nowrap; align-items: flex-start; }
+label.row > input[type=checkbox] { flex: none; margin-top: 3px; }
