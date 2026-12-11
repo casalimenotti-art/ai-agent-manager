@@ -4,7 +4,7 @@ import { costoMese, euro, giorniA, pipelinePerFase, scadenzeDaGuardare } from '.
 import { agentiAlLavoro, completatiOggi, tassoCompletamento } from './metrics';
 import { report, VENDITA_FERMA_GIORNI } from './report';
 import { mesiAllObiettivo, soldi } from './soldi';
-import { statoAgente } from './status';
+import { ETICHETTE_TASK, statoAgente } from './status';
 
 export interface Risposta { testo: string; fonte: string; apri?: { p: string; filtro?: string }; /** stanza da aprire (Vendite, Amministrazione) */ stanza?: string }
 
@@ -92,11 +92,11 @@ export function rispondiConContesto(domanda: string, s: Snapshot, ctx: { p: stri
     const dip = t.depends_on.map((d) => s.tasks.find((x) => x.id === d)).filter((x) => x && x.stato !== 'completed');
     const app = s.approvals.filter((a) => a.task_id === t.id && a.status === 'richiesta');
     const motivi = [
-      ...dip.map((d) => `dipende dal task #${d!.id} «${d!.titolo}» (${d!.stato})`),
+      ...dip.map((d) => `dipende dal task #${d!.id} «${d!.titolo}» (${ETICHETTE_TASK[d!.stato].toLowerCase()})`),
       ...app.map((a) => `aspetta l'approvazione «${a.action}»`),
       ...(t.error ? [`errore registrato: ${t.error}`] : []),
     ];
-    return { testo: `Task #${t.id} «${t.titolo}» è ${t.stato}. ${motivi.length ? `Motivi: ${motivi.join('; ')}.` : 'Nessun blocco registrato.'}` +
+    return { testo: `Task #${t.id} «${t.titolo}» è ${ETICHETTE_TASK[t.stato].toLowerCase()}. ${motivi.length ? `Motivi: ${motivi.join('; ')}.` : 'Nessun blocco registrato.'}` +
       (t.next_step ? ` Prossimo passo: ${t.next_step}.` : ''), fonte: 'task, dipendenze e approvazioni collegate' };
   }
   if (ctx.p === 'agente') {

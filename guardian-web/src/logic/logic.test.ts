@@ -123,7 +123,8 @@ describe('contesto del pannello', () => {
       tasks: [task({ id: 1, titolo: 'Dati', stato: 'running' }), task({ id: 2, titolo: 'Sito', stato: 'needs_approval', depends_on: [1] })],
       approvals: [{ id: 5, action: 'Inviare email', status: 'richiesta', action_type: 'email', task_id: 2, created_at: iso(1) }] });
     const r = rispondiConContesto('perché questo task è fermo?', s, { p: 'task', id: '2' }, ORA)!;
-    expect(r.testo).toContain('dipende dal task #1');
+    expect(r.testo).toContain('dipende dal task #1 «Dati» (in esecuzione)');
+    expect(r.testo).toContain('è da approvare'); // stati in italiano, non «needs_approval»
     expect(r.testo).toContain("aspetta l'approvazione «Inviare email»");
     expect(rispondiConContesto('cosa sta facendo questo agente?', s, { p: 'agente', id: 'c' }, ORA)!.testo).toContain('task #2');
     expect(rispondiConContesto('quanti agenti sono attivi', s, null, ORA)!.testo).toContain('agenti al lavoro');

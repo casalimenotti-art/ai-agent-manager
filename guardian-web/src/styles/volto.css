@@ -86,8 +86,8 @@
 .machine-star-state { color: rgba(242,246,255,.72); font-size: 12px; }
 .agent-star { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; transform: translate(-50%, -50%);
   border: 0; border-radius: 50%; background: transparent; color: #f2f6ff; cursor: pointer; pointer-events: auto; }
-.agent-star-point { width: 6px; height: 6px; border-radius: 50%; background: #9fe8f5; box-shadow: 0 0 10px rgba(159,232,245,.46); }
-.agent-star.is-waiting .agent-star-point { background: #ffd9a0; box-shadow: 0 0 8px rgba(255,217,160,.34); }
+.agent-star-point { width: 6px; height: 6px; border-radius: 50%; background: var(--ciano); box-shadow: 0 0 10px rgba(159,232,245,.46); }
+.agent-star.is-waiting .agent-star-point { background: var(--oro); box-shadow: 0 0 8px rgba(255,217,160,.34); }
 .agent-star.is-error .agent-star-point { background: #ffb4a8; box-shadow: 0 0 8px rgba(255,180,168,.3); }
 .agent-star-name { position: absolute; left: 50%; bottom: 100%; width: max-content; max-width: 180px; padding: 3px 7px; border: 1px solid rgba(242,246,255,.16);
   border-radius: 999px; background: rgba(0,0,0,.86); color: #f2f6ff; font-size: 12px; opacity: 0; transform: translate(-50%, 3px); transition: opacity 150ms ease; }
@@ -325,7 +325,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
   .rail button { flex: 1 1 0; min-width: 0; min-height: 49px; padding: 4px 0; font-size: 12px; font-weight: 500; color: rgba(242,246,255,.6); position: relative; }
   .rail button[aria-current='true'] { background: none; color: #22d3ee; }
   .rail .tab-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
-    background: #ffd9a0; color: #05070d; font: 600 12px/16px var(--font-sans); }
+    background: var(--oro); color: #05070d; font: 600 12px/16px var(--font-sans); }
 }
 
 /* posizione dei tre PC (e dei loro agenti) in variabili: il telefono le sposta senza toccare il codice */
@@ -376,11 +376,11 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .msg.in-corso .msg-testo { display: block; margin-top: 4px; }
 .msg.in-corso .msg-stato + .msg-testo { margin-top: 6px; }
 .puntini { display: inline-flex; gap: 4px; }
-.puntini i { width: 6px; height: 6px; border-radius: 50%; background: #9fe8f5; animation: puntino 900ms ease-in-out infinite; }
+.puntini i { width: 6px; height: 6px; border-radius: 50%; background: var(--ciano); animation: puntino 900ms ease-in-out infinite; }
 .puntini i:nth-child(2) { animation-delay: 150ms; }
 .puntini i:nth-child(3) { animation-delay: 300ms; }
 @keyframes puntino { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-4px); opacity: 1; } }
-.cursore { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: #9fe8f5; animation: cursore 1s steps(1) infinite; }
+.cursore { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: var(--ciano); animation: cursore 1s steps(1) infinite; }
 @keyframes cursore { 50% { opacity: 0; } }
 .msg.guardian { animation: bolla-arriva 220ms cubic-bezier(.2,.8,.2,1) both; }
 @keyframes bolla-arriva { from { opacity: 0; transform: translateY(6px) scale(.98); } }
@@ -416,7 +416,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 .menu-foglio li button:active { background: rgba(242,246,255,.06); }
 .menu-foglio li button:focus-visible, .menu-testa .btn:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -2px; }
 .menu-foglio .esci { color: #ffb4a8; }
-.menu-badge { margin-left: auto; font-style: normal; font-size: 14px; padding: 2px 10px; border-radius: 999px; background: #ffd9a0; color: #05070d; font-weight: 600; }
+.menu-badge { margin-left: auto; font-style: normal; font-size: 14px; padding: 2px 10px; border-radius: 999px; background: var(--oro); color: #05070d; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .menu-foglio { animation: none; } }
 @media (max-width: 720px) { .menu-tel { display: inline-flex; min-width: 44px; min-height: 44px; } }
 
@@ -449,8 +449,8 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 }
 
 /* Da approvare: ambra, pulsa solo se c'è qualcosa da decidere */
-.stellar-kpis .kpi-approva.attivo { border-color: #ffd9a0; background: rgba(255,217,160,.14); }
-.stellar-kpis .kpi-approva.attivo .v, .stellar-kpis .kpi-approva.attivo .l { color: #ffd9a0; }
+.stellar-kpis .kpi-approva.attivo { border-color: var(--oro); background: rgba(255,217,160,.14); }
+.stellar-kpis .kpi-approva.attivo .v, .stellar-kpis .kpi-approva.attivo .l { color: var(--oro); }
 .stellar-kpis .kpi-approva.attivo:hover { background: rgba(255,217,160,.24); }
 @keyframes ambra-pulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,217,160,.5); } 50% { box-shadow: 0 0 0 9px rgba(255,217,160,0); } }
 @media (prefers-reduced-motion: no-preference) { .stellar-kpis .kpi-approva.attivo { animation: ambra-pulsa 2s ease-in-out infinite; } }
@@ -491,7 +491,7 @@ body:has(.atlas-sfondo) { background: #000; background-image: none; color: #f2f6
 /* HUD: due anelli sottili attorno alla sfera, decorativi */
 .hud-anelli { position: absolute; left: 50%; top: 50%; width: min(66vh, 74vw); aspect-ratio: 1; translate: -50% -50%;
   pointer-events: none; overflow: visible; }
-.hud-anelli circle { fill: none; stroke: #9fe8f5; transform-box: fill-box; transform-origin: center; }
+.hud-anelli circle { fill: none; stroke: var(--ciano); transform-box: fill-box; transform-origin: center; }
 .hud-a { stroke-width: .5; stroke-dasharray: 1 5.04; opacity: .26; }
 .hud-b { stroke-width: .4; stroke-dasharray: 44 8 10 8 4 8; opacity: .2; }
 @keyframes hud-gira { to { transform: rotate(360deg); } }
@@ -572,7 +572,7 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 .riga-parte + .riga-parte { border-left: 1px solid rgba(242,246,255,.18); }
 .riga-parte:hover { background: rgba(242,246,255,.08); }
 .riga-parte:focus-visible { outline: 2px solid #f2f6ff; outline-offset: -4px; }
-.riga-parte.ambra { color: #ffd9a0; background: rgba(255,217,160,.16); font-weight: 600; }
+.riga-parte.ambra { color: var(--oro); background: rgba(255,217,160,.16); font-weight: 600; }
 .riga-parte.ambra:hover { background: rgba(255,217,160,.26); }
 @media (prefers-reduced-motion: no-preference) { .riga-parte.ambra { animation: ambra-respira 2.4s ease-in-out 3; } /* richiama l'occhio e si ferma: niente movimento continuo */ }
 @keyframes ambra-respira { 50% { background: rgba(255,217,160,.28); } }
@@ -589,8 +589,8 @@ body:has(.drawer, .dettagli-centro) .convo { max-height: 26vh; }
 }
 
 /* Dettatura F2: la barra pulsa e dice che ascolta */
-.dett-label { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; color: #9fe8f5; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.dock .bar.dettando { border-color: #9fe8f5; box-shadow: 0 0 0 2px rgba(159,232,245,.35); }
+.dett-label { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; color: var(--ciano); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.dock .bar.dettando { border-color: var(--ciano); box-shadow: 0 0 0 2px rgba(159,232,245,.35); }
 @media (prefers-reduced-motion: no-preference) { .dock .bar.dettando { animation: dett-pulsa 1.2s ease-in-out infinite; } }
 @keyframes dett-pulsa { 50% { box-shadow: 0 0 0 6px rgba(159,232,245,.08); } }
 @media (max-width: 1023px) { body:has(.drawer) .riga-stato { visibility: hidden; } } /* il foglio del pannello sta sopra: la riga non spunta sopra il bordo */

@@ -270,39 +270,45 @@ export function ImpostazioniPanel() {
     </div>
     <div className="card stack">
       <h3 className="section-title" style={{ margin: 0 }}>Sfondo</h3>
-      <div className="row" role="group" aria-label="Sfondo del Centro">{([['atlas', 'Atlas'], ['volto', 'Volto']] as const).map(([v, n]) => (
-        <button key={v} className={`btn sm ${p.sfondo === v ? 'primary' : ''}`} aria-pressed={p.sfondo === v} onClick={() => salva({ ...p, sfondo: v })}>{n}</button>))}</div>
+      <fieldset className="gruppo"><legend>Sfondo del Centro</legend><div className="row">{([['atlas', 'Atlas'], ['volto', 'Volto']] as const).map(([v, n]) => (
+        <button key={v} className={`btn sm ${p.sfondo === v ? 'primary' : ''}`} aria-pressed={p.sfondo === v} onClick={() => salva({ ...p, sfondo: v })}>{n}</button>))}</div></fieldset>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Atlas: nucleo, stanze, agenti e task disegnati dai dati veri. Volto: l'immagine di Nova Sentinel (le opzioni qui sotto valgono per il Volto).</p>
-      <div className="row" role="group" aria-label="Volto 3D">{([['acceso', 'Animato'], ['immagine', 'Solo immagine'], ['spento', 'Spento']] as const).map(([v, n]) => (
-        <button key={v} className={`btn sm ${p.volto === v ? 'primary' : ''}`} aria-pressed={p.volto === v} onClick={() => salva({ ...p, volto: v })}>{n}</button>))}</div>
-      <div className="row" role="group" aria-label="Vetro dei pannelli">{([['forte', 'Vetro forte'], ['leggero', 'Vetro leggero'], ['spento', 'Pannelli opachi']] as const).map(([v, n]) => (
-        <button key={v} className={`btn sm ${p.vetro === v ? 'primary' : ''}`} aria-pressed={p.vetro === v} onClick={() => salva({ ...p, vetro: v })}>{n}</button>))}</div>
+      <fieldset className="gruppo"><legend>Volto 3D</legend><div className="row">{([['acceso', 'Animato'], ['immagine', 'Solo immagine'], ['spento', 'Spento']] as const).map(([v, n]) => (
+        <button key={v} className={`btn sm ${p.volto === v ? 'primary' : ''}`} aria-pressed={p.volto === v} onClick={() => salva({ ...p, volto: v })}>{n}</button>))}</div></fieldset>
+      <fieldset className="gruppo"><legend>Vetro dei pannelli</legend><div className="row">{([['forte', 'Vetro forte'], ['leggero', 'Vetro leggero'], ['spento', 'Pannelli opachi']] as const).map(([v, n]) => (
+        <button key={v} className={`btn sm ${p.vetro === v ? 'primary' : ''}`} aria-pressed={p.vetro === v} onClick={() => salva({ ...p, vetro: v })}>{n}</button>))}</div></fieldset>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Il volto si anima solo con cose vere: richieste, voce, eventi. Sul telefono e con «riduci movimento» resta un'immagine con l'occhio che si illumina.</p>
     </div>
     <div className="card stack">
       <h3 className="section-title" style={{ margin: 0 }}>Suoni e parete</h3>
+      <fieldset className="gruppo stack"><legend>Suoni e avvisi</legend>
       <label className="row"><input type="checkbox" checked={p.suoni} onChange={(e) => { salva({ ...p, suoni: e.target.checked }); if (e.target.checked) suona('notifica', true); }} />
         Suoni discreti (notifiche, conversazione, lavoro finito, pianeti che nascono e spariscono)</label>
       <label className="row"><input type="checkbox" checked={p.riassuntoSera !== false} onChange={(e) => salva({ ...p, riassuntoSera: e.target.checked })} />
         Riassunto della sera in chat (dopo le 19, una volta al giorno)</label>
       <label className="row"><input type="checkbox" checked={p.buongiorno} disabled={!supportoParlato} onChange={(e) => salva({ ...p, buongiorno: e.target.checked })} />
         Buongiorno a voce: al primo clic del mattino Guardian dice il punto della situazione (voce del PC)</label>
-      <label className="row"><input type="checkbox" checked={p.parolaGuardian} onChange={(e) => salva({ ...p, parolaGuardian: e.target.checked })} />
-        Di' «Guardian» per accenderlo (microfono aperto con la pagina visibile; spia in alto)</label>
-      <label className="row"><input type="checkbox" checked={p.parolaBrowser} onChange={(e) => salva({ ...p, parolaBrowser: e.target.checked })} />
-        Se la voce locale del PC non c'è, ascolta col browser (l'audio va ai server di Google)</label>
-      <label className="row"><input type="checkbox" checked={p.calma} onChange={(e) => salva({ ...p, calma: e.target.checked })} />
-        Modalità Calma: HUD e controlli compaiono solo quando muovi il mouse</label>
       {typeof Notification !== 'undefined' && (
         <label className="row"><input type="checkbox" checked={p.notifichePc} onChange={async (e) => {
           const on = e.target.checked && (Notification.permission === 'granted' || await Notification.requestPermission() === 'granted');
           salva({ ...p, notifichePc: on });
           if (e.target.checked && !on) toast('Il browser ha negato le notifiche: riattivale dal lucchetto accanto all\'indirizzo.', true);
         }} />
-          Avvisi del PC quando la scheda è nascosta (stesso livello delle notifiche qui sopra)</label>)}
+          Avvisi del PC quando la scheda è nascosta (stesso livello degli annunci)</label>)}
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Tacciono nell'orario di silenzio. Nessun file audio: sono note brevi generate dal browser.</p>
+      </fieldset>
+      <fieldset className="gruppo stack"><legend>Parola «Guardian»</legend>
+      <label className="row"><input type="checkbox" checked={p.parolaGuardian} onChange={(e) => salva({ ...p, parolaGuardian: e.target.checked })} />
+        Di' «Guardian» per accenderlo (microfono aperto con la pagina visibile; spia in alto)</label>
+      <label className="row"><input type="checkbox" checked={p.parolaBrowser} onChange={(e) => salva({ ...p, parolaBrowser: e.target.checked })} />
+        Se la voce locale del PC non c'è, ascolta col browser (l'audio va ai server di Google)</label>
+      </fieldset>
+      <fieldset className="gruppo stack"><legend>Schermo</legend>
+      <label className="row"><input type="checkbox" checked={p.calma} onChange={(e) => salva({ ...p, calma: e.target.checked })} />
+        Modalità Calma: HUD e controlli compaiono solo quando muovi il mouse</label>
       <div><button className="btn sm" onClick={() => setParete(true)}>Apri la modalità parete</button></div>
       <p className="dim" style={{ fontSize: 12, margin: 0 }}>Per uno schermo grande in ufficio: solo lettura, scritte grandi. Indirizzo: <code>?parete=1</code>. Esc per uscire.</p>
+      </fieldset>
     </div>
     <div className="card stack">
       <h3 className="section-title" style={{ margin: 0 }}>Colori delle stanze</h3>

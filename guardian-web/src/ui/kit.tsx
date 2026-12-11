@@ -6,6 +6,7 @@ import type { AgentStato, Severita, TaskStato } from '../types';
 import { useG } from '../state';
 import { COLORE_MOTORE, colorePersona } from '../logic/orbite';
 import { motoreDi } from '../logic/smistatore';
+import { ETICHETTE_TASK } from '../logic/status';
 import type { Agent } from '../types';
 
 /** Proposta 25: ogni agente ha lo stesso segno ovunque, come nella scena: pallino del motore, anello della persona. */
@@ -14,8 +15,7 @@ export function SegnoAgente({ a }: { a: Agent }) {
   return <span className="segno-agente" aria-hidden="true" style={{ '--m': m ? COLORE_MOTORE[m] : '#8a93a6', '--p': colorePersona(a.user_id ?? a.id) } as React.CSSProperties} />;
 }
 
-export const ETICHETTE_TASK: Record<TaskStato, string> = { backlog: 'Da fare', planned: 'Pianificato', ready: 'Pronto', running: 'In esecuzione',
-  waiting: 'In attesa', blocked: 'Bloccato', needs_approval: 'Da approvare', completed: 'Completato', failed: 'Fallito', cancelled: 'Annullato' };
+export { ETICHETTE_TASK };
 export const ETICHETTE_AGENTE: Record<AgentStato, string> = { online: 'Online', offline: 'Offline', idle: 'Inattivo', working: 'Al lavoro',
   waiting: 'In attesa', needs_approval: 'Chiede permesso', error: 'Errore', unknown: 'Sconosciuto' };
 
@@ -90,7 +90,7 @@ export function Glitch({ valore, children }: { valore: unknown; children: ReactN
   return (
     <span key={lampo} className={lampo ? 'glitch' : undefined} style={{ display: 'inline-block', position: 'relative' }}>
       <span style={scorre ? { opacity: 0 } : undefined}>{children}</span>
-      {scorre && <span aria-hidden style={{ position: 'absolute', inset: 0, textAlign: 'center', color: '#9fe8f5' }}>{scorre}</span>}
+      {scorre && <span aria-hidden style={{ position: 'absolute', inset: 0, textAlign: 'center', color: 'var(--ciano)' }}>{scorre}</span>}
     </span>
   );
 }

@@ -1,6 +1,10 @@
 // Specchio di guardian/core/models.py: stati calcolati dai segnali reali, mai dichiarati.
-import type { Agent, AgentStato, Device } from '../types';
+import type { Agent, AgentStato, Device, TaskStato } from '../types';
 import { AGENT_STATI } from '../types';
+
+/** Stati dei task in italiano: interfaccia e risposte di Guardian. */
+export const ETICHETTE_TASK: Record<TaskStato, string> = { backlog: 'Da fare', planned: 'Pianificato', ready: 'Pronto', running: 'In esecuzione',
+  waiting: 'In attesa', blocked: 'Bloccato', needs_approval: 'Da approvare', completed: 'Completato', failed: 'Fallito', cancelled: 'Annullato' };
 
 export const ONLINE_SECONDI = 120; // PC: heartbeat più vecchio = offline
 export const AGENTE_HEARTBEAT_SECONDI = 180; // agente: bridge silenzioso = unknown
