@@ -92,11 +92,11 @@ export function rispondiConContesto(domanda: string, s: Snapshot, ctx: { p: stri
     const dip = t.depends_on.map((d) => s.tasks.find((x) => x.id === d)).filter((x) => x && x.stato !== 'completed');
     const app = s.approvals.filter((a) => a.task_id === t.id && a.status === 'richiesta');
     const motivi = [
-      ...dip.map((d) => `dipende dal task #${d!.id} «${d!.titolo}» (${ETICHETTE_TASK[d!.stato].toLowerCase()})`),
+      ...dip.map((d) => `dipende dal task #${d!.id} «${d!.titolo}» (${(ETICHETTE_TASK[d!.stato] ?? d!.stato).toLowerCase()})`),
       ...app.map((a) => `aspetta l'approvazione «${a.action}»`),
       ...(t.error ? [`errore registrato: ${t.error}`] : []),
     ];
-    return { testo: `Task #${t.id} «${t.titolo}» è ${ETICHETTE_TASK[t.stato].toLowerCase()}. ${motivi.length ? `Motivi: ${motivi.join('; ')}.` : 'Nessun blocco registrato.'}` +
+    return { testo: `Task #${t.id} «${t.titolo}» è ${(ETICHETTE_TASK[t.stato] ?? t.stato).toLowerCase()}. ${motivi.length ? `Motivi: ${motivi.join('; ')}.` : 'Nessun blocco registrato.'}` +
       (t.next_step ? ` Prossimo passo: ${t.next_step}.` : ''), fonte: 'task, dipendenze e approvazioni collegate' };
   }
   if (ctx.p === 'agente') {
